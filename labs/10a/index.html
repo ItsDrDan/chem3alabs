@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 10a Types of Reactions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 10a: run ten test-tube reactions, record your own observations, classify each reaction two ways, and write balanced molecular, complete ionic and net ionic equations.">
-<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<link rel="stylesheet" href="../../shared/lab.css?v=9">
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -43,7 +43,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -95,6 +95,11 @@ function soluble(f){ const p = ionsOf(f); if (!p) return null;
   if (p.an === 'OH') return p.cat === 'Ba';
   return false; }
 const fm = f => esc(f).replace(/(\d+)/g, '<sub>$1</sub>');
+/* Unicode formula text (Ba²⁺, SO₄²⁻, CaC₂O₄) as HTML <sub>/<sup>, so ions and compounds print the same way */
+const SUPC = {'⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '−'};
+const uniH = t => esc(t).replace(/[₀-₉]+/g, m => '<sub>' + [...m].map(c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('') + '</sub>').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]/g, m => '<sup>' + [...m].map(c => SUPC[c]).join('') + '</sup>');
+const ionH = nm => uniH(ionD(nm));
+const stH = s => `<span class="state" style="font-size:.85em">(${s})</span>`; /* state labels: readable, not tiny */
 const ionD = nm => IOND[nm] || nm;
 const chargeMsg = p => `Check the charges: ${ionD(p.cat)} and ${ionD(p.an)}. They must add up to zero.`;
 
@@ -208,7 +213,7 @@ function steps(id, r){ const D = RX[id];
   case 's1': return [
     {txt: 'Pour about 3 mL of 6.0 M HCl into a test tube.', done: !!r.a, opts: [O('Pour about 3 mL of 6.0 M HCl', r => { r.a = 1; L.say('About 3 mL of clear, colorless 6.0 M HCl is in the tube.'); })]},
     {txt: 'Add a few zinc pellets.', done: !!r.b, opts: [O('Add 3 zinc pellets with forceps', r => { r.b = 1; mix(r); L.say('The pellets sink to the bottom. Bubbles start right away.'); })]},
-    {txt: 'Watch for at least 1 minute. Feel the outside of the tube.', done: r.t >= 1 && !!r.felt},
+    {txt: 'Watch for at least 1 minute, then feel the outside of the tube.', done: r.t >= 1 && !!r.felt},
     {txt: 'Collect the gas: hold an empty test tube over the mouth of the reaction tube.', done: !!r.col || !!r.popOK, opts: [
       O('Invert an empty tube over the mouth (mouth down) for 30 s', r => { r.col = {inv: 1, g: collectG(true)}; r.last = null; L.say('You held an empty tube upside down over the mouth for 30 seconds. Keep it mouth down.'); }),
       W('Hold an empty tube upright (mouth up) above it for 30 s', r => { r.col = {inv: 0, g: collectG(false)}; r.last = null; L.say('You held an empty tube mouth up above the reaction tube for 30 seconds.'); })]},
@@ -252,7 +257,7 @@ function steps(id, r){ const D = RX[id];
     {txt: 'Add 1 mL of 6.0 M HCl, slowly, because the mixture gets hot.', done: !!r.b, opts: [
       O('Add the acid slowly, a few drops at a time', r => { r.b = 1; r.fast = 0; r.dT = dTneut(false, env().hc); mix(r); L.say('The acid went in drop by drop. Nothing visible happened.'); }),
       W('Pour it all in at once', r => { r.b = 1; r.fast = 1; r.dT = dTneut(true, env().hc); mix(r); note(r, 'Poured the acid in all at once: the mixture spattered.'); L.say('It hissed and a few hot drops spattered out of the tube.', 'warn'); })]},
-    {txt: 'Feel the outside of the tube (and read the thermometer if you like). Watch for at least 1 minute.', done: !!r.felt && r.t >= 1}];
+    {txt: 'Watch for at least 1 minute, then feel the outside of the tube (and read the thermometer if you like).', done: !!r.felt && r.t >= 1}];
   case 's9': return [
     {txt: 'Add about 2 mL of 0.05 M CuSO₄ to a test tube.', done: !!r.a, opts: [O('Add 2 mL of 0.05 M CuSO₄', r => { r.a = 1; L.say('About 2 mL of clear, light blue CuSO₄ solution is in the tube.'); })]},
     {txt: 'Add a few zinc pellets.', done: !!r.b, opts: [O('Add 3 zinc pellets with forceps', r => { r.b = 1; mix(r); r.sw = null; L.say('The gray zinc pellets sink to the bottom.'); })]},
@@ -462,9 +467,9 @@ function netTerms(def){ const T = terms(def), sp0 = specs(T), L2 = T.L.filter(t 
   const g = [...L2, ...R2].map(t => t.n).reduce(gcd, 0) || 1; return {L: L2.map(t => ({...t, n: t.n / g})), R: R2.map(t => ({...t, n: t.n / g}))}; }
 /* ---- pretty equations ---- */
 const cf = n => n > 1 ? n : '';
-const termH = t => t.ion ? `${cf(t.n)}${ionD(t.nm)}<small>(aq)</small>` : `${cf(t.n)}${fm(t.nm)}<small>(${t.s})</small>`;
+const termH = t => t.ion ? `${cf(t.n)}${ionH(t.nm)}${stH('aq')}` : `${cf(t.n)}${fm(t.nm)}${stH(t.s)}`;
 const sideH = a => a.map(termH).join(' + ');
-const molH = def => { const A = all(def); return A.filter(x => !x.side).map(x => `${cf(def.c[A.indexOf(x)])}${fm(x.f)}<small>(${x.s})</small>`).join(' + ') + ' → ' + A.filter(x => x.side).map(x => `${cf(def.c[A.indexOf(x)])}${fm(x.f)}<small>(${x.s})</small>`).join(' + '); };
+const molH = def => { const A = all(def); return A.filter(x => !x.side).map(x => `${cf(def.c[A.indexOf(x)])}${fm(x.f)}${stH(x.s)}`).join(' + ') + ' → ' + A.filter(x => x.side).map(x => `${cf(def.c[A.indexOf(x)])}${fm(x.f)}${stH(x.s)}`).join(' + '); };
 const compH = def => { const T = terms(def); return sideH(T.L) + ' → ' + sideH(T.R); };
 const netH = def => { const N = netTerms(def); return N.L.length ? sideH(N.L) + ' → ' + sideH(N.R) : 'No net ionic equation: every ion is a spectator, so there is no reaction.'; };
 
@@ -507,8 +512,8 @@ function wireMol(root, k, def, after){ const inp = EQ(k, () => ({c: [], f: [], s
 function ionHTML(k, def){ const c = CK(k); if (c.ok) return `<div class="eqline">${compH(def)}${SA(k)}</div>${footHTML(k, true)}`;
   const inp = EQ(k, () => ({sp: [], n: {}})), A = ionAns(def);
   const tile = x => { const v = inp.sp[x.j];
-    return `<div class="tl"><b>${cf(x.c)}${fm(x.f)}<small>(${x.s})</small></b><div class="chips"><button class="btn ${v === 'k' ? 'sel' : ''}" data-ik="${x.j}" aria-pressed="${v === 'k'}">${v === 'k' ? '✓ ' : ''}Keep as written</button><button class="btn ${v === 's' ? 'sel' : ''}" data-is="${x.j}" aria-pressed="${v === 's'}">${v === 's' ? '✓ ' : ''}Split into ions</button></div>
-     ${v === 's' ? `<div class="ions">${(ionsOf(x.f) ? [[ionsOf(x.f).cat], [ionsOf(x.f).an]] : []).map(([nm], q) => `<span class="sp"><input class="ei co" id="${k}_n${x.j}_${q}" inputmode="numeric" autocomplete="off" aria-label="How many ${esc(ionD(nm))} ions" value="${esc(inp.n[x.j + '_' + q] || '')}"><span class="gv">${ionD(nm)}<small>(aq)</small></span></span>`).join('<span class="op">+</span>')}</div>` : ''}</div>`; };
+    return `<div class="tl"><b>${cf(x.c)}${fm(x.f)}${stH(x.s)}</b><div class="chips"><button class="btn ${v === 'k' ? 'sel' : ''}" data-ik="${x.j}" aria-pressed="${v === 'k'}">${v === 'k' ? '✓ ' : ''}Keep as written</button><button class="btn ${v === 's' ? 'sel' : ''}" data-is="${x.j}" aria-pressed="${v === 's'}">${v === 's' ? '✓ ' : ''}Split into ions</button></div>
+     ${v === 's' ? `<div class="ions">${(ionsOf(x.f) ? [[ionsOf(x.f).cat], [ionsOf(x.f).an]] : []).map(([nm], q) => `<span class="sp"><input class="ei co" id="${k}_n${x.j}_${q}" inputmode="numeric" autocomplete="off" aria-label="How many ${esc(ionD(nm))} ions" value="${esc(inp.n[x.j + '_' + q] || '')}"><span class="gv">${ionH(nm)}${stH('aq')}</span></span>`).join('<span class="op">+</span>')}</div>` : ''}</div>`; };
   return `<div class="lab2">Reactants</div>${A.filter(x => !x.side).map(tile).join('')}<div class="lab2">Products</div>${A.filter(x => x.side).map(tile).join('')}
    <p class="tip">Split only the substances that are dissolved as separate ions. For each ion, type how many there are.</p>${footHTML(k, true)}`; }
 function wireIonic(root, k, def){ const inp = EQ(k, () => ({sp: [], n: {}}));
@@ -603,7 +608,8 @@ const toPick = () => { S().cur = null; L.say(''); save(); L.render(); };
 function stepsHTML(st){ const now = st.findIndex(x => !x.done); return `<ol class="steps">${st.map((x, i) => `<li class="${x.done ? 'ok' : i === now ? 'now' : ''}">${x.txt}</li>`).join('')}</ol>`; }
 function extras(id, r, cur){ let h = '';
   if (r.mixed && id !== 's5' && !(id === 's9' && r.sw == null) && !(id === 's1' && r.cleaned)){ const need = NEED[id] || 1, feelNeeded = (id === 's1' || id === 's7') && !r.felt;
-    h += `<div class="lab2">Watch and feel</div><div class="btnrow">${[1, 3, 5].map(m => `<button class="btn ${r.t < need && m === need && !feelNeeded ? 'go' : ''}" data-w="${m}" ${r.t >= m ? 'disabled' : ''}>⏱ Watch to ${m} min</button>`).join('')}<button class="btn ${feelNeeded ? 'go' : ''}" id="feel">✋ Feel the tube</button></div>
+    /* highlight: watch first (to the needed minute), then feel; feeling early is still allowed */
+    h += `<div class="lab2">Watch and feel</div><div class="btnrow">${[1, 3, 5].map(m => `<button class="btn ${r.t < need && m === need ? 'go' : ''}" data-w="${m}" ${r.t >= m ? 'disabled' : ''}>⏱ Watch to ${m} min</button>`).join('')}<button class="btn ${feelNeeded && r.t >= need ? 'go' : ''}" id="feel">✋ Feel the tube</button></div>
       <p class="tip">Time since mixing: <b>${fmtT(r.t)}</b>.</p>`; }
   if (id === 's7' && r.a) h += `<div class="btnrow"><button class="btn" id="thm">🌡️ Read a thermometer in the tube (optional)</button></div>${r.temps.length ? `<p class="tip">Your readings: ${r.temps.map(x => `${esc(x.raw)} °C (${x.when === 'before' ? 'NaOH only' : fmtT(x.t) + ' after mixing'})`).join('; ')}</p>` : ''}`;
   return h; }
@@ -700,11 +706,12 @@ function dataHTML(){ return L.reportHeader('Data') + IDS.map(id => { const D = R
   return `<section><h2>${D.n}. ${esc(D.name)}</h2><table><tr><th style="width:24%">Reaction Type</th><td>${typeTxt(id)}</td></tr><tr><th>Observations</th><td>${esc(S().obs[id] || '').replace(/\n/g, '<br>') || '—'}</td></tr>
    <tr><th>Measurements</th><td>${meas(id)}</td></tr><tr><th>Notebook notes</th><td>${r.notes.length ? esc(r.notes.join(' ')) : 'None.'}</td></tr></table></section>`; }).join('')
   + `<section><h2>Clean-up</h2><p>${cleanDone() ? 'Done.' : 'Not finished.'} ${S().notes.length ? esc(S().notes.join(' ')) : ''}</p></section>`; }
+const keep = h => `<div style="break-inside:avoid;page-break-inside:avoid">${h}</div>`; /* a label never ends a printed page without its equation */
 function calcHTML(){ const eqs = IDS.map(id => { const D = RX[id], ok = k => CK(k).ok;
-    return `<section><h2>${D.n}. ${esc(D.name)}</h2><p><b>Balanced molecular:</b></p><div class="eqline">${ok('M_' + id) ? molH(D.eq) + SA('M_' + id) : '—'}</div>
-     ${D.ionic ? `<p><b>Complete ionic:</b></p><div class="eqline">${ok('I_' + id) ? compH(D.eq) + SA('I_' + id) : '—'}</div><p><b>Net ionic:</b></p><div class="eqline">${ok('N_' + id) ? netH(D.eq) + SA('N_' + id) : '—'}</div>` : '<p><i>Not in aqueous solution: no ionic equations.</i></p>'}</section>`; }).join('');
+    return `<section><h2>${D.n}. ${uniH(D.name)}</h2>${keep(`<p><b>Balanced molecular:</b></p><div class="eqline">${ok('M_' + id) ? molH(D.eq) + SA('M_' + id) : '—'}</div>`)}
+     ${D.ionic ? keep(`<p><b>Complete ionic:</b></p><div class="eqline">${ok('I_' + id) ? compH(D.eq) + SA('I_' + id) : '—'}</div>`) + keep(`<p><b>Net ionic:</b></p><div class="eqline">${ok('N_' + id) ? netH(D.eq) + SA('N_' + id) : '—'}</div>`) : '<p><i>Not in aqueous solution: no ionic equations.</i></p>'}</section>`; }).join('');
   return L.reportHeader('Equations & Questions') + eqs
-   + `<section><h2>Question 1: salt, acid, base or hydrocarbon</h2><table>${Q1.map(([f], i) => `<tr><td>${f}</td><td>${CK('Q1_' + i).ok ? esc(CK('Q1_' + i).v) + SA('Q1_' + i) : '—'}</td></tr>`).join('')}</table></section>
+   + `<section><h2>Question 1: salt, acid, base or hydrocarbon</h2><table><thead><tr><th>Substance</th><th>Salt, acid, base or hydrocarbon</th></tr></thead>${Q1.map(([f], i) => `<tr><td>${uniH(f)}</td><td>${CK('Q1_' + i).ok ? esc(CK('Q1_' + i).v) + SA('Q1_' + i) : '—'}</td></tr>`).join('')}</table></section>
    <section><h2>Question 2: balanced equations</h2>${Q2.map((d, i) => `<div class="eqline">2${'abcdef'[i]}. ${CK('Q2_' + i).ok ? molH(d) + SA('Q2_' + i) : '—'}</div>`).join('')}</section>` + L.answersHTML(DQ()); }
 
 /* ======================= start ======================= */

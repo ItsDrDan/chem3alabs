@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 4a Law of Constant Composition · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 4a: heat copper wire with sulfur in a crucible, weigh before and after, find the copper to sulfur mass ratio, and compare it with the rest of the class.">
-<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<link rel="stylesheet" href="../../shared/lab.css?v=9">
 <!-- Exp 4a Law of Constant Composition (FCC CHEM 3A Lab Manual, department edition only). Copper wire + excess sulfur in a porcelain crucible.
      Chemistry: 2 Cu + S → Cu2S (theoretical mass ratio Cu/S = 2(63.55)/32.06 = 3.96; CuS would be 1.98). Excess S burns off as SO2.
      Copper mass by wire size (student's pick): small 0.45-0.65 g, medium 0.80-1.10 g, large 1.30-1.70 g. Crucible 13.9-16.9 g (5a class data).
@@ -27,7 +27,7 @@ table.ctab td,table.ctab th{text-align:center;min-width:44px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -461,12 +461,14 @@ const CALC = {
     wrong: v => { const d = DV(), cu = L.use('cuR', d.cu), sr = L.use('sR', d.sR); return near(v, sr / cu) ? 'That is sulfur ÷ copper. The manual asks for copper ÷ sulfur.' : near(v, cu / L.use('s0', d.s0)) ? 'Use the sulfur that reacted, not all of the sulfur you added.' : near(v, cu / L.use('comp', d.comp)) ? 'Divide by the sulfur that reacted, not the whole compound.' : null; }},
   avg: {lab: 'Average mass ratio of the class, excluding yours', want: () => DV().avg, dec: 2, sci: false, hints: () => ['Add the 13 ratios from Groups A to M and divide by 13.', 'Leave your own ratio out of the average.'],
     wrong: v => { const d = DV(), n2 = (a, b) => Math.abs(a - b) <= 0.006; return n2(v, (d.sum + d.own) / 14) ? 'That average includes your own ratio. Use only the 13 other groups.' : n2(v, d.sum / 14) || n2(v, d.sum / 12) ? 'There are 13 other groups: divide by 13.' : null; }},
-  pd: {lab: '% difference from the class average', want: () => DV().pd, tolAbs: 0.15, sci: false,
-    hints: () => { const d = DV(); return ['% difference = (your ratio − class average) ÷ class average × 100.', `= (${esc(S().calc.v.ratio || '')} − ${esc(S().calc.v.avg || '')}) ÷ ${esc(S().calc.v.avg || '')} × 100. A negative answer means yours is below the average.`]; },
+  pd: {lab: '% difference from the class average', want: () => DV().pd, sci: false,
+    sf: () => Math.abs(DV().pd) < 1e-9 ? [] : [2, 3, 4].filter(n => n <= Math.max(2, rsf())), /* like the ratio: its sig figs (2 to 4 accepted) */
+    hints: () => { const d = DV(); return ['% difference = (your ratio − class average) ÷ class average × 100.', `= (${esc(S().calc.v.ratio || '')} − ${esc(S().calc.v.avg || '')}) ÷ ${esc(S().calc.v.avg || '')} × 100. A negative answer means yours is below the average.`, `Round it like your ratio: ${Math.max(2, rsf())} significant figures (2 to ${Math.max(2, rsf())} are accepted).`]; },
     wrong: v => { const d = DV(); return Math.abs(d.pd) > 0.2 && Math.abs(v + d.pd) < 0.15 ? 'Subtract the class average from your ratio (yours − average), and keep the sign.' : Math.abs(v - (d.own - d.av) / d.own * 100) < 0.05 ? 'Divide by the class average, not by your own ratio.' : Math.abs(d.pd) > 0.2 && Math.abs(v - d.pd / 100) < 0.0015 ? 'Multiply by 100 to make it a percent.' : null; }}};
 function classTableHTML(withYou){ const R = classRows(), half = [R.slice(0, 7), R.slice(7)];
-  return half.map((h, i) => { const cells = h.concat(i && withYou ? [{g: 'N (you)', size: S().W.size ? S().W.size[0].toUpperCase() : '', ratio: S().calc.v.ratio || ''}] : []);
-    return `<div class="tablewrap" tabindex="0" role="region" aria-label="Mass ratios of other groups, part ${i + 1}"><table class="t ctab"><tr><th>Group</th>${cells.map(c => `<th>${esc(c.g)}</th>`).join('')}</tr><tr><th>Mass ratio</th>${cells.map(c => `<td>${esc(c.ratio)}</td>`).join('')}</tr><tr><th>Cu size (S, M, L)</th>${cells.map(c => `<td>${esc(c.size)}</td>`).join('')}</tr></table></div>`; }).join(''); }
+  const rows = half.map((h, i) => h.concat(i && withYou ? [{g: 'N (you)', size: S().W.size ? S().W.size[0].toUpperCase() : '', ratio: S().calc.v.ratio || ''}] : [])), nc = Math.max(...rows.map(r => r.length));
+  return rows.map((cells, i) => { while (cells.length < nc) cells = cells.concat([{g: '', ratio: '', size: ''}]); /* both halves get the same columns and widths */
+    return `<div class="tablewrap" tabindex="0" role="region" aria-label="Mass ratios of other groups, part ${i + 1}"><table class="t ctab" style="table-layout:fixed;width:100%"><colgroup><col style="width:24%">${cells.map(() => `<col style="width:${(76 / nc).toFixed(2)}%">`).join('')}</colgroup><tr><th>Group</th>${cells.map(c => `<th>${esc(c.g)}</th>`).join('')}</tr><tr><th>Mass ratio</th>${cells.map(c => `<td>${esc(c.ratio)}</td>`).join('')}</tr><tr><th>Cu size (S, M, L)</th>${cells.map(c => `<td>${esc(c.size)}</td>`).join('')}</tr></table></div>`; }).join(''); }
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
   const g = (title, keys, extra) => `<div class="calcsec"><h3>${title}</h3>${extra || ''}<div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   const m = L.calcAll(['cu', 's0', 'comp']), r = m && L.calcAll(['cuR', 'sR', 'sX']), q = r && L.cdone('ratio');
@@ -615,7 +617,8 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
     if (probe('ratio', d.ratio.toPrecision(rsf() + 1))) bad('accepts extra sig figs on the ratio');
     const rows = classRows().map(r => +r.ratio), mean = rows.reduce((a, b) => a + b, 0) / 13; if (Math.abs(CALC.avg.want() - mean) > 1e-12 || rows.length !== 13) bad('average must be the 13 other groups');
     const withOwn = ((mean * 13 + d.ratio) / 14).toFixed(2); if (Math.abs(+withOwn - mean) > 0.006 && probe('avg', withOwn)) bad('accepts an average that includes your own ratio');
-    if (probe('pd', (-d.pd).toFixed(2)) && Math.abs(d.pd) > 0.2) bad('accepts reversed % difference'); }
+    if (probe('pd', (-d.pd).toFixed(2)) && Math.abs(d.pd) > 0.2) bad('accepts reversed % difference');
+    if (Math.abs(d.pd) > 0.05 && probe('pd', d.pd.toPrecision(6))) bad('accepts 6 sig figs on % difference'); }
   finally { TESTM = null; S().calc = JSON.parse(bak); L.save(); L.render(); }
   return out.length ? [...new Set(out)] : 'OK'; };
 </script>

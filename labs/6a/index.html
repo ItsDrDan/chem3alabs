@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 6a Molecular Modeling · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 6a: build ball-and-stick models with a virtual model kit, draw Lewis structures, turn each model in 3-D, and name its electron group and molecular geometry. Ends with five unknown models.">
-<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<link rel="stylesheet" href="../../shared/lab.css?v=9">
 <!-- Exp 6a Molecular Modeling (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same lab).
      No instruments, no class data: the model kit is the instrument. Kit (manual Table 1): white H 1 hole x4, black C 4 holes x3,
      red O 2 x2, green Cl 1 x2, orange Br 1 x2, purple I 1 x2, blue N 3 x2 (a 4-hole ball with one hole plugged); 5 short rigid
@@ -75,7 +75,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, clamp} = L;
@@ -276,6 +276,7 @@ function opRmBond(g, bi){ const b = g.b[bi], h = cp(g); h.b.splice(bi, 1); retur
 const narrow = () => (($('station') || document.body).clientWidth || innerWidth) < 560;
 function layout2d(g, maxCols){ const n = g.a.length, P = new Array(n), heavy = i => g.a[i].el !== 'H' && nbrs(g, i).length > 1, adjl = i => nbrs(g, i).map(x => x.k);
   const seen = new Array(n).fill(false), comps = [];
+  const lin = i => nbrs(g, i).length === 2 && g.a[i].el !== 'H' && bsum(g, i) >= 4 && !(g.a[i].lp || 0); /* sp atom (2 groups: a triple bond, or two doubles): draw it straight */
   for (let s = 0; s < n; s++){ if (seen[s]) continue; const comp = [], st = [s]; seen[s] = true; while (st.length){ const v = st.pop(); comp.push(v); adjl(v).forEach(w => { if (!seen[w]){ seen[w] = true; st.push(w); } }); } comps.push(comp.sort((a, b) => a - b)); }
   const blocks = comps.map(comp => { const occ = new Map(), Q = [], pos = new Map(), key = (x, y) => x + ',' + y;
     const put = (v, x, y) => { pos.set(v, [x, y]); occ.set(key(x, y), v); };
@@ -287,7 +288,7 @@ function layout2d(g, maxCols){ const n = g.a.length, P = new Array(n), heavy = i
       const kids = adjl(v).filter(w => !pos.has(w)).sort((a, b) => heavy(b) - heavy(a) || a - b);
       for (const w of kids){ let cand;
         if (!d) cand = [[1, 0], [-1, 0], [0, -1], [0, 1]];
-        else { const p1 = [-d[1], d[0]], p2 = [d[1], -d[0]], pp = crowd(x + p1[0], y + p1[1]) <= crowd(x + p2[0], y + p2[1]) ? [p1, p2] : [p2, p1]; cand = heavy(w) ? [d, ...pp] : [...pp, d]; }
+        else { const p1 = [-d[1], d[0]], p2 = [d[1], -d[0]], pp = crowd(x + p1[0], y + p1[1]) <= crowd(x + p2[0], y + p2[1]) ? [p1, p2] : [p2, p1]; cand = heavy(w) || lin(v) ? [d, ...pp] : [...pp, d]; }
         let done = false;
         for (const dd of cand){ if (!occ.has(key(x + dd[0], y + dd[1]))){ put(w, x + dd[0], y + dd[1]); Q.push({v: w, d: dd}); done = true; break; } }
         if (!done){ outer: for (let r = 1; r < 6; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || occ.has(key(x + dx, y + dy))) continue;
@@ -307,9 +308,12 @@ function frame(Lo, m = .75, minW = 300, minH = 170){ let VW = (Lo.W - 1 + 2 * m)
 /* free directions around atom i (for lone pairs and empty holes), as far from its bonds as possible */
 const CANDS = [-90, 90, 180, 0, -135, -45, 135, 45].map(d => d * Math.PI / 180);
 const adiff = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+/* Lewis style: pairs go on the free sides (up, down, left, right) first, so two pairs never sit on neighboring diagonals; diagonals only when the sides run out */
+const AXES = [-90, 90, 180, 0].map(d => d * Math.PI / 180);
 function slotAngles(g, C, i, count){ const B = nbrs(g, i).map(x => Math.atan2(C[x.k][1] - C[i][1], C[x.k][0] - C[i][0])), out = [];
   for (let k = 0; k < count; k++){ let best = null, bs = -1;
-    CANDS.forEach(a => { if (out.some(o => adiff(o, a) < 0.1)) return; const taken = [...B, ...out]; const s = taken.length ? Math.min(...taken.map(t => adiff(t, a))) : Math.PI; if (s > bs + 1e-6){ bs = s; best = a; } });
+    const freeAx = AXES.filter(a => !out.some(o => adiff(o, a) < 0.1) && B.every(b => adiff(b, a) > 0.5));
+    (freeAx.length ? freeAx : CANDS).forEach(a => { if (out.some(o => adiff(o, a) < 0.1)) return; const taken = [...B, ...out]; const s = taken.length ? Math.min(...taken.map(t => adiff(t, a))) : Math.PI; if (s > bs + 1e-6){ bs = s; best = a; } });
     out.push(best == null ? k : best); }
   return out; }
 const f1 = v => (+v).toFixed(1);
@@ -338,7 +342,7 @@ function drawSVG(g, mode, o = {}){ if (!g.a.length) return '<p class="tip">—</
   g.a.forEach((x, i) => { const [cx, cy] = C[i];
     if (model){ const r = 15 + EL[x.el].r * 30; s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#7b8178' : Art.dark(EL[x.el].c, .5)}" stroke-width="1.5"/><text x="${f1(cx)}" y="${f1(cy + 8)}" text-anchor="middle" font-size="22" font-weight="800" fill="${EL[x.el].tx}">${x.el}</text>`; }
     else s += `<text x="${f1(cx)}" y="${f1(cy + 12)}" text-anchor="middle" font-size="34" font-weight="800" fill="#14232f">${x.el}</text>`; });
-  return `<svg viewBox="0 0 ${f1(F.VW)} ${f1(F.VH)}" role="img" aria-label="${esc(o.label || (model ? 'Model drawing' : 'Lewis structure'))}" style="width:100%;max-width:${o.max || 220}px;height:auto"><defs>${model ? gradDefs(p, g.a.map(x => x.el)) : ''}</defs>${s}</svg>`; }
+  return `<svg viewBox="0 0 ${f1(F.VW)} ${f1(F.VH)}" role="img" aria-label="${esc(o.label || (model ? 'Model drawing' : 'Lewis structure'))}" style="width:100%;max-width:${o.max ? Math.round(o.max * (F.VH <= 250 ? clamp(F.VW / 300, 1, 1.6) : 1)) : 220}px;height:auto"><defs>${model ? gradDefs(p, g.a.map(x => x.el)) : ''}</defs>${s}</svg>`; }
 const bondListTxt = g => g.b.map(b => `${nm(g, b.i)}–${nm(g, b.j)} ${BW[b.o]}`).join(', ');
 const lewisLabel = (g, f) => `Lewis structure of ${f}. Bonds: ${bondListTxt(g) || 'none'}. Lone pairs: ${g.a.map((x, i) => x.lp ? `${nm(g, i)} ${x.lp}` : '').filter(Boolean).join(', ') || 'none'}.`;
 
@@ -390,8 +394,12 @@ function angleList(g, geo){ const out = []; g.a.forEach((_, i) => { const nb = n
 const rotP = (yaw, pitch) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cpp = Math.cos(pitch), sp = Math.sin(pitch);
   return p => { const x = p[0] * cy + p[2] * sy, z = -p[0] * sy + p[2] * cy, y = p[1]; return [x, y * cpp - z * sp, y * sp + z * cpp]; }; };
 /* ball-and-stick picture: balls with shading and their symbol, gray connectors (1 short rigid, or 2-3 long flexible), depth-sorted */
-function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rotP(v.yaw, v.pitch), s = Math.min(W, H) * .49 / geo.rad, p = 'q' + (++GID) + '_', items = [];
-  const Q = geo.P.map(R), X = q => W / 2 + s * q[0], Y = q => H / 2 - s * q[1];
+function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rotP(v.yaw, v.pitch), p = 'q' + (++GID) + '_', items = [];
+  const Q = geo.P.map(R); let s = Math.min(W, H) * .49 / geo.rad, ox = 0, oy = 0;
+  if (o.fit){ /* snapshots: fit the drawn balls to the box (same margin for every molecule); small molecules keep a size cap so they do not balloon */
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; Q.forEach((q, i) => { const r = BR(g.a[i].el); x0 = Math.min(x0, q[0] - r); x1 = Math.max(x1, q[0] + r); y0 = Math.min(y0, q[1] - r); y1 = Math.max(y1, q[1] + r); });
+    s = Math.min(W * .9 / (x1 - x0), H * .9 / (y1 - y0), Math.min(W, H) * .49 / 2.3); ox = -(x0 + x1) / 2; oy = -(y0 + y1) / 2; }
+  const X = q => W / 2 + s * (q[0] + ox), Y = q => H / 2 - s * (q[1] + oy);
   g.a.forEach((x, i) => { const q = Q[i], r = BR(x.el) * s, cx = X(q), cy = Y(q), E = EL[x.el];
     items.push({z: q[2], d: `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#868b83' : Art.dark(E.c, .55)}" stroke-width="1.2"/><ellipse cx="${f1(cx - r * .33)}" cy="${f1(cy - r * .38)}" rx="${f1(r * .3)}" ry="${f1(r * .2)}" fill="#fff" opacity=".45"/><text x="${f1(cx)}" y="${f1(cy + r * .34)}" text-anchor="middle" font-size="${f1(r * .95)}" font-weight="800" fill="${E.tx}">${x.el}</text>`});
     if (o.lp) geo.LPD[i].forEach(d => { const q2 = R(d), lc = V3.add(q, V3.mul(q2, BR(x.el) + .36)), ex = X(lc), ey = Y(lc), sxy = Math.hypot(q2[0], q2[1]);
@@ -411,7 +419,7 @@ function bestView(g, geo){ let best = {yaw: .6, pitch: .35}, bs = -1;
     for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++){ const d = Math.hypot(Q[i][0] - Q[j][0], Q[i][1] - Q[j][1]) / (BR(g.a[i].el) + BR(g.a[j].el)); m = Math.min(m, d); }
     if (m > bs + .02){ bs = m; best = {yaw, pitch}; } }));
   return best; }
-const snapSVG = (g, label, w = 220, h = 165) => { if (!g.a.length) return '—'; const geo = geom3d(g); return svg3d(g, geo, bestView(g, geo), {w, h, label: label || 'Model sketch', style: 'width:100%;max-width:' + w + 'px;height:auto'}); };
+const snapSVG = (g, label, w = 220, h = 165) => { if (!g.a.length) return '—'; const geo = geom3d(g); return svg3d(g, geo, bestView(g, geo), {w, h, label: label || 'Model sketch', fit: true, style: 'width:100%;max-width:' + w + 'px;height:auto'}); };
 /* what the model looks like, in words (the shape name is given only once it is answered) */
 function desc3d(g, ci, o = {}){ const c = counts(g), at = g.a[ci], nb = nbrs(g, ci), lp = idealLP(g, ci), k = nb.length + lp, X = at.el;
   let t = 'Atoms: ' + ELS.filter(e => c[e]).map(e => `${c[e]} ${EL[e].color} ${e}`).join(', ') + '. Bonds: ' + (bondListTxt(g) || 'none') + '. ';
@@ -708,7 +716,7 @@ function rowHTML(id){ const D = MOL[id], m = mol(id), ex = D.part === 0;
   const geo = ex ? 'Groups: 4<br>EG: Tetrahedral<br>MG: Bent' : isGiven(id) ? `EG: ${D.given[0]}<br>MG: ${D.given[1]}<br><small>(given in the manual)</small>`
     : `Groups around ${esc(X)}: ${L.cdone('gr_' + id) ? L.cv('gr_' + id) + L.SA('gr_' + id) : '—'}<br>EG: ${CK('EG_' + id).ok ? esc(CK('EG_' + id).v) + SAk('EG_' + id) : '—'}<br>MG: ${CK('MG_' + id).ok ? esc(CK('MG_' + id).v) + SAk('MG_' + id) : '—'}`;
   return `<tr><td>#${D.n}</td><td><b>${fm(D.f)}</b></td><td>${ve}</td><td>${lew ? drawSVG(g, 'lewis', {label: lewisLabel(g, D.f), max: 130}) + (ex ? '' : SAk('L_' + id)) : '—'}</td><td>${mod ? snapSVG(g, `Model sketch of ${D.f}`, 160, 120) + (D.part === 2 ? SAk('M_' + id) : '') : '—'}</td><td>${geo}</td></tr>`; }
-const RTH = '<tr><th>#</th><th>Formula</th><th>Valence electrons</th><th>Lewis structure</th><th>Molecular model sketch</th><th>Electron groups and geometry</th></tr>';
+const RTH = '<thead><tr><th>#</th><th>Formula</th><th>Valence electrons</th><th>Lewis structure</th><th>Molecular model sketch</th><th>Electron groups and geometry</th></tr></thead>';
 function notesHTML(ids){ const rows = ids.map(id => { const m = S().mol[id]; return m && m.notes.length ? `<li><b>${/^u/.test(id) ? 'Unknown #' + (+id.slice(1) + 1) : '#' + MOL[id].n + ' ' + fm(MOL[id].f)}:</b> ${esc(m.notes.join(' '))}</li>` : ''; }).join('');
   return rows ? `<ul>${rows}</ul>` : '<p>None: no kit-limit or hole errors.</p>'; }
 function dataHTML(){ return L.reportHeader('Data')
@@ -719,7 +727,7 @@ function helpList(){ const lab = {ve: 'valence electrons', gr: 'electron groups'
   const ks = Object.keys(S().calc.as).filter(k => S().calc.as[k]);
   return ks.length ? '<ul>' + ks.map(k => { const [t, id] = k.split('_'); const who = /^u/.test(id) ? 'Unknown #' + (+id.slice(1) + 1) : MOL[id] ? '#' + MOL[id].n + ' ' + fm(MOL[id].f) : id; return `<li>${who}: ${lab[t] || t}</li>`; }).join('') + '</ul>' : '<p>No Show Answer used.</p>'; }
 function calcHTML(){ return L.reportHeader('Unknown Models and Summary')
-  + `<section><h2>Unknown molecular models</h2><table class="rt"><tr><th>Molecule</th><th>Molecular model</th><th>Chemical formula</th><th>Valence electrons</th><th>Lewis structure</th></tr>${[0, 1, 2, 3, 4].map(i => { const u = 'u' + i, T0 = UT(i);
+  + `<section><h2>Unknown molecular models</h2><table class="rt"><thead><tr><th>Molecule</th><th>Molecular model</th><th>Chemical formula</th><th>Valence electrons</th><th>Lewis structure</th></tr></thead>${[0, 1, 2, 3, 4].map(i => { const u = 'u' + i, T0 = UT(i);
     return `<tr><td>#${i + 1}</td><td>${snapSVG(T0.g, `Unknown model #${i + 1}`, 160, 120)}</td><td>${CK('F_' + u).ok ? fm(CK('F_' + u).v) + SAk('F_' + u) : '—'}</td><td>${L.cdone('ve_' + u) ? L.cv('ve_' + u) + L.SA('ve_' + u) : '—'}</td><td>${CK('L_' + u).ok ? drawSVG(mol(u).g, 'lewis', {label: lewisLabel(mol(u).g, T0.f), max: 130}) + SAk('L_' + u) : '—'}</td></tr>`; }).join('')}</table>
     ${notesHTML([0, 1, 2, 3, 4].map(i => 'u' + i)).replace('<p>None: no kit-limit or hole errors.</p>', '')}</section>`
   + `<section><h2>Summary</h2><p>Part 1: ${P1.filter(molDone).length} of ${P1.length} molecules done. Part 2: ${P2.filter(molDone).length} of ${P2.length}. Unknown models: ${[0, 1, 2, 3, 4].filter(unkDone).length} of 5.</p>

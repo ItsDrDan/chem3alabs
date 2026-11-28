@@ -142,7 +142,10 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 /* ---------- print ---------- */
 #report{display:none}
 @media print{body{background:#fff}.topbar,.wrap>*:not(#report),footer.site,.toast{display:none!important}#report{display:block!important;font-size:12px}
- #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:11px}#report section{break-inside:avoid}}
+ #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:11px}
+ #report section{break-inside:auto}#report tr,#report figure,#report svg,#report img{break-inside:avoid;page-break-inside:avoid}
+ #report h1,#report h2,#report h3{break-after:avoid;page-break-after:avoid}#report thead{display:table-header-group}}
+#report{print-color-adjust:exact;-webkit-print-color-adjust:exact}#report *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ---------- phones: keep the bench on the first screen ---------- */
 @media(max-width:600px){

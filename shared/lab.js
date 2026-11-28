@@ -51,7 +51,8 @@ function wireSci(root){
       el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); el.focus(); try { el.setSelectionRange(v.length, v.length); } catch (_) {} }; });
   root.querySelectorAll('input[data-sci]').forEach(el => el.addEventListener('input', () => { const sp = $('sp_' + el.id); if (sp) sp.innerHTML = sciPreview(el.value); }));
 }
-const prettyNum = raw => { const p = sciParts(raw); return p && p.e ? `${esc(p.m)} × 10<sup>${esc(supE(p.e))}</sup>` : esc(raw || ''); };
+const prettyNum = raw => { const p = sciParts(raw), neg = t => esc(String(t).trim()).replace(/^-/, '−'); /* printed with a true minus sign */
+  return p && p.e ? `${neg(p.m)} × 10<sup>${esc(supE(p.e))}</sup>` : neg(raw || ''); };
 
 /* ---------------- state ---------------- */
 const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], sent: null, notes: []});
@@ -159,7 +160,7 @@ function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(
   const tri = a => { const o = new Set(); for (let k = 0; k + 2 < a.length; k++) o.add(a[k] + ' ' + a[k + 1] + ' ' + a[k + 2]); return o; };
   const A = tri(w(S.ans[i])), B = tri(w(Q[i].sample)); if (A.size < 5) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= 0.5; }
 function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
-  return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + '. ' : ''}</b>${q.q}</label><textarea id="ans${i}">${esc(a)}</textarea>
+  return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + (/[.?!]$/.test(q.t) ? ' ' : '. ') : ''}</b>${q.q}</label><textarea id="ans${i}">${esc(a)}</textarea>
   <ul class="ideas" id="ideas${i}">${ideasHTML(q, a)}</ul>
   <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qfb${i}"></div></div>`; }).join(''); }
 const ideasHTML = (q, a) => q.ideas.map(([l, re]) => `<li>${re.test(a) ? '✅' : '⬜'} ${l}</li>`).join('') + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : '');
@@ -410,7 +411,7 @@ function reportHeader(title){ const date = new Date().toLocaleDateString(undefin
   return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3A &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3A Virtual Lab Hub simulation. ${helpNote()}</small></p></section>`; }
 const SA = k => S.calc.as[k] ? ' <i>(SA)</i>' : '';
 const cv = k => prettyNum(S.calc.v[k]);
-function answersHTML(Q){ return `<section><h2>Questions</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
+function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
 function reportStation(el){ const R = CFG.report, to = reportTo();
   el.innerHTML = `<h2>📄 Report</h2><p class="tip">Save both PDFs and turn them in the way your instructor asks (for example, upload them to Canvas).</p>
   <div class="qbox"><div class="two"><div><label class="f" for="nm">Your name</label><input class="num" id="nm" autocomplete="name" value="${esc(S.name)}"></div>
