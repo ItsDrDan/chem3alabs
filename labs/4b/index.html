@@ -46,41 +46,45 @@ table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
 <script src="../../shared/lab.js?v=7"></script>
 <script>
 'use strict';
-/* ===== DICE CHARTS: replace with the classroom handout's charts if they differ ===== */
+/* ===== DICE CHARTS: Phase 1 and 2 follow the class Dice -> Ion Key page; Phase 3 (2d10) is this simulation's own ===== */
 /* Each list is in roll order: entry 1 is a roll of 1. Keep 20 entries for each d20 chart and 10 elements for die 1 of the d10 chart.
    cation: f formula, q charge, name, t 'I' (one possible charge) or 'II' (Roman numeral in the name).
    anion: f formula, q charge, name, alt other accepted names.
    acid: f formula, an anion formula, q anion charge, anName, name, alt other accepted names.
    molFirst: die 1 of 2d10 picks the first element. molList: die 2 picks from that element's list, (die 2 - 1) mod list length. */
 const CHARTS = {
+  /* Phase 1: the class Dice -> Ion Key page. Roll 3 (H+) makes an acid, so Phase 1 rolls again (Phase 2 is the acid phase). */
   cation: [
-    {f: 'Li', q: 1, name: 'lithium', t: 'I'}, {f: 'Na', q: 1, name: 'sodium', t: 'I'}, {f: 'K', q: 1, name: 'potassium', t: 'I'},
-    {f: 'Mg', q: 2, name: 'magnesium', t: 'I'}, {f: 'Ca', q: 2, name: 'calcium', t: 'I'}, {f: 'Ba', q: 2, name: 'barium', t: 'I'},
-    {f: 'Al', q: 3, name: 'aluminum', t: 'I'}, {f: 'Zn', q: 2, name: 'zinc', t: 'I'}, {f: 'Ag', q: 1, name: 'silver', t: 'I'},
-    {f: 'NH4', q: 1, name: 'ammonium', t: 'I'},
-    {f: 'Fe', q: 2, name: 'iron', t: 'II'}, {f: 'Fe', q: 3, name: 'iron', t: 'II'}, {f: 'Cu', q: 1, name: 'copper', t: 'II'},
-    {f: 'Cu', q: 2, name: 'copper', t: 'II'}, {f: 'Sn', q: 2, name: 'tin', t: 'II'}, {f: 'Sn', q: 4, name: 'tin', t: 'II'},
-    {f: 'Pb', q: 2, name: 'lead', t: 'II'}, {f: 'Pb', q: 4, name: 'lead', t: 'II'}, {f: 'Co', q: 2, name: 'cobalt', t: 'II'},
-    {f: 'Cr', q: 3, name: 'chromium', t: 'II'}],
+    {f: 'Na', q: 1, name: 'sodium', t: 'I'}, {f: 'K', q: 1, name: 'potassium', t: 'I'}, {f: 'H', q: 1, name: 'hydrogen', t: 'acid'},
+    {f: 'Li', q: 1, name: 'lithium', t: 'I'}, {f: 'Al', q: 3, name: 'aluminum', t: 'I'}, {f: 'Ca', q: 2, name: 'calcium', t: 'I'},
+    {f: 'Cr', q: 3, name: 'chromium', t: 'II'}, {f: 'Mg', q: 2, name: 'magnesium', t: 'I'}, {f: 'Fe', q: 3, name: 'iron', t: 'II'},
+    {f: 'Fe', q: 2, name: 'iron', t: 'II'}, {f: 'Cu', q: 2, name: 'copper', t: 'II'}, {f: 'Cu', q: 1, name: 'copper', t: 'II'},
+    {f: 'Ni', q: 2, name: 'nickel', t: 'II'}, {f: 'Ag', q: 1, name: 'silver', t: 'I'}, {f: 'Zn', q: 2, name: 'zinc', t: 'I'},
+    {f: 'Co', q: 2, name: 'cobalt', t: 'II'}, {f: 'Cs', q: 1, name: 'cesium', t: 'I'}, {f: 'Rb', q: 1, name: 'rubidium', t: 'I'},
+    {f: 'NH4', q: 1, name: 'ammonium', t: 'I'}, {f: 'Ba', q: 2, name: 'barium', t: 'I'}],
   anion: [
-    {f: 'F', q: -1, name: 'fluoride'}, {f: 'Cl', q: -1, name: 'chloride'}, {f: 'Br', q: -1, name: 'bromide'}, {f: 'I', q: -1, name: 'iodide'},
-    {f: 'O', q: -2, name: 'oxide'}, {f: 'S', q: -2, name: 'sulfide'}, {f: 'N', q: -3, name: 'nitride'}, {f: 'P', q: -3, name: 'phosphide'},
-    {f: 'OH', q: -1, name: 'hydroxide'}, {f: 'CN', q: -1, name: 'cyanide'}, {f: 'NO3', q: -1, name: 'nitrate'}, {f: 'NO2', q: -1, name: 'nitrite'},
-    {f: 'SO4', q: -2, name: 'sulfate'}, {f: 'SO3', q: -2, name: 'sulfite'}, {f: 'PO4', q: -3, name: 'phosphate'}, {f: 'CO3', q: -2, name: 'carbonate'},
-    {f: 'HCO3', q: -1, name: 'hydrogen carbonate', alt: ['bicarbonate']}, {f: 'ClO3', q: -1, name: 'chlorate'},
-    {f: 'C2H3O2', q: -1, name: 'acetate', alt: ['ethanoate']}, {f: 'MnO4', q: -1, name: 'permanganate'}],
+    {f: 'H2PO4', q: -1, name: 'dihydrogen phosphate'}, {f: 'Cr2O7', q: -2, name: 'dichromate'},
+    {f: 'HCO3', q: -1, name: 'hydrogen carbonate', alt: ['bicarbonate']}, {f: 'Br', q: -1, name: 'bromide'},
+    {f: 'CrO4', q: -2, name: 'chromate'}, {f: 'CO3', q: -2, name: 'carbonate'}, {f: 'Cl', q: -1, name: 'chloride'},
+    {f: 'SO3', q: -2, name: 'sulfite'}, {f: 'N', q: -3, name: 'nitride'}, {f: 'F', q: -1, name: 'fluoride'},
+    {f: 'NO2', q: -1, name: 'nitrite'}, {f: 'HPO4', q: -2, name: 'hydrogen phosphate', alt: ['monohydrogen phosphate']},
+    {f: 'NO3', q: -1, name: 'nitrate'}, {f: 'HSO4', q: -1, name: 'hydrogen sulfate', alt: ['bisulfate']},
+    {f: 'I', q: -1, name: 'iodide'}, {f: 'OH', q: -1, name: 'hydroxide'}, {f: 'O', q: -2, name: 'oxide'},
+    {f: 'PO4', q: -3, name: 'phosphate'}, {f: 'MnO4', q: -1, name: 'permanganate'}, {f: 'S', q: -2, name: 'sulfide'}],
+  /* Phase 2: H+ with a roll of the anion die (same roll numbers as the anion chart). skip: why that roll is rolled again. */
   acid: [
-    {f: 'HF', an: 'F', q: -1, anName: 'fluoride', name: 'hydrofluoric acid'}, {f: 'HCl', an: 'Cl', q: -1, anName: 'chloride', name: 'hydrochloric acid'},
-    {f: 'HBr', an: 'Br', q: -1, anName: 'bromide', name: 'hydrobromic acid'}, {f: 'HI', an: 'I', q: -1, anName: 'iodide', name: 'hydroiodic acid', alt: ['hydriodic acid']},
-    {f: 'H2S', an: 'S', q: -2, anName: 'sulfide', name: 'hydrosulfuric acid'},
-    {f: 'HNO3', an: 'NO3', q: -1, anName: 'nitrate', name: 'nitric acid'}, {f: 'HNO2', an: 'NO2', q: -1, anName: 'nitrite', name: 'nitrous acid'},
-    {f: 'H2SO4', an: 'SO4', q: -2, anName: 'sulfate', name: 'sulfuric acid'}, {f: 'H2SO3', an: 'SO3', q: -2, anName: 'sulfite', name: 'sulfurous acid'},
-    {f: 'H3PO4', an: 'PO4', q: -3, anName: 'phosphate', name: 'phosphoric acid'}, {f: 'H2CO3', an: 'CO3', q: -2, anName: 'carbonate', name: 'carbonic acid'},
-    {f: 'HClO4', an: 'ClO4', q: -1, anName: 'perchlorate', name: 'perchloric acid'}, {f: 'HClO3', an: 'ClO3', q: -1, anName: 'chlorate', name: 'chloric acid'},
-    {f: 'HClO2', an: 'ClO2', q: -1, anName: 'chlorite', name: 'chlorous acid'}, {f: 'HClO', an: 'ClO', q: -1, anName: 'hypochlorite', name: 'hypochlorous acid'},
-    {f: 'HC2H3O2', an: 'C2H3O2', q: -1, anName: 'acetate', name: 'acetic acid', alt: ['ethanoic acid']},
-    {f: 'HBrO3', an: 'BrO3', q: -1, anName: 'bromate', name: 'bromic acid'}, {f: 'HIO3', an: 'IO3', q: -1, anName: 'iodate', name: 'iodic acid'},
-    {f: 'H3PO3', an: 'PO3', q: -3, anName: 'phosphite', name: 'phosphorous acid'}, {f: 'H2CrO4', an: 'CrO4', q: -2, anName: 'chromate', name: 'chromic acid'}],
+    {skip: 'dihydrogen phosphate already holds hydrogen'}, {f: 'H2Cr2O7', an: 'Cr2O7', q: -2, anName: 'dichromate', name: 'dichromic acid'},
+    {skip: 'hydrogen carbonate already holds hydrogen'}, {f: 'HBr', an: 'Br', q: -1, anName: 'bromide', name: 'hydrobromic acid'},
+    {f: 'H2CrO4', an: 'CrO4', q: -2, anName: 'chromate', name: 'chromic acid'}, {f: 'H2CO3', an: 'CO3', q: -2, anName: 'carbonate', name: 'carbonic acid'},
+    {f: 'HCl', an: 'Cl', q: -1, anName: 'chloride', name: 'hydrochloric acid'}, {f: 'H2SO3', an: 'SO3', q: -2, anName: 'sulfite', name: 'sulfurous acid'},
+    {skip: 'H₃N is ammonia, a base, not an acid'}, {f: 'HF', an: 'F', q: -1, anName: 'fluoride', name: 'hydrofluoric acid'},
+    {f: 'HNO2', an: 'NO2', q: -1, anName: 'nitrite', name: 'nitrous acid'}, {skip: 'hydrogen phosphate already holds hydrogen'},
+    {f: 'HNO3', an: 'NO3', q: -1, anName: 'nitrate', name: 'nitric acid'}, {skip: 'hydrogen sulfate already holds hydrogen'},
+    {f: 'HI', an: 'I', q: -1, anName: 'iodide', name: 'hydroiodic acid', alt: ['hydriodic acid']},
+    {skip: 'H⁺ with hydroxide makes water'}, {skip: 'H⁺ with oxide makes water'},
+    {f: 'H3PO4', an: 'PO4', q: -3, anName: 'phosphate', name: 'phosphoric acid'},
+    {f: 'HMnO4', an: 'MnO4', q: -1, anName: 'permanganate', name: 'permanganic acid'},
+    {f: 'H2S', an: 'S', q: -2, anName: 'sulfide', name: 'hydrosulfuric acid'}],
   molFirst: ['B', 'C', 'N', 'P', 'S', 'Si', 'Se', 'Cl', 'Br', 'Xe'],
   molList: {B: ['BF3', 'BCl3', 'BBr3'], C: ['CO', 'CO2', 'CCl4', 'CS2', 'CBr4'], N: ['NO', 'NO2', 'N2O', 'N2O3', 'N2O4', 'N2O5', 'NF3', 'NCl3'],
     P: ['PCl3', 'PCl5', 'P4O10', 'P2O5', 'PF5', 'P4S3', 'PBr3'], S: ['SO2', 'SO3', 'SF6', 'SF4', 'SCl2', 'S2Cl2'], Si: ['SiO2', 'SiCl4', 'SiF4', 'SiBr4', 'Si3N4'],
@@ -125,7 +129,7 @@ const nAtoms = f => Object.values(atoms(f)).reduce((a, b) => a + b, 0);
 const sameM = (a, b) => { const k = new Set([...Object.keys(a), ...Object.keys(b)]); for (const x of k) if ((a[x] || 0) !== (b[x] || 0)) return false; return true; };
 CHARTS.cation.forEach(c => { c.poly = nAtoms(c.f) > 1; });
 CHARTS.anion.forEach(a => { a.poly = nAtoms(a.f) > 1; });
-CHARTS.acid.forEach(a => { a.kind = /O/.test(a.an) ? 'oxy' : 'binary'; });
+CHARTS.acid.forEach(a => { if (!a.skip) a.kind = /O/.test(a.an) ? 'oxy' : 'binary'; });
 const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const ROMV = {i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7};
 const catName = c => c.t === 'II' ? `${c.name}(${ROM[c.q]})` : c.name;
@@ -287,6 +291,8 @@ const itemOf = (p, d) => p === 'ionic' ? {c: CAT(d[0]), a: ANI(d[1])} : p === 'a
 const formulaOf = (p, d) => p === 'ionic' ? (({c, a}) => ionicF(c, a))(itemOf(p, d)) : itemOf(p, d).f;
 function newRoll(p, rows){ const P = PH[p], used = new Set(rows.map(r => r.d.join(','))), usedF = new Set(rows.map(r => formulaOf(p, r.d))), re = [];
   for (let k = 0; k < 500; k++){ const d = Array.from({length: P.nd}, () => ri(P.sides)), key = d.join(',');
+    if (p === 'ionic' && CAT(d[0]).t === 'acid'){ re.push(`You rolled ${d.join(' and ')}: cation die ${d[0]} is H⁺, which makes an acid (that is Phase 2), so you rolled again.`); continue; }
+    if (p === 'acid' && ACID(d[0]).skip){ re.push(`You rolled ${d[0]}: ${ACID(d[0]).skip}, so you rolled again.`); continue; }
     if (used.has(key)){ re.push(`You rolled ${d.join(' and ')}, ${P.nd > 1 ? 'a combination' : 'a roll'} already in your table, so you rolled again.`); continue; }
     if (usedF.has(formulaOf(p, d))){ re.push(`You rolled ${d.join(' and ')}, which gives ${p === 'mol' ? fm(formulaOf(p, d)) : 'a compound'} already in your table, so you rolled again.`); continue; }
     return {d, re}; }
@@ -302,9 +308,9 @@ const allPhases = () => ['ionic', 'acid', 'mol'].every(phaseDone);
 
 /* ======================= Final Battle ======================= */
 function genFinal(avoid){ avoid = avoid || new Set(); const out = [], seen = new Set(avoid), take = (mk, ok) => { for (let k = 0; k < 300; k++){ const it = mk(), f = finRes(it).f; if ((ok ? ok(it) : true) && !seen.has(f)){ seen.add(f); return it; } } const it = mk(); seen.add(finRes(it).f); return it; };
-  out.push(take(() => ({kind: 'ionic', c: ri(20), a: ri(20)}), it => CAT(it.c).t === 'II' && ANI(it.a).poly && -ANI(it.a).q !== CAT(it.c).q));
-  out.push(take(() => ({kind: 'ionic', c: ri(20), a: ri(20)})));
-  out.push(take(() => ({kind: 'acid', i: ri(20)})));
+  out.push(take(() => ({kind: 'ionic', c: ri(20), a: ri(20)}), it => CAT(it.c).t !== 'acid' && CAT(it.c).t === 'II' && ANI(it.a).poly && -ANI(it.a).q !== CAT(it.c).q));
+  out.push(take(() => ({kind: 'ionic', c: ri(20), a: ri(20)}), it => CAT(it.c).t !== 'acid'));
+  out.push(take(() => ({kind: 'acid', i: ri(20)}), it => !ACID(it.i).skip));
   out.push(take(() => ({kind: 'mol', d: [ri(10), ri(10)]})));
   shuffle(out); out.forEach(it => { it.given = Math.random() < 0.5 ? 'name' : 'formula'; });
   if (out.every(it => it.given === out[0].given)){ const j = ri(4) - 1; out[j].given = out[j].given === 'name' ? 'formula' : 'name'; }
@@ -434,9 +440,10 @@ function tableHTML(p, cls){ const P = PH[p], R = rows(p);
     if (p === 'acid') return `<tr><td>${n}</td><td>${d[0]}</td><td>${fm(it.f)}</td><td>${cell(k('c'))}</td><td>${cell(k('a'))}</td><td>${cell(k('t'))}</td><td class="nm">${cell(k('n'))}</td></tr>`;
     return `<tr><td>${n}</td><td>${d[0]}</td><td>${d[1]}</td><td>${fm(it.f)}</td><td>${cell(k('n1'))}</td><td>${cell(k('p1'))}</td><td>${cell(k('n2'))}</td><td>${cell(k('p2'))}</td><td class="nm">${cell(k('n'))}</td></tr>`; }).join('');
   return `<table class="${cls || 't'}"><thead><tr>${HEADS[p].map(h => `<th scope="col">${h || '#'}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`; }
+const acidCell = A => A.skip ? '<i>roll again</i>' : fm(A.f);
 function chartHTML(p){
   if (p === 'ionic') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Die 1: cation</th><th scope="col">Die 2: anion</th></tr></thead><tbody>${CHARTS.cation.map((c, i) => `<tr><td>${i + 1}</td><td>${ionD(c)}</td><td>${ionD(CHARTS.anion[i])}</td></tr>`).join('')}</tbody></table></div>`;
-  if (p === 'acid') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Acid</th><th scope="col">Roll</th><th scope="col">Acid</th></tr></thead><tbody>${CHARTS.acid.slice(0, 10).map((A, i) => `<tr><td>${i + 1}</td><td>${fm(A.f)}</td><td>${i + 11}</td><td>${fm(CHARTS.acid[i + 10].f)}</td></tr>`).join('')}</tbody></table></div>`;
+  if (p === 'acid') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Acid</th><th scope="col">Roll</th><th scope="col">Acid</th></tr></thead><tbody>${CHARTS.acid.slice(0, 10).map((A, i) => `<tr><td>${i + 1}</td><td>${acidCell(A)}</td><td>${i + 11}</td><td>${acidCell(CHARTS.acid[i + 10])}</td></tr>`).join('')}</tbody></table></div><p class="tip">Phase 2 rolls the anion die and pairs it with H⁺. A roll that would make water, ammonia, or use an anion that already holds hydrogen is rolled again.</p>`;
   return `<p class="tip">Die 2 counts down the element’s list. Past the end, keep counting from the top again.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Die 1</th><th scope="col">Element</th><th scope="col">Die 2 → compound</th></tr></thead><tbody>${CHARTS.molFirst.map((e, i) => { const L2 = CHARTS.molList[e];
     return `<tr><td>${i + 1}</td><td>${e}</td><td style="white-space:normal">${L2.map((f, j) => `${[...Array(10).keys()].map(x => x + 1).filter(x => (x - 1) % L2.length === j).join(', ')} → ${fm(f)}`).join('; ')}</td></tr>`; }).join('')}</tbody></table></div>`; }
 
@@ -455,7 +462,7 @@ const REFS = `<div class="ref"><b>Type I cations</b> (one possible charge)<br>Gr
 function renderIntro(el){
   el.innerHTML = `<h2>🎲 The quest</h2>
   <p>Your party of alchemists has found a storeroom of unlabeled bottles. Roll the dice to learn what is in each one, then write its formula and name it correctly. Correct names are your spells: the more you get right, the stronger your party. Both editions of the FCC CHEM 3A lab manual (the department edition and Dr. Dan’s) have the same activity.</p>
-  <p class="tip">The dice charts here are this simulation’s own; your instructor’s charts may differ. Some rolls make compounds you would not find on a shelf. The naming rules still work, so name them anyway.</p>
+  <p class="tip">Phases 1 and 2 use the class Dice → Ion Key page (Phase 2 pairs H⁺ with the anion die). Phase 3’s 2d10 chart is this simulation’s own. Some rolls make compounds you would not find on a shelf. The naming rules still work, so name them anyway.</p>
   <h3>Your three steps for every compound</h3><ol class="steps"><li class="now">Identify the type of compound: ionic, molecular or acid.</li><li>Apply that type’s naming rules.</li><li>Check that the formula and name match: charges add to zero, prefixes match the atoms.</li></ol>
   ${RULES_CARD}
   <h3>The quest map</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Quest map table"><table class="t"><thead><tr><th scope="col">Phase</th><th scope="col">Dice</th><th scope="col">Rows</th></tr></thead><tbody>
@@ -520,7 +527,7 @@ function rulesList(){ const R = Object.entries(S().rules).filter(([, n]) => n).s
   return R.length ? `<ol>${R.map(([t, n]) => `<li>${esc(t)}: ${n} retr${n === 1 ? 'y' : 'ies'}</li>`).join('')}</ol>` : '<p>No wrong tries.</p>'; }
 const reNotes = p => rows(p).map((r, i) => r.re.length ? `Row ${PH[p].start + i}: ${r.re.length} reroll${r.re.length > 1 ? 's' : ''}.` : '').filter(Boolean).join(' ');
 function dataHTML(){ return L.reportHeader('Data') + ['ionic', 'acid', 'mol'].map(p => `<section><h2>${PH[p].title} (${PH[p].dice})</h2>${tableHTML(p, '')}${p === 'mol' ? '<p><small>* Prefixes associated with numerical quantity (mono, di, tri, tetra...).</small></p>' : ''}<p><small>Duplicate rolls rerolled: ${reNotes(p) || 'none'}</small></p></section>`).join('')
-  + '<section><p><small>Dice charts: this simulation’s own (see the 🎲 Dice chart in each phase); your instructor’s charts may differ.</small></p></section>'; }
+  + '<section><p><small>Dice charts: Phases 1 and 2 from the class Dice → Ion Key page; Phase 3 is this simulation’s own (see the 🎲 Dice chart in each phase).</small></p></section>'; }
 function calcHTML(){ const F = S().fin ? finItems() : [];
   const fin = F.length ? F.map((it, r) => { const R = finRes(it), x = 'b' + r + '_x', t = 'b' + r + '_t';
     const fC = it.given === 'formula' ? fm(R.f) + ' <i>(given)</i>' : cell(x), nC = it.given === 'name' ? esc(R.name) + ' <i>(given)</i>' : cell(x);
@@ -545,24 +552,24 @@ L.start({id: '4b', code: 'Exp 4b', title: 'Rolling for Compound Initiative', key
     summary: () => `Ionic ${nDone('ionic')}/12, acids ${nDone('acid')}/9, molecular ${nDone('mol')}/8, Final Battle ${finHits()}/8; SA ${Object.keys(S().calc.as).length}`,
     payload: () => ({rolls: Object.fromEntries(['ionic', 'acid', 'mol'].map(p => [p, rows(p).map(r => r.d)])), rules: S().rules, as: S().calc.as, fin: S().fin, scratch: S().scratch})},
   refs: REFS,
-  sources: '<p>Activity, phases and table columns follow Exp 4b in the FCC CHEM 3A Lab Manual (Fall 2026); the department and Dr. Dan editions have the same activity. The dice charts are this simulation’s own, built from the common ions on the FCC Green Sheet; your instructor’s classroom charts may differ. Every Phase 3 roll gives a real binary molecular compound.</p>',
+  sources: '<p>Activity, phases and table columns follow Exp 4b in the FCC CHEM 3A Lab Manual (Fall 2026); the department and Dr. Dan editions have the same activity. Phases 1 and 2 use the cation and anion dice from the class Dice → Ion Key page; Phase 2 pairs H⁺ with the anion die and rolls again for water, ammonia or an anion that already holds hydrogen. The Phase 3 (2d10) chart is this simulation’s own. Every Phase 3 roll gives a real binary molecular compound.</p>',
   videos: [{id: 'CTvvJRGMdxY', title: 'How to name ionic compounds (Dr. Dan)'}, {id: 'hLxGdWoM7Fk', title: 'Naming acids and bases (Dr. Dan)'}, {id: 'VjF8XYfvkLI', title: 'Naming covalent molecules (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], no = m => out.push(m), txt = h => String(h).replace(/<[^>]+>/g, '');
-  const REFC = 'Li+ lithium|Na+ sodium|K+ potassium|Mg2+ magnesium|Ca2+ calcium|Ba2+ barium|Al3+ aluminum|Zn2+ zinc|Ag+ silver|NH4+ ammonium|Fe2+ iron(II)|Fe3+ iron(III)|Cu+ copper(I)|Cu2+ copper(II)|Sn2+ tin(II)|Sn4+ tin(IV)|Pb2+ lead(II)|Pb4+ lead(IV)|Co2+ cobalt(II)|Cr3+ chromium(III)'.split('|');
-  const REFA = 'F- fluoride|Cl- chloride|Br- bromide|I- iodide|O2- oxide|S2- sulfide|N3- nitride|P3- phosphide|OH- hydroxide|CN- cyanide|NO3- nitrate|NO2- nitrite|SO42- sulfate|SO32- sulfite|PO43- phosphate|CO32- carbonate|HCO3- hydrogen carbonate|ClO3- chlorate|C2H3O2- acetate|MnO4- permanganate'.split('|');
-  const REFH = 'HF hydrofluoric acid|HCl hydrochloric acid|HBr hydrobromic acid|HI hydroiodic acid|H2S hydrosulfuric acid|HNO3 nitric acid|HNO2 nitrous acid|H2SO4 sulfuric acid|H2SO3 sulfurous acid|H3PO4 phosphoric acid|H2CO3 carbonic acid|HClO4 perchloric acid|HClO3 chloric acid|HClO2 chlorous acid|HClO hypochlorous acid|HC2H3O2 acetic acid|HBrO3 bromic acid|HIO3 iodic acid|H3PO3 phosphorous acid|H2CrO4 chromic acid'.split('|');
+  const REFC = 'Na+ sodium|K+ potassium|H+ hydrogen|Li+ lithium|Al3+ aluminum|Ca2+ calcium|Cr3+ chromium(III)|Mg2+ magnesium|Fe3+ iron(III)|Fe2+ iron(II)|Cu2+ copper(II)|Cu+ copper(I)|Ni2+ nickel(II)|Ag+ silver|Zn2+ zinc|Co2+ cobalt(II)|Cs+ cesium|Rb+ rubidium|NH4+ ammonium|Ba2+ barium'.split('|');
+  const REFA = 'H2PO4- dihydrogen phosphate|Cr2O72- dichromate|HCO3- hydrogen carbonate|Br- bromide|CrO42- chromate|CO32- carbonate|Cl- chloride|SO32- sulfite|N3- nitride|F- fluoride|NO2- nitrite|HPO42- hydrogen phosphate|NO3- nitrate|HSO4- hydrogen sulfate|I- iodide|OH- hydroxide|O2- oxide|PO43- phosphate|MnO4- permanganate|S2- sulfide'.split('|');
+  const REFH = '-|H2Cr2O7 dichromic acid|-|HBr hydrobromic acid|H2CrO4 chromic acid|H2CO3 carbonic acid|HCl hydrochloric acid|H2SO3 sulfurous acid|-|HF hydrofluoric acid|HNO2 nitrous acid|-|HNO3 nitric acid|-|HI hydroiodic acid|-|-|H3PO4 phosphoric acid|HMnO4 permanganic acid|H2S hydrosulfuric acid'.split('|');
   const REFM = Object.fromEntries('BF3 boron trifluoride|BCl3 boron trichloride|BBr3 boron tribromide|CO carbon monoxide|CO2 carbon dioxide|CCl4 carbon tetrachloride|CS2 carbon disulfide|CBr4 carbon tetrabromide|NO nitrogen monoxide|NO2 nitrogen dioxide|N2O dinitrogen monoxide|N2O3 dinitrogen trioxide|N2O4 dinitrogen tetroxide|N2O5 dinitrogen pentoxide|NF3 nitrogen trifluoride|NCl3 nitrogen trichloride|PCl3 phosphorus trichloride|PCl5 phosphorus pentachloride|P4O10 tetraphosphorus decoxide|P2O5 diphosphorus pentoxide|PF5 phosphorus pentafluoride|P4S3 tetraphosphorus trisulfide|PBr3 phosphorus tribromide|SO2 sulfur dioxide|SO3 sulfur trioxide|SF6 sulfur hexafluoride|SF4 sulfur tetrafluoride|SCl2 sulfur dichloride|S2Cl2 disulfur dichloride|SiO2 silicon dioxide|SiCl4 silicon tetrachloride|SiF4 silicon tetrafluoride|SiBr4 silicon tetrabromide|Si3N4 trisilicon tetranitride|SeO2 selenium dioxide|SeO3 selenium trioxide|SeF4 selenium tetrafluoride|SeF6 selenium hexafluoride|SeS2 selenium disulfide|ClO2 chlorine dioxide|Cl2O dichlorine monoxide|Cl2O7 dichlorine heptoxide|ClF3 chlorine trifluoride|ClF chlorine monofluoride|BrF3 bromine trifluoride|BrF5 bromine pentafluoride|BrCl bromine monochloride|Br2O dibromine monoxide|BrO2 bromine dioxide|XeF2 xenon difluoride|XeF4 xenon tetrafluoride|XeF6 xenon hexafluoride|XeO3 xenon trioxide|XeO4 xenon tetroxide'.split('|').map(s => [s.split(' ')[0], s.slice(s.indexOf(' ') + 1)]));
-  const T1 = new Set(['Li', 'Na', 'K', 'Mg', 'Ca', 'Ba', 'Al', 'Zn', 'Ag', 'NH4']);
+  const T1 = new Set(['Li', 'Na', 'K', 'Mg', 'Ca', 'Ba', 'Al', 'Zn', 'Ag', 'NH4', 'Cs', 'Rb']);
   /* charts */
   if (CHARTS.cation.length !== 20 || CHARTS.anion.length !== 20 || CHARTS.acid.length !== 20 || CHARTS.molFirst.length !== 10) no('chart sizes');
   CHARTS.cation.forEach((c, i) => { if (ionStr(c) + ' ' + catName(c) !== REFC[i]) no('cation ' + (i + 1) + ': ' + ionStr(c) + ' ' + catName(c)); if ((c.t === 'I') !== T1.has(c.f)) no('type ' + c.f); if (!(c.q > 0) || !parseF(c.f).ok) no('cation charge/formula ' + c.f); });
   CHARTS.anion.forEach((a, i) => { if (ionStr(a) + ' ' + a.name !== REFA[i]) no('anion ' + (i + 1) + ': ' + ionStr(a)); if (!(a.q < 0) || !parseF(a.f).ok) no('anion charge/formula ' + a.f); if (!a.poly && !/ide$/.test(a.name)) no('monatomic name ' + a.name); });
-  if (new Set(CHARTS.cation.map(ionStr)).size !== 20 || new Set(CHARTS.anion.map(ionStr)).size !== 20 || new Set(CHARTS.acid.map(a => a.f)).size !== 20) no('chart duplicates');
+  if (new Set(CHARTS.cation.map(ionStr)).size !== 20 || new Set(CHARTS.anion.map(ionStr)).size !== 20 || new Set(CHARTS.acid.filter(a => !a.skip).map(a => a.f)).size !== CHARTS.acid.filter(a => !a.skip).length || CHARTS.acid.filter(a => !a.skip).length < PH.acid.n) no('chart duplicates');
   /* every cation x anion */
   const ex = s => s.replace(/[()]/g, '\\$&');
-  CHARTS.cation.forEach(c => CHARTS.anion.forEach(a => { const f = ionicF(c, a), nm = ionicName(c, a);
+  CHARTS.cation.filter(c => c.t !== 'acid').forEach(c => CHARTS.anion.forEach(a => { const f = ionicF(c, a), nm = ionicName(c, a);
     const m = new RegExp(`^(\\()?${ex(c.f)}(\\))?(\\d*)(\\()?${ex(a.f)}(\\))?(\\d*)$`).exec(f); if (!m){ no('formula shape ' + f); return; }
     const nc = +m[3] || 1, na = +m[6] || 1; if (nc * c.q + na * a.q !== 0) no('not neutral ' + f); if (gcd(nc, na) !== 1) no('not lowest ' + f);
     if (!!m[1] !== (c.poly && nc > 1) || !!m[4] !== (a.poly && na > 1)) no('parentheses ' + f);
@@ -573,7 +580,7 @@ window.selfTest = () => { const out = [], no = m => out.push(m), txt = h => Stri
     if (!diagIon(ionStr(c), c, '', '').ok || !diagIon(ionStr(a), a, '', '').ok) no('ion checker ' + ionStr(c) + ' ' + ionStr(a));
     const H = [...ionicFHints(c, a), ...ionicNHints(a)].map(txt).join(' '); if (H.includes(txt(fm(f))) || H.toLowerCase().includes(nm.toLowerCase())) no('hint gives the answer ' + f); }));
   /* acids */
-  CHARTS.acid.forEach((A, i) => { if (A.f + ' ' + A.name !== REFH[i]) no('acid ' + (i + 1)); if (acidF(A) !== A.f) no('acid formula/charge ' + A.f);
+  CHARTS.acid.forEach((A, i) => { if (A.skip){ if (REFH[i] !== '-') no('acid skip ' + (i + 1)); return; } if (A.f + ' ' + A.name !== REFH[i]) no('acid ' + (i + 1)); if (acidF(A) !== A.f) no('acid formula/charge ' + A.f);
     const st = A.name.replace(/ acid$/, '');
     if (A.kind === 'binary'){ if (!/^hydro.*ic$/.test(st) || !/ide$/.test(A.anName)) no('binary rule ' + A.name); }
     else { if (/^hydro/.test(st)) no('oxy hydro ' + A.name); if (/ate$/.test(A.anName) !== /ic$/.test(st) || /ite$/.test(A.anName) !== /ous$/.test(st)) no('ate/ite rule ' + A.name);
@@ -591,7 +598,7 @@ window.selfTest = () => { const out = [], no = m => out.push(m), txt = h => Stri
   for (let k = 0; k < 60; k++) ['ionic', 'acid', 'mol'].forEach(p => { const R = []; for (let i = 0; i < PH[p].n; i++){ const r = newRoll(p, R); if (!r){ no('ran out of rolls ' + p); break; } R.push(r); }
     if (new Set(R.map(r => r.d.join(','))).size !== R.length || new Set(R.map(r => formulaOf(p, r.d))).size !== R.length) no('duplicate roll ' + p); });
   /* specific checker behavior */
-  const C = f => CHARTS.cation.find(c => ionStr(c) === f), A_ = f => CHARTS.anion.find(a => ionStr(a) === f), hasT = (r, t) => !r.ok && (r.tags || []).includes(t);
+  const C = f => CHARTS.cation.find(c => ionStr(c) === f), A_ = f => CHARTS.anion.find(a => ionStr(a) === f) || ({'SO42-': {f: 'SO4', q: -2, name: 'sulfate', poly: true}})[f], hasT = (r, t) => !r.ok && (r.tags || []).includes(t);
   const Ca = C('Ca2+'), Fe2 = C('Fe2+'), Fe3 = C('Fe3+'), Na = C('Na+'), NH4 = C('NH4+'), NO3 = A_('NO3-'), SO4 = A_('SO42-'), Cl = A_('Cl-'), HCO3 = A_('HCO3-');
   if (!hasT(diagIonicF('CaNO32', Ca, NO3), T.par)) no('CaNO32 should be a parentheses error');
   if (!hasT(diagIonicF('Na(NO3)', Na, NO3), T.par)) no('Na(NO3) should be a parentheses error');
@@ -619,11 +626,12 @@ window.selfTest = () => { const out = [], no = m => out.push(m), txt = h => Stri
   if (!hasT(diagMolName('nitrogen oxide', molOf('NO2')), T.pfx)) no('missing prefix accepted');
   if (!hasT(diagMolName('nitrogen dioxygen', molOf('NO2')), T.ide)) no('second element without -ide');
   if (!hasT(diagMolName('nitrogen(IV) oxide', molOf('NO2')), T.rom)) no('Roman numeral in molecular name');
-  const H2S = ACID(5), HNO3 = ACID(6), HI = ACID(4), HAc = ACID(16), HClO = ACID(15);
+  const AF = f => CHARTS.acid.find(a => a.f === f), H2S = AF('H2S'), HNO3 = AF('HNO3'), HI = AF('HI'), HCl = AF('HCl'), H2SO3 = AF('H2SO3');
+  const HAc = {f: 'HC2H3O2', an: 'C2H3O2', q: -1, anName: 'acetate', name: 'acetic acid', alt: ['ethanoic acid'], kind: 'oxy'}, HClO = {f: 'HClO', an: 'ClO', q: -1, anName: 'hypochlorite', name: 'hypochlorous acid', kind: 'oxy'};
   if (!diagAcidName('hydriodic acid', HI).ok || !diagAcidName('acetic acid', HAc).ok || !diagAcidName('Hydrosulfuric  Acid', H2S).ok) no('acid alternates');
-  if (diagAcidName('sulfuric acid', H2S).ok || diagAcidName('nitrous acid', HNO3).ok || diagAcidName('hydronitric acid', HNO3).ok || diagAcidName('hydrochloric', ACID(2)).ok || diagAcidName('chlorous acid', HClO).ok) no('wrong acid names accepted');
+  if (diagAcidName('sulfuric acid', H2S).ok || diagAcidName('nitrous acid', HNO3).ok || diagAcidName('hydronitric acid', HNO3).ok || diagAcidName('hydrochloric', HCl).ok || diagAcidName('chlorous acid', HClO).ok) no('wrong acid names accepted');
   if (!/-ic/.test(diagAcidName('nitrous acid', HNO3).msg)) no('ate/ite message');
-  if (!hasT(diagAcidF('HSO4', ACID(8)), T.charge)) no('H count in acid formula');
+  if (!hasT(diagAcidF('HSO3', H2SO3), T.charge)) no('H count in acid formula');
   const so4 = {f: 'SO4', q: -2}; ['SO4 2-', 'SO₄²⁻', 'SO42-', 'SO4^2-', '(SO4)2-'].forEach(s => { if (!diagIon(s, so4, '', '').ok) no('ion accepts ' + s); });
   ['SO4-', 'SO4', 'SO42+', 'so42-'].forEach(s => { if (diagIon(s, so4, '', '').ok) no('ion rejects ' + s); });
   if (!diagIon('Fe+3', Fe3, '', '').ok || !diagIon('Fe+3', Fe3, '', '').note) no('Fe+3 accepted with a note');
