@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 5a Empirical Formula · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 5a: burn magnesium in a crucible, heat to constant mass, and find the empirical formula and percent composition of magnesium oxide.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 5a Empirical Formula (FCC CHEM 3A Lab Manual, Fall 2026). 0.10–0.15 g Mg turnings burned in a porcelain crucible.
      Physics: Mg + O2 → MgO (gain 16.00/24.31 g per g Mg) with a small unavoidable Mg3N2 share (gain 28.02/72.93 g per g Mg).
      Conversion follows first-order kinetics with the strong-heating time (lid ajar lets in less air); a small "core" of each
@@ -11,7 +11,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -75,6 +75,8 @@ function lookOf(f){ return f > 0.99 ? 'white to light gray powder' : f > 0.97 ? 
 /* ---------------- balance ---------------- */
 const BAL = {id: 'ana', type: 'ana', label: '', item: () => S().env.cru + (S().C.lidOn ? S().env.lid : 0) + contents() + S().C.oil,
   extra: () => { const w = warmOff(tempNow()); return w * (1 + 0.12 * (Math.random() - 0.5)); }, onLabel: 'Crucible on the pan', putLabel: 'Put the crucible on the pan', onRecord: null};
+/* weighed without zeroing: the empty pan did not read 0.0000 g when the crucible went on */
+const zeroNote = (info, what, raw) => { if (info && info.zero) note(`${what}: recorded ${raw} g while the empty balance read ${info.zero.replace(/^-/, '−')} g. The balance was not zeroed (tared) first, so the mass can be off by about that much.`); };
 function offPan(){ const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; } }
 function recordParts(){ const C = S().C; const T = tempNow(); C.cool = coolNow(); C.panAt = 0; return {oil: C.oil, warm: warmOff(T), T}; }
 
@@ -203,9 +205,9 @@ function renderSetup(el){ const s = S(), A = s.A, C = s.C, run = s.run && A.st !
   else if (A.st === 'heat') ctl = `<div class="btnrow"><button class="btn go" id="ht">▶ Heat until it glows faintly red</button></div>`;
   else if (A.st === 'toMesh') ctl = toMeshCtl();
   else if (A.st === 'cool') ctl = coolCtl(true);
-  else if (A.st === 'weigh'){ BAL.label = 'Mass of crucible (empty)'; BAL.onRecord = raw => { const C = s.C;
+  else if (A.st === 'weigh'){ BAL.label = 'Mass of crucible (empty)'; BAL.onRecord = (raw, v, info) => { const C = s.C;
       if (C.lidOn){ note('Tried to record the empty crucible with the lid on.'); L.say('Check the procedure: record the crucible only, without the lid.', 'warn'); L.render(); return; }
-      const p = recordParts(); A.empty = raw; A.parts = p; A.st = 'done'; C.pos = 'mesh'; C.lid = 'on'; offPan(); L.say(`Recorded <b>${raw} g</b>.` + warmNote(p, 'Empty crucible weighing'), p.T > 24.2 ? 'warn' : 'ok'); save(); L.render(); };
+      const p = recordParts(); zeroNote(info, 'Empty crucible', raw); A.empty = raw; A.parts = p; A.st = 'done'; C.pos = 'mesh'; C.lid = 'on'; offPan(); L.say(`Recorded <b>${raw} g</b>.` + warmNote(p, 'Empty crucible weighing'), p.T > 24.2 ? 'warn' : 'ok'); save(); L.render(); };
     ctl = (C.lidOn ? `<div class="btnrow"><button class="btn go" id="lo">Take the lid off with tongs</button></div>` : '') + L.balanceHTML(BAL); }
   el.innerHTML = `<h2>🔥 Set up and clean the crucible</h2><p class="tip">A clean, dry crucible heated until it glows has nothing left on it that can burn off later. You weigh it empty at room temperature.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
@@ -248,7 +250,7 @@ function renderBurn(el){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env; co
      <div class="btnrow"><button class="btn ${B.paper >= 0.10 && B.paper <= 0.15 ? 'go' : ''}" id="mx" ${B.paper > 0 ? '' : 'disabled'}>Transfer the turnings to the crucible</button></div>
      <p class="tip">This mass is only approximate, so you don’t record it. You find the exact mass of Mg by weighing the crucible.</p></div>`;
   else if (B.st === 'wMgCarry') ctl = `<div class="grp">Carry the crucible + Mg to the analytical balance</div><div class="btnrow"><button class="btn go" id="gt">With crucible tongs</button><button class="btn" id="gf">With your fingers</button></div>`;
-  else if (B.st === 'wMg'){ BAL.label = 'Mass of crucible + Mg'; BAL.onRecord = raw => { const p = recordParts(); B.mgRec = raw; B.mgParts = p; B.st = 'place'; C.pos = 'mesh'; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
+  else if (B.st === 'wMg'){ BAL.label = 'Mass of crucible + Mg'; BAL.onRecord = (raw, v, info) => { const p = recordParts(); zeroNote(info, 'Crucible + Mg', raw); B.mgRec = raw; B.mgParts = p; B.st = 'place'; C.pos = 'mesh'; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   else if (B.st === 'place') ctl = `<div class="grp">Back to the ring stand (tongs)</div><div class="btnrow"><button class="btn go" id="pa">Set it on the triangle, lid slightly ajar</button><button class="btn" id="pc">Set it on the triangle, lid on tight</button></div>`;
   else if (B.st === 'light') ctl = `<div class="btnrow"><button class="btn go" id="lt">Turn on the gas and light it with the flint lighter</button></div>`;
   else if (B.st === 'heatA') ctl = `<div class="btnrow"><button class="btn go" id="hA">▶ Heat 5 minutes, lid ajar</button></div>`;
@@ -257,7 +259,7 @@ function renderBurn(el){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env; co
   else if (B.st === 'toMesh') ctl = toMeshCtl();
   else if (B.st === 'cool') ctl = coolCtl(false);
   else if (B.st === 'weigh'){ const nth = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][W.length] || (W.length + 1) + 'th'; BAL.label = `Mass of crucible + MgxOy (${nth} weighing)`;
-    BAL.onRecord = raw => { const p = recordParts(); W.push(raw); (B.wParts = B.wParts || []).push(p); C.pos = 'mesh'; offPan(); const f = fOf(B, e); B.look = lookOf(f);
+    BAL.onRecord = (raw, v, info) => { const p = recordParts(); zeroNote(info, `Crucible + MgxOy, ${nth} weighing`, raw); W.push(raw); (B.wParts = B.wParts || []).push(p); C.pos = 'mesh'; offPan(); const f = fOf(B, e); B.look = lookOf(f);
       let m = `Recorded <b>${raw} g</b> (${nth} weighing). The product is ${B.look}.` + warmNote(p, `${nth} weighing`);
       if (agree(W)){ B.st = 'done'; m += ` Your last two weighings agree within 0.001 g: constant mass. Use the higher one.`; }
       else { B.st = 'reheat'; if (W.length >= 2) m += ` It changed by ${Math.abs(+W[W.length - 1] - +W[W.length - 2]).toFixed(4)} g from the last weighing, so reheat and weigh again.`; else m += ' Now reheat to check that the mass stays the same.'; }
@@ -307,6 +309,8 @@ function notebook(){ const s = S(), A = s.A, B = s.B; const c = v => esc(v || ''
 /* ---------------- calculations ---------------- */
 const KEYS = ['mMg', 'mOx', 'mO', 'nMg', 'nO', 'rMg', 'rO', 'sMg', 'sO', 'form', 'pMg', 'pO'];
 const calcDone = () => L.calcAll(KEYS);
+/* formulas print with subscripts: Fe2O3 → Fe<sub>2</sub>O<sub>3</sub> (HTML) or Fe₂O₃ (plain text) */
+const hsub = f => esc(f || '').replace(/(\d+)/g, '<sub>$1</sub>'), usub = f => String(f || '').replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
 const FORMULAS = ['MgO', 'Mg2O', 'MgO2', 'Mg3O2', 'Mg2O3'];
 const sfStr = str => L.sigFigs(L.readNum(str));
 const sfNum = v => sfStr(v.toFixed(4));
@@ -333,10 +337,10 @@ const CALC = {
   sMg: {lab: 'Simplified: Mg', want: () => D().sMg, dec: 1, tolAbs: 0.051, sci: false, hints: () => ['Divide both mole numbers by the smaller one.', 'Report each to 1 decimal place, like the example Mg 1.0 O 1.0.']},
   sO: {lab: 'Simplified: O', want: () => D().sO, dec: 1, tolAbs: 0.051, sci: false, hints: () => ['Divide the moles of O by the smaller of the two mole numbers.', 'Report it to 1 decimal place.']},
   form: {lab: 'Empirical formula of magnesium oxide', choice: FORMULAS, want: () => D().form, choiceHint: 'Not quite. Which formula has the whole-number Mg : O ratio closest to your simplified ratio?', hints: () => ['Look at your simplified ratio. Round to the nearest simple whole-number ratio.', 'Mg 1 : O 1 is MgO; Mg 1 : O 2 is MgO₂; Mg 2 : O 1 is Mg₂O.']},
-  pMg: {lab: '% Mg in your product', want: () => D().pMg, sf: () => two(Math.min(sfNum(L.use('mMg', D().mMg)), sfNum(L.use('mOx', D().mOx)))), hints: () => ['Use your data, not the formula.', '% Mg = mass of Mg ÷ mass of compound × 100.'], wrong: v => close(v, L.use('mMg', D().mMg) / L.use('mO', D().mO) * 100) ? 'Divide by the mass of the whole compound, not the oxygen.' : null},
+  pMg: {lab: '% Mg in your product', want: () => D().pMg, sf: () => [Math.min(sfNum(L.use('mMg', D().mMg)), sfNum(L.use('mOx', D().mOx)))], /* a final result: no extra digit (4-sf masses give 4 sf) */ hints: () => ['Use your data, not the formula.', '% Mg = mass of Mg ÷ mass of compound × 100.'], wrong: v => close(v, L.use('mMg', D().mMg) / L.use('mO', D().mO) * 100) ? 'Divide by the mass of the whole compound, not the oxygen.' : null},
   pO: {lab: '% O in your product', want: () => D().pO, sf: () => two(Math.min(sfNum(L.use('mO', D().mO)), sfNum(L.use('mOx', D().mOx)))), hints: () => ['% O = mass of O ÷ mass of compound × 100.', 'Check: % Mg + % O should be 100 %.']},
   /* post-lab */
-  qpX: {lab: 'Mass % of element', want: () => P().pX, sf: () => two(Math.min(sfStr(S().P.mX), sfStr(S().P.sample))), hints: () => [`% = ${esc(S().P.mX)} g ÷ ${esc(S().P.sample)} g × 100.`]},
+  qpX: {lab: 'Mass % of element', want: () => P().pX, sf: () => [Math.min(sfStr(S().P.mX), sfStr(S().P.sample))], /* like % Mg: no extra digit */ hints: () => [`% = ${esc(S().P.mX)} g ÷ ${esc(S().P.sample)} g × 100.`]},
   qpO: {lab: 'Mass % of oxygen', want: () => P().pO, sf: () => two(Math.min(sfStr(S().P.mO), sfStr(S().P.sample))), hints: () => [`% O = ${esc(S().P.mO)} g ÷ ${esc(S().P.sample)} g × 100.`]},
   qnX: {lab: 'Moles of element', want: () => P().nX, sf: () => two(sfStr(S().P.mX)), hints: () => [`moles = ${esc(S().P.mX)} g ÷ ${EL[S().P.el][1]} g/mol (${EL[S().P.el][0]}).`], wrong: v => close(v, +S().P.mX * EL[S().P.el][1]) ? 'Divide by the molar mass; don’t multiply.' : null},
   qnO: {lab: 'Moles of oxygen', want: () => P().nO, sf: () => two(sfStr(S().P.mO)), hints: () => [`moles of O = ${esc(S().P.mO)} g ÷ 16.00 g/mol.`], wrong: v => close(v, +S().P.mO / 32) ? 'Count O atoms: use 16.00 g/mol.' : null},
@@ -350,13 +354,13 @@ function detective(){ const s = S(), B = s.B, e = s.env, A = s.A; const f = fOf(
   const mg = B.mg, gain = mg * (1 - B.s) * (1 + f * gainPerG(e)) - B.stirLoss - mg; const trueRatio = (gain / OX) / (mg / MG);
   const mgMeas = +B.mgRec - +A.empty; const mgErr = ((B.mgParts.oil + B.mgParts.warm) - (A.parts.oil + A.parts.warm)) * 1000;
   const lastP = wp.length >= 2 ? (+W[W.length - 1] >= +W[W.length - 2] ? wp[wp.length - 1] : wp[wp.length - 2]) : wp[0] || {oil: 0, warm: 0};
-  const mg2 = v => (v * 1000).toFixed(1) + ' mg';
+  const mg2 = v => (v * 1000).toFixed(1).replace(/^-/, '−') + ' mg';
   return `<div class="panel"><h3>🔎 Lab detective: what really happened in your crucible</h3><div class="tablewrap"><table class="t">
-   <tr><td>Magnesium you burned (true)</td><td>${B.mg.toFixed(4)} g (your weighings gave ${mgMeas.toFixed(4)} g; difference ${mgErr >= 0 ? '+' : ''}${mgErr.toFixed(1)} mg from oils / warmth)</td></tr>
+   <tr><td>Magnesium you burned (true)</td><td>${B.mg.toFixed(4)} g (your weighings gave ${mgMeas.toFixed(4)} g; difference ${mgErr >= 0 ? '+' : ''}${mgErr.toFixed(1).replace(/^-/, '−')} mg from oils / warmth)</td></tr>
    <tr><td>Mg that reacted by your last heating</td><td>${(f * 100).toFixed(1)} %</td></tr>
    <tr><td>Reacted Mg that formed Mg₃N₂ with nitrogen from the air</td><td>${(e.n * 100).toFixed(1)} % (this always happens in open air)</td></tr>
    <tr><td>Mg lost as white MgO smoke</td><td>${mg2(B.mg * B.s)}</td></tr>
-   <tr><td>Skin oil / warm-crucible effect on the weighing you used</td><td>${(lastP.oil * 1000).toFixed(1)} mg oil, ${(lastP.warm * 1000).toFixed(1)} mg from warmth</td></tr>
+   <tr><td>Skin oil / warm-crucible effect on the weighing you used</td><td>${mg2(lastP.oil)} oil, ${mg2(lastP.warm)} from warmth</td></tr>
    <tr><td>O : Mg mole ratio from perfect weighings of what is really there</td><td>${trueRatio.toFixed(3)}</td></tr>
    <tr><td>Your O : Mg mole ratio</td><td>${(D().nO / D().nMg).toFixed(3)}</td></tr></table></div>
    <p class="tip">Pure MgO would give exactly 1.000. Unreacted metal, Mg₃N₂, and smoke loss all make the ratio come out low. Oils on the final weighing push it high; warm weighings read light.</p></div>`; }
@@ -377,7 +381,7 @@ function QUESTIONS(){ const p = S().P, c = PCOMP[p.i], ionic = ['Fe', 'Cu'].incl
   {t: 'Ionic or molecular?', q: 'How can you tell from the chemical formula if a compound is expected to be an ionic compound or a molecular compound? Use magnesium oxide and your post-lab compound as examples.',
    hint: `Look at which elements are in each formula. Where are Mg, O and ${esc(EL[p.el][0])} on the periodic table: metals or nonmetals?`,
    ideas: [['Metal + nonmetal → ionic', /metal[^.]*(nonmetal|non-metal)[^.]*ionic|ionic[^.]*metal[^.]*(nonmetal|non-metal)/i], ['Only nonmetals → molecular', /(only|two|all|both)?[^.]*(nonmetals|non-metals)[^.]*(molecular|covalent)|(molecular|covalent)[^.]*(nonmetals|non-metals)/i], ['Uses an example (MgO or your compound)', new RegExp('MgO|magnesium|' + c.f + '|' + EL[p.el][0], 'i')]],
-   sample: `A formula with a metal combined with a nonmetal is expected to be ionic, while a formula made only of nonmetals is expected to be molecular. MgO is ionic because magnesium is a metal and oxygen is a nonmetal. ${c.f} is ${ionic ? 'ionic too, because ' + EL[p.el][0] + ' is a metal' : 'molecular, because ' + EL[p.el][0] + ' and oxygen are both nonmetals'}.`},
+   sample: `A formula with a metal combined with a nonmetal is expected to be ionic, while a formula made only of nonmetals is expected to be molecular. MgO is ionic because magnesium is a metal and oxygen is a nonmetal. ${usub(c.f)} is ${ionic ? 'ionic too, because ' + EL[p.el][0] + ' is a metal' : 'molecular, because ' + EL[p.el][0] + ' and oxygen are both nonmetals'}.`},
   {t: 'Structure', q: 'What are the structural differences between ionic compounds and molecular compounds?',
    hint: 'Think about what the “pieces” are: charged ions in a big network, or separate molecules? What holds each together, and what does the formula count?',
    ideas: [['Ionic: a large network (lattice) of + and − ions', /(lattice|network|crystal|repeat)[^.]*ion|ion[^.]*(lattice|network|crystal)/i], ['Molecular: separate molecules of atoms sharing electrons', /(separate|discrete|individual)[^.]*molecule|shar(e|ing)[^.]*electron|covalent/i], ['Formula: empirical (ionic) vs. actual atoms per molecule', /empirical|ratio|molecular formula|actual number/i]],
@@ -412,13 +416,13 @@ function calcHTML(){ const s = S(), A = s.A, B = s.B, p = s.P, nm = EL[p.el][0];
   <section><h2>RESULTS</h2><table><tr><th>Calculated masses</th><th></th></tr>
   <tr><td>Mass of Mg used (g)</td><td>${cv('mMg')}${SA('mMg')}</td></tr><tr><td>Mass of the Mg<sub>x</sub>O<sub>y</sub> compound (g)</td><td>${cv('mOx')}${SA('mOx')}</td></tr><tr><td>Mass of oxygen in Mg<sub>x</sub>O<sub>y</sub> (g)</td><td>${cv('mO')}${SA('mO')}</td></tr>
   <tr><th>Empirical formula</th><th></th></tr><tr><td>Moles of Mg initially present (mol)</td><td>${cv('nMg')}${SA('nMg')}</td></tr><tr><td>Moles of O in the compound (mol)</td><td>${cv('nO')}${SA('nO')}</td></tr>
-  <tr><td>Mole ratio without reducing</td><td>Mg ${cv('rMg')}${SA('rMg')} O ${cv('rO')}${SA('rO')}</td></tr><tr><td>Simplified mole ratio</td><td>Mg ${cv('sMg')}${SA('sMg')} O ${cv('sO')}${SA('sO')}</td></tr>
-  <tr><td>Empirical formula of magnesium oxide</td><td>${esc(s.calc.v.form || '')}${SA('form')}</td></tr>
+  <tr><td>Mole ratio without reducing</td><td>Mg ${cv('rMg')} O ${cv('rO')}${SA('rMg') || SA('rO')}</td></tr><tr><td>Simplified mole ratio</td><td>Mg ${cv('sMg')} O ${cv('sO')}${SA('sMg') || SA('sO')}</td></tr>
+  <tr><td>Empirical formula of magnesium oxide</td><td>${hsub(s.calc.v.form)}${SA('form')}</td></tr>
   <tr><th>Percent composition (from data)</th><th></th></tr><tr><td>% Mg</td><td>${cv('pMg')}${SA('pMg')}</td></tr><tr><td>% O</td><td>${cv('pO')}${SA('pO')}</td></tr></table></section>
   <section><h2>POST-LAB</h2><p>A ${esc(p.sample)} g sample of a compound was found to contain ${esc(p.mX)} g of ${nm} and ${esc(p.mO)} g of oxygen.</p><table>
-  <tr><td>Mass % ${nm}</td><td>${cv('qpX')}${SA('qpX')} %</td></tr><tr><td>Mass % oxygen</td><td>${cv('qpO')}${SA('qpO')} %</td></tr>
-  <tr><td>Moles of ${nm}</td><td>${cv('qnX')}${SA('qnX')} mol</td></tr><tr><td>Moles of oxygen</td><td>${cv('qnO')}${SA('qnO')} mol</td></tr>
-  <tr><td>Empirical formula</td><td>${esc(s.calc.v.qform || '')}${SA('qform')}</td></tr><tr><td>Name</td><td>${esc(s.calc.v.qname || '')}${SA('qname')}</td></tr></table></section>`
+  <tr><td>Mass % ${nm}</td><td>${cv('qpX')} %${SA('qpX')}</td></tr><tr><td>Mass % oxygen</td><td>${cv('qpO')} %${SA('qpO')}</td></tr>
+  <tr><td>Moles of ${nm}</td><td>${cv('qnX')} mol${SA('qnX')}</td></tr><tr><td>Moles of oxygen</td><td>${cv('qnO')} mol${SA('qnO')}</td></tr>
+  <tr><td>Empirical formula</td><td>${hsub(s.calc.v.qform)}${SA('qform')}</td></tr><tr><td>Name</td><td>${esc(s.calc.v.qname || '')}${SA('qname')}</td></tr></table></section>`
   + L.answersHTML(QUESTIONS()) + `<section>${calcDone() ? detective() : ''}</section>`; }
 
 L.setCalc(CALC);

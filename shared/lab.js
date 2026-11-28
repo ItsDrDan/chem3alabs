@@ -44,7 +44,7 @@ function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${
 function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" aria-label="Times ten to the power (scientific notation)">×10ⁿ</button><button type="button" class="scib" data-sn="${id}" aria-label="Change the sign">±</button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
 function wireSci(root){
   root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
-    b.onclick = () => { const id = b.dataset.sx || b.dataset.sn, el = $(id); if (!el || el.readOnly || el.disabled) return; let v = el.value.trim().replace(/[−–]/g, '-'); const p = sciParts(v);
+    b.onclick = () => { const id = b.dataset.sx || b.dataset.sn, el = $(id); if (!el || el.readOnly || el.disabled) return; delete el.dataset.sel; let v = el.value.trim().replace(/[−–]/g, '-'); const p = sciParts(v);
       if (b.dataset.sx) { if (!p) v = v + '×10^'; }
       else if (p) { const tail = v.length - p.e.length; v = v.slice(0, tail) + (p.e.startsWith('-') ? p.e.slice(1) : '-' + p.e.replace(/^\+/, '')); }
       else v = v.startsWith('-') ? v.slice(1) : '-' + v;
@@ -120,7 +120,8 @@ function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k
 function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); if (el) c.v[k] = el.value; c.tried[k] = true;
   if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.', 'good') : fb((def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
   const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
-  const r = readNum(c.v[k]); if (isNaN(r.v)){ c.fb[k] = fb(r.msg, 'bad'); return; }
+  const r = readNum(c.v[k]); if (isNaN(r.v)){ const two = /\d\.\d*\./.test(c.v[k]) || /\d-\d/.test(c.v[k]); /* e.g. 2.53.5: a new try typed after the old one */
+    c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, String(c.v[k] || '').trim() !== '' && !/,/.test(c.v[k])), 'bad'); return; }
   const w = def.want(); let ok = false, msg = '';
   if (def.sf1){ ok = +sfmt(r.v, 1) === +sfmt(w, 1) && sigFigs(r) === 1; if (!ok && +sfmt(r.v, 1) === +sfmt(w, 1)) msg = 'Right value: round it to <b>1 significant figure</b>.'; }
   else if (def.dec != null){ const tol = def.tolAbs != null ? def.tolAbs : 0.5 * 10 ** -def.dec; ok = Math.abs(r.v - w) <= tol + 1e-12;
@@ -135,7 +136,7 @@ function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); c
   if (def.sf1) return sfmt(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sfmt(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
 function cInput(k, short){ const c = S.calc, def = CALC[k]; const ok = c.ok[k];
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
-    : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : ''}>`;
+    : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
   return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(SA)</i>' : ''}</label>${!ok && !def.choice && def.sci !== false ? sciTools('c_' + k) : ''}${field}</div>
   ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡</button>`}
   <div class="cfb" id="f_${k}" aria-live="polite">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px">👀 Show answer</button>` : ''}</div></div>`; }
@@ -144,7 +145,14 @@ function wireCalc(root){ wireSci(root);
   root.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => calcAct(b.dataset.ch, 'hint'));
   root.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => calcAct(b.dataset.cs, 'show'));
   root.querySelectorAll('.crow input.num,.crow select.num').forEach(el => { el.oninput = el.onchange = () => { S.calc.v[el.id.slice(2)] = el.value; save(); };
-    if (el.tagName === 'INPUT') el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); calcAct(el.id.slice(2), 'check', true); } }; }); }
+    if (el.tagName === 'INPUT') el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); calcAct(el.id.slice(2), 'check', true); } };
+    if (el.dataset.sel) selectOnFocus(el); }); }
+/* a box holding a checked wrong answer selects its text when the student comes back to it, so the next try replaces the old one
+   (typing after it gave "2.53.5", which could not be read and did not count as a try) */
+function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el.value.length); } catch (_) {} };
+  el.addEventListener('focus', () => { if (!el.dataset.sel) return; delete el.dataset.sel; all(); setTimeout(all, 0);
+    const keep = e => { e.preventDefault(); el.removeEventListener('mouseup', keep); }; el.addEventListener('mouseup', keep); setTimeout(() => el.removeEventListener('mouseup', keep), 600); });
+  el.addEventListener('input', () => { delete el.dataset.sel; }); }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
   else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
@@ -182,7 +190,7 @@ function wireDisc(root, Q, onChange){
    onPan:bool (kept in b), onRecord:(raw,value)=>void}. The display jitters (more with the doors open); the typed value must match the display. */
 const BAL = {};
 function balState(b){ return BAL[b.id] = BAL[b.id] || {on: false, tare: 0, doors: b.type === 'ana' ? 'open' : 'none', recent: []}; }
-function balValue(b){ const B = balState(b); let v = (B.on ? b.item() : 0) - B.tare + (b.extra ? b.extra() : 0);
+function balValue(b){ const B = balState(b); let v = (B.on ? b.item() + (b.extra ? b.extra() : 0) : 0) - B.tare; /* extra (a warm object reads light) only while it is on the pan */
   if (b.type === 'ana') v += (B.doors === 'open' ? 0.0005 : 0.00004) * (Math.random() * 2 - 1); return v; }
 function balText(b){ let v = balValue(b); if (Math.abs(v) < (b.type === 'ana' ? 0.00005 : 0.005)) v = 0; const cap = b.type === 'ana' ? 210 : 1500; if (v > cap) return 'OL'; return b.type === 'ana' ? v.toFixed(4) : v.toFixed(2); }
 function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana';
@@ -195,9 +203,9 @@ function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana';
 const BALS = [];
 function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.length, ...BALS.filter(x => x.id !== b.id)); BALS.push(b);
   const msg = (h, k) => { const el = $('bf_' + b.id); if (el) el.innerHTML = fb(h, k); };
-  const zb = document.querySelector(`[data-bz="${b.id}"]`); if (zb) zb.onclick = () => { B.tare = (B.on ? b.item() : 0) + (b.extra ? b.extra() : 0); B.recent = []; if (B.on && b.tareWarn !== false) { rerender(); msg('Tared <b>with the item on the pan</b>: the balance now reads 0 for it. To weigh it, tare with the pan empty, then put it on.', 'warn'); } else rerender(); };
+  const zb = document.querySelector(`[data-bz="${b.id}"]`); if (zb) zb.onclick = () => { B.tare = B.on ? b.item() + (b.extra ? b.extra() : 0) : 0; B.recent = []; B.lastEmpty = null; B.zeroAtPut = null; if (B.on && b.tareWarn !== false) { rerender(); msg('Tared <b>with the item on the pan</b>: the balance now reads 0 for it. To weigh it, tare with the pan empty, then put it on.', 'warn'); } else rerender(); };
   const db = document.querySelector(`[data-bd="${b.id}"]`); if (db) db.onclick = () => { B.doors = B.doors === 'closed' ? 'open' : 'closed'; B.recent = []; rerender(); };
-  const pb = document.querySelector(`[data-bp="${b.id}"]`); if (pb) pb.onclick = () => { B.on = !B.on; B.recent = []; rerender(); if (B.on && b.type === 'ana' && B.doors === 'open') msg('The last digit keeps jumping: air currents. Close the doors for a steady reading.', 'info'); };
+  const pb = document.querySelector(`[data-bp="${b.id}"]`); if (pb) pb.onclick = () => { if (!B.on) B.zeroAtPut = B.lastEmpty || null; B.on = !B.on; B.recent = []; rerender(); if (B.on && b.type === 'ana' && B.doors === 'open') msg('The last digit keeps jumping: air currents. Close the doors for a steady reading.', 'info'); };
   const rb = document.querySelector(`[data-br="${b.id}"]`); if (rb) rb.onclick = () => { const raw = $('bi_' + b.id).value.trim(), r = readNum(raw);
     if (!B.on && !b.allowEmpty) return msg('Put it on the pan first.', 'bad');
     if (balText(b) === 'OL') return msg('<b>OL</b> means overload: too heavy for this balance.', 'bad');
@@ -205,9 +213,10 @@ function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.le
     const need = b.type === 'ana' ? 4 : 2; if (decs(r) !== need) return msg(`Write down every digit the balance shows: <b>${need} decimal places</b>.`, 'bad');
     const lo = Math.min(...B.recent) - 0.00015, hi = Math.max(...B.recent) + 0.00015;
     if (!B.recent.length || r.v < lo || r.v > hi) return msg('That is not what the balance shows. Copy the display exactly.', 'bad');
-    b.onRecord(raw, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0}); };
+    const z = B.zeroAtPut && +B.zeroAtPut !== 0 ? B.zeroAtPut : null; /* the empty pan read this (not 0) when the item went on: not zeroed first */
+    b.onRecord(raw, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
   const inp = $('bi_' + b.id); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); rb.click(); } }; }
-setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); const B = balState(b); if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
+setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); const B = balState(b); if (!B.on) B.lastEmpty = t; if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
 const balanceState = id => BAL[id];
 
 /* ---------------- eye height (parallax) ---------------- */

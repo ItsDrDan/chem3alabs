@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12b Determination of Citric Acid in Soda · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 12b: standardize NaOH with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -25,7 +25,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -489,7 +489,8 @@ function renderDet(el){ S().detSeen = true; save();
 const cv = L.cv, SA = L.SA;
 function allNotes(){ const out = S().notes.map(n => `<li>${esc(n)}</li>`); [1, 2].forEach(p => { const K = kept(p);
   K.forEach((t, i) => { const n = [...new Set(t.notes)]; out.push(`<li><b>${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}:</b> end color ${esc(t.end)}. ${n.length ? esc(n.join(' ')) : ''}</li>`); });
-  S()['p' + p].trials.filter(t => t.status === 'redo' && (t.init || t.w.rec)).forEach(t => out.push(`<li><b>${p === 1 ? 'Part I' : 'Part II'} redone trial:</b> ${esc([...new Set(t.notes)].join(' '))} <i>(not used)</i></li>`)); });
+  S()['p' + p].trials.filter(t => t.status === 'redo' && (t.init || t.w.rec)).forEach(t => { const rd = [p === 1 && t.w.rec ? `oxalic acid ${t.w.rec} g` : '', t.init ? `initial buret ${t.init} mL` : '', t.final ? `final buret ${t.final} mL` : ''].filter(Boolean).join(', ');
+    out.push(`<li><b>${p === 1 ? 'Part I' : 'Part II'} Trial ${t.n}, discarded and redone:</b> ${rd ? esc(rd) + '. ' : ''}${esc([...new Set(t.notes)].join(' '))} <i>(not used)</i></li>`); }); });
   return `<ul>${out.join('')}</ul>`; }
 const tcols = p => [...Array(Math.max(3, nK(p)))].map((_, i) => i + 1);
 function dataHTML(){ const K1 = kept(1), K2 = kept(2), c1 = tcols(1), c2 = tcols(2), hd = c => c.map(i => `<th>Trial ${i}${i === 4 ? ' (optional)' : ''}</th>`).join('');

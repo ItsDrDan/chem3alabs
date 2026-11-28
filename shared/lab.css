@@ -144,7 +144,17 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 @media print{body{background:#fff}.topbar,.wrap>*:not(#report),footer.site,.toast{display:none!important}#report{display:block!important;font-size:12px}
  #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:11px}
  #report section{break-inside:auto}#report tr,#report figure,#report svg,#report img{break-inside:avoid;page-break-inside:avoid}
- #report h1,#report h2,#report h3{break-after:avoid;page-break-after:avoid}#report thead{display:table-header-group}}
+ #report h1,#report h2,#report h3{break-after:avoid;page-break-after:avoid}#report thead{display:table-header-group}
+ /* a header row never sits alone at a page bottom; short tables, lists and boxes stay whole */
+ #report thead,#report tr:first-child,#report tr:has(>th:first-child + th){break-after:avoid;page-break-after:avoid}
+ #report table:not(:has(tr:nth-child(10))),#report ul:not(:has(>li:nth-child(16))),#report ol:not(:has(>li:nth-child(16))){break-inside:avoid;page-break-inside:avoid}
+ #report .panel:not(:has(tr:nth-child(10))):not(:has(li:nth-child(7))){break-inside:avoid;page-break-inside:avoid}
+ /* a caption or label stays with the graph or table under it */
+ #report figure{margin:8px 0;break-inside:avoid;page-break-inside:avoid}#report figcaption{font-weight:600;margin:0 0 2px}
+ #report p:has(+ svg),#report p:has(+ figure),#report p:has(+ table),#report p:has(+ .tablewrap){break-after:avoid;page-break-after:avoid}
+ /* boxes print plain; tips and detective text print body size in normal ink */
+ #report .panel{background:none;border:1px solid #999;border-radius:6px;padding:4px 10px 6px;margin:8px 0}#report h3{font-size:13px;margin:10px 0 4px}
+ #report .tip,#report ul,#report ol,#report li,#report .panel p,#report .panel li{font-size:inherit;color:inherit}#report .ideas{margin:4px 0}}
 #report{print-color-adjust:exact;-webkit-print-color-adjust:exact}#report *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ---------- phones: keep the bench on the first screen ---------- */

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 0a Lab Exploration · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 0a: find 20 pieces of lab equipment, practice with a buret, and make a stock solution and a dilution with volumetric glassware.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 0a Lab Exploration (FCC CHEM 3A Lab Manual, department edition). Part 1 scavenger hunt (20 items); Part 2 buret
      (fill, flush, read, deliver ~5 mL, dropwise ~1 mL, half drop); Part 3 NaCl stock in a 50-mL volumetric flask and a
      10.00 mL -> 50 mL dilution. Physics: buret column level tracks every bit of liquid (air bubble in the tip, funnel drips),
@@ -26,7 +26,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -476,12 +476,12 @@ function dataHTML(){ const s = S(), H = s.H, B = s.B, F = s.F;
   return L.reportHeader('Data') + `<section><h2>Part 1: Scavenger Hunt</h2><p><b>Instructor check:</b> found all ${H.found.length === 20 ? '20' : H.found.length + ' of 20'} items in the simulation, ${H.miss} wrong pick${H.miss === 1 ? '' : 's'}.</p></section>
   <section><h2>DATA TABLE – PART 2: Using a Buret</h2><table><tr><th colspan="2">Measurements</th></tr>
   <tr><td>Graduated cylinder</td><td>${esc(B.cylRec)} mL</td></tr><tr><td>Initial buret reading</td><td>${esc(B.init)} mL</td></tr><tr><td>Final buret reading</td><td>${esc(B.final)} mL</td></tr>
-  <tr><th colspan="2">Calculations</th></tr><tr><td>Volume delivered by buret</td><td>${cv('vDel')}${SA('vDel')} mL</td></tr>
+  <tr><th colspan="2">Calculations</th></tr><tr><td>Volume delivered by buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr>
   <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Adding dropwise</td><td>Completed in simulation (${B.drops} drops)</td></tr><tr><td>Adding partial drop</td><td>Completed in simulation (rinsed in with the wash bottle)</td></tr></table></section>
   <section><h2>DATA TABLE – PART 3: Using Volumetric Flasks and Pipets</h2><table><tr><th colspan="2">Measurements</th></tr>
   <tr><td>Mass of 50-mL volumetric flask + stopper (empty)</td><td>${esc(F.empty)} g</td></tr><tr><td>Mass of sodium chloride (NaCl, salt)</td><td>${esc(F.saltRec)} g</td></tr>
   <tr><td>Mass of 50-mL volumetric flask + stopper + stock solution</td><td>${esc(F.full)} g</td></tr><tr><td>Visual comparison of stock solution and diluted solution</td><td>${esc(F.cmp)}</td></tr>
-  <tr><th colspan="2">Calculations</th></tr><tr><td>Mass of stock solution made (salt and water)</td><td>${cv('mStock')}${SA('mStock')} g</td></tr><tr><td>Mass of water used to make the stock solution</td><td>${cv('mWater')}${SA('mWater')} g</td></tr>
+  <tr><th colspan="2">Calculations</th></tr><tr><td>Mass of stock solution made (salt and water)</td><td>${cv('mStock')} g${SA('mStock')}</td></tr><tr><td>Mass of water used to make the stock solution</td><td>${cv('mWater')} g${SA('mWater')}</td></tr>
   <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Pipet technique</td><td>Completed in simulation${F.blown ? ' (blew out the last drop)' : ''}</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
 function calcHTML(){ const s = S(), B = s.B, F = s.F;
@@ -489,7 +489,7 @@ function calcHTML(){ const s = S(), B = s.B, F = s.F;
   Volume delivered by buret: ${esc(B.final)} mL − ${esc(B.init)} mL = <b>${cv('vDel')} mL</b>${SA('vDel')}<br>
   Mass of stock solution: ${esc(F.full)} g − ${esc(F.empty)} g = <b>${cv('mStock')} g</b>${SA('mStock')}<br>
   Mass of water: ${cv('mStock')} g − ${esc(F.saltRec)} g = <b>${cv('mWater')} g</b>${SA('mWater')}</p></section>
-  <section><h2>RESULTS</h2><table><tr><td>Volume delivered by the buret</td><td>${cv('vDel')}${SA('vDel')} mL</td></tr><tr><td>Mass of stock solution made</td><td>${cv('mStock')}${SA('mStock')} g</td></tr><tr><td>Mass of water in the stock solution</td><td>${cv('mWater')}${SA('mWater')} g</td></tr><tr><td>Darker solution</td><td>${F.cmp ? 'Stock (the diluted solution is lighter)' : ''}</td></tr></table></section>
+  <section><h2>RESULTS</h2><table><tr><td>Volume delivered by the buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr><tr><td>Mass of stock solution made</td><td>${cv('mStock')} g${SA('mStock')}</td></tr><tr><td>Mass of water in the stock solution</td><td>${cv('mWater')} g${SA('mWater')}</td></tr><tr><td>Darker solution</td><td>${F.cmp ? 'Stock (the diluted solution is lighter)' : ''}</td></tr></table></section>
   ${calcDone() ? '<section>' + detective().replace('<div class="panel">', '').replace(/<\/div>$/, '') + '</section>' : ''}` + L.answersHTML(QUESTIONS()); }
 
 L.setCalc(CALC);

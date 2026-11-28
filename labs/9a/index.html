@@ -2,14 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -183,14 +183,15 @@ const CALC = {
   mvA: {lab: 'Mass-volume percent (m/v %)', want: () => D().mvA, sf: 4, hints: () => ['m/v % = grams of solute ÷ mL of solution × 100.'], wrong: v => close(v, D().mvA / 100) ? 'Multiply by 100.' : null},
   bA: {lab: 'Molality, m (mol/kg)', want: () => D().bA, sf: [4, 5], hints: () => ['molality = moles of solute ÷ kilograms of solvent (the water only).'], wrong: v => close(v, D().bA / 1000) ? 'Convert the water’s mass to kilograms (÷ 1000).' : close(v, D().u('nA') / (D().u('solnA') / 1000)) ? 'Use the mass of solvent (water), not the whole solution.' : null},
   dA: {lab: 'Density of solution (g/mL)', want: () => D().dA, sf: [4, 5], hints: () => ['density = mass of solution ÷ volume of solution (50.00 mL).'], wrong: v => close(v, D().u('sA') / VA) ? 'Use the mass of the whole solution.' : null},
-  nB: {lab: 'Moles of solute in Solution B (mol)', want: () => D().nB, sf: [4, 5], hints: () => ['All the NaCl in B came from the 10.00 mL of A you pipetted.', 'moles in B = moles in A × (10.00 mL ÷ 50.00 mL), or Molarity of A × 0.01000 L.'], wrong: v => close(v, D().u('nA')) ? 'Only 10.00 mL of the 50.00 mL of Solution A went into B.' : null},
-  sB: {lab: 'Mass of solute in Solution B (g)', want: () => D().sB, sf: [4, 5], hints: () => ['grams = moles × 58.44 g/mol.']},
+  nB: {lab: 'Moles of solute in Solution B (mol)', want: () => D().nB, sf: 4, hints: () => ['All the NaCl in B came from the 10.00 mL of A you pipetted.', 'moles in B = moles in A × (10.00 mL ÷ 50.00 mL), or Molarity of A × 0.01000 L.'], wrong: v => close(v, D().u('nA')) ? 'Only 10.00 mL of the 50.00 mL of Solution A went into B.' : null},
+  sB: {lab: 'Mass of solute in Solution B (g)', want: () => D().sB, sf: 4, hints: () => ['grams = moles × 58.44 g/mol.']},
   solnB: {lab: 'Mass of solution B (g)', want: () => D().solnB, dec: 4, sci: false, hints: () => ['(flask B + stopper + Solution B) − (empty flask B + stopper).']},
-  wB: {lab: 'Mass of solvent in B (g)', want: () => D().wB, tol: 0.0005, sci: false, hints: () => ['solvent = solution − solute.']},
+  wB: {lab: 'Mass of solvent in B (g)', want: () => D().wB, sci: false, hints: () => ['solvent = solution − solute.', 'When you subtract, keep the fewest decimal places of the two masses.'],
+    get dec(){ const t = L.cdone('sB') ? S().calc.v.sB : L.sfmt(D().sB, 4); return Math.min(4, L.decs(L.readNum(t))); }}, /* subtraction: decimals of the less precise mass (solute B has 4 sf) */
   MB: {lab: 'Molarity of B (mol/L)', want: () => D().MB, sf: 4, hints: () => ['M = moles ÷ liters; flask B holds 25.00 mL.', 'Check: M₁V₁ = M₂V₂ gives the same answer.'], wrong: v => close(v, D().MB / 1000) ? 'Use liters: 25.00 mL = 0.02500 L.' : null},
-  pB: {lab: 'Mass percent of B (m/m %)', want: () => D().pB, sf: [4, 5], hints: () => ['m/m % = solute ÷ solution × 100.']},
+  pB: {lab: 'Mass percent of B (m/m %)', want: () => D().pB, sf: 4, hints: () => ['m/m % = solute ÷ solution × 100.']},
   mvB: {lab: 'Mass-volume percent of B (m/v %)', want: () => D().mvB, sf: 4, hints: () => ['grams of solute ÷ 25.00 mL × 100.']},
-  bB: {lab: 'Molality of B (mol/kg)', want: () => D().bB, sf: [4, 5], hints: () => ['moles of solute ÷ kg of water in B.']},
+  bB: {lab: 'Molality of B (mol/kg)', want: () => D().bB, sf: 4, hints: () => ['moles of solute ÷ kg of water in B.']},
   dB: {lab: 'Density of B (g/mL)', want: () => D().dB, sf: [4, 5], hints: () => ['mass of solution B ÷ 25.00 mL.']}};
 const close = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.003;
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
@@ -223,7 +224,8 @@ const cv = L.cv, SA = L.SA;
 function dataHTML(){ const s = S(), A = s.A, B = s.B;
   return L.reportHeader('Data') + `<section><h2>DATA</h2><table><tr><th>Solution A</th><th>Mass (g)</th></tr>
   <tr><td>50-mL volumetric flask + stopper (empty)</td><td>${esc(A.empty)}</td></tr><tr><td>50-mL volumetric flask + stopper + NaCl</td><td>${esc(A.saltRec)}</td></tr><tr><td>50-mL volumetric flask + stopper + “Solution A”</td><td>${esc(A.soln)}</td></tr>
-  <tr><th>Solution B</th><th></th></tr><tr><td>25-mL volumetric flask + stopper (empty)</td><td>${esc(B.empty)}</td></tr><tr><td>25-mL volumetric flask + stopper + “Solution B”</td><td>${esc(B.soln)}</td></tr><tr><td>Volume of “Solution A” used to make “Solution B”</td><td>10.00 mL</td></tr></table>
+  <tr><th>Solution B</th><th>Mass (g)</th></tr><tr><td>25-mL volumetric flask + stopper (empty)</td><td>${esc(B.empty)}</td></tr><tr><td>25-mL volumetric flask + stopper + “Solution B”</td><td>${esc(B.soln)}</td></tr>
+  <tr><th></th><th>Volume (mL)</th></tr><tr><td>Volume of “Solution A” used to make “Solution B” (10-mL volumetric pipet)</td><td>10.00</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
 function calcHTML(){ const s = S(); const row = (l, a, b) => `<tr><td>${l}</td><td>${cv(a)}${SA(a)}</td><td>${b ? cv(b) + SA(b) : ''}</td></tr>`;
   return L.reportHeader('Calculations, Results & Questions') + `<section><h2>CALCULATIONS (Solution A)</h2><p>

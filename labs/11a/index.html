@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 11a Synthesis of Alum · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 11a: dissolve aluminum foil in KOH, convert it to alum with sulfuric acid, crystallize it in an ice bath, collect it by vacuum filtration, and find your percent yield.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 11a Synthesis of Alum (FCC CHEM 3A Lab Manual, department edition, Fall 2026).
      2 Al + 2 KOH + 6 H2O -> 2 K[Al(OH)4] + 3 H2;  2 K[Al(OH)4] + H2SO4 -> 2 Al(OH)3 + K2SO4 + 2 H2O;
      2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O;  K2SO4 + Al2(SO4)3 + 24 H2O -> 2 KAl(SO4)2·12H2O.
@@ -28,7 +28,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -439,8 +439,11 @@ function renderAcid(el){ const s = S(), P = B(), a = P.ac;
   const live = () => { const g = $('gAc'); if (g) g.textContent = `about ${about(a.added)} of 7.5 mL`; const m = $('gMx'); if (m) m.textContent = a.lumps > 0.3 ? 'gray-white with lumps' : 'gray-white, thick';
     const h = $('hA'); if (h) h.classList.toggle('go', a.stir && a.added < 7.45); const d = $('aDone'); if (d){ d.disabled = a.added <= 0.5; d.classList.toggle('go', a.added >= 7.45); } redraw(); };
   wireHold($('hA'), {tick: dt => { acidAdd(env(), P, 0.45 * dt, a.stir); live(); }, stop: () => { save(); if (a.unstir > 0.5) note('Added acid without stirring.'); L.say(a.added >= 7.45 ? 'All the acid is in. The mixture is grayish white.' : a.stir ? 'Drops of acid went in while you stirred. A white solid forms where they land.' : 'Acid went in without stirring: white lumps formed where it landed.', a.stir ? '' : 'warn'); rer(); }});
-  on('dumpA', () => { const d = acidAdd(env(), P, ACID_ML, false); if (!d) return; a.dumped = true; a.lumps = 1; a.spat = +rnd(0.02, 0.04).toFixed(4); note('Poured the acid in all at once instead of dropwise: it spattered and formed lumps.');
-    L.say('The acid went in all at once. The mixture hissed and spattered some drops out of the beaker, and big white lumps formed.', 'bad'); save(); rer(); });
+  on('dumpA', () => { const d = acidAdd(env(), P, ACID_ML, false); if (!d) return; a.dumped = true; a.dumpMl = +d.toFixed(1); /* the loss scales with how much went in fast */
+    const f = d / ACID_ML, all = d >= ACID_ML - 0.05, big = d >= 1.5; a.spat = Math.max(a.spat || 0, +(rnd(0.02, 0.04) * f).toFixed(4));
+    note(all ? `Poured all ${ACID_ML.toFixed(1)} mL of acid in at once instead of dropwise: it spattered and formed lumps.` : `Poured the last ${a.dumpMl.toFixed(1)} mL of acid in at once instead of dropwise: ${big ? 'it spattered and formed lumps' : 'a little spattered'}.`);
+    L.say(all ? 'The acid went in all at once. The mixture hissed and spattered some drops out of the beaker, and big white lumps formed.'
+      : `The last ${a.dumpMl.toFixed(1)} mL went in at once. The mixture hissed and spattered ${big ? 'some drops' : 'a few small drops'} out of the beaker${big ? ', and white lumps formed' : ''}.`, 'bad'); save(); rer(); });
   on('aDone', () => { if (a.added < 7.45) note(`Added only about ${about(a.added)} mL of the 7.5 mL of acid.`); a.addDone = true; log(`After the acid: ${a.lumps > 0.3 ? 'gray-white with lumps' : 'grayish white'}.`); L.say('Now cover it and warm it to dissolve the white solid.', ''); save(); rer(); });
   on('cov', () => { a.cover = true; L.say('A watch glass is on the beaker.', ''); save(); rer(); });
   on('nocov', () => { a.cover = false; note('Heated the acid solution without a watch glass cover.'); L.say('No cover. Heat with care.', 'warn'); save(); rer(); });
@@ -642,7 +645,7 @@ function techList(){ const s = S(), P = B(), c = P.cr, f = P.fl, a = P.ac, L2 = 
   chk(s.koh.hood !== false, 'KOH reaction done in the fume hood', 'KOH reaction done at the open bench');
   chk((P.rx.leftEnd ?? 1) <= 0.004, 'All the foil reacted before the acid went in', 'Foil still unreacted when the acid went in');
   chk(!P.rx.boil && !a.boil, 'Never boiled the solution', 'The solution boiled');
-  chk(!a.dumped && a.unstir < 0.5, 'Acid added dropwise while stirring', a.dumped ? 'Acid poured in all at once' : 'Acid added without stirring');
+  chk(!a.dumped && a.unstir < 0.5, 'Acid added dropwise while stirring', a.dumped ? (a.dumpMl && a.dumpMl < ACID_ML - 0.05 ? `Last ${a.dumpMl.toFixed(1)} mL of acid poured in at once` : 'Acid poured in all at once') : 'Acid added without stirring');
   chk(a.cover, 'Covered with a watch glass while heating', 'Heated without a watch glass');
   chk(a.solid < 0.008, 'All solid dissolved before cooling', 'Solid still present when cooling started');
   chk(c.ice >= 14.75, 'Cooled 15 min in the ice bath', `Cooled ${mmss(c.ice)} in the ice bath`);
@@ -662,7 +665,7 @@ function renderDet(el){ S().detSeen = true; save();
 /* ================= report ================= */
 const cv = L.cv, SA = L.SA;
 function dataHTML(){ const s = S(), W2 = s.w, m = s.m;
-  return L.reportHeader('Data') + `<section><h2>Reference Values from pre-lab Quiz</h2><table><tr><td>Molar mass of aluminum</td><td>${cv('mmAl')} g/mol${SA('mmAl')}</td></tr><tr><td>Molar mass of alum</td><td>${cv('mmAlum')} g/mol${SA('mmAlum')}</td></tr><tr><td>Reaction ratio</td><td>${esc(s.calc.v.ratio || '')}${SA('ratio')} KAl(SO₄)₂·12H₂O</td></tr></table></section>
+  return L.reportHeader('Data') + `<section><h2>Reference Values from pre-lab Quiz</h2><table><tr><td>Molar mass of aluminum</td><td>${cv('mmAl')} g/mol${SA('mmAl')}</td></tr><tr><td>Molar mass of alum</td><td>${cv('mmAlum')} g/mol${SA('mmAlum')}</td></tr><tr><td>Reaction ratio</td><td>${esc(s.calc.v.ratio || '')} KAl(SO₄)₂·12H₂O${SA('ratio')}</td></tr></table></section>
   <section><h2>Data</h2><table><tr><td>1. Mass of the reaction beaker</td><td>${esc(W2.recB)} g</td></tr><tr><td>2. Mass of the beaker + aluminum</td><td>${esc(W2.recBA)} g</td></tr><tr><td>3. Mass of watch glass</td><td>${esc(m.recWG)} g</td></tr><tr><td>4. Mass of watch glass + alum</td><td>${esc(m.recWGA)} g</td></tr></table>
   <p>Volume of 1.5 M KOH: ${esc(s.koh.read)} mL (100-mL graduated cylinder). Beaker: ${env().sz} mL.</p></section>
   <section><h2>Notebook notes</h2><ul>${s.log.map(t => `<li>${esc(t)}</li>`).join('')}${s.notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`; }

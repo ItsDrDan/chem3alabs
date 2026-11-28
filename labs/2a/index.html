@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 2a Atomic Mass · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 2a: scoop a sample of the bead element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 2a Atomic Mass (FCC CHEM 3A Lab Manual, department edition). Model: a supply bin of "Fresnocitium" beads with three
      color isotopes. Each color has its own mean bead mass (about 0.04 to 0.13 g, shuffled among the colors per student) with
      2 to 4 % bead-to-bead variation, and a bin abundance of about 20 to 50 %. A full 100-mL beaker holds a number of beads set by
@@ -16,7 +16,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -214,7 +214,7 @@ function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
 function detective(){ const s = S(), e = s.env, v = s.calc.v, tru = trueAAM(e);
   const pct = c => (e.a[c] * 100).toFixed(1), N1 = D(1).N, N2 = D(2).N;
   const sd = (c, N) => (Math.sqrt(e.a[c] * (1 - e.a[c]) / N) * 100).toFixed(1);
-  const diff = k => { const x = L.typedV(k); return x == null ? '—' : ((x - tru) / tru * 100).toFixed(1) + ' %'; };
+  const diff = k => { const x = L.typedV(k); return x == null ? '—' : ((x - tru) / tru * 100).toFixed(1).replace(/^-/, '−') + ' %'; }; /* true minus sign in print */
   const why = [];
   why.push(`Each scoop is a random sample. With about ${Math.round((N1 + N2) / 2)} atoms, a scoop’s percent abundance of an isotope normally wanders by a few percent (about ± ${sd('r', N1)} % for red) from the bin’s value, so your two trials should differ a little.`);
   s.tr.forEach((T, i) => { if (!T.shaken) why.push(`Trial ${i + 1} was scooped from an unshaken bin. The large beads collect on top, so your scoop had extra ${NAME[C.reduce((a, c) => e.v[c] > e.v[a] ? c : a)]} (largest) atoms and the average atomic mass came out high.`);

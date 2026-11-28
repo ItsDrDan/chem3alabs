@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 1a Making Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 1a: measure the mass, dimensions and displacement volume of an unknown metal bar and of aluminum shot, then find densities and identify the metal.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 1a Making Measurements (FCC CHEM 3A Lab Manual, Fall 2026). Unknown bar: brass, cast iron, copper, lead, stainless steel, steel, tin, titanium
      (department density table) or aluminum (about 1 in 4); cast iron 7.2 and tin 7.3
      (department values). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
@@ -18,7 +18,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
@@ -433,6 +433,7 @@ function calcHTML(){ const s = S(), b = s.bar, e = s.env, m = METALS[e.metal];
   <b>1. Volume of the bar from its dimensions:</b> ${isRect() ? `V = l × w × h = ${esc(b.dims.l)} cm × ${esc(b.dims.w)} cm × ${esc(b.dims.h)} cm` : `V = πr²h = π × (${esc(b.dims.d)} cm ÷ 2)² × ${esc(b.dims.l)} cm`} = <b>${cv('vdim')} cm³</b>${SA('vdim')}<br>
   <b>2. Volume of the bar by water displacement:</b> ${esc(s.db.final)} mL − ${esc(s.db.init)} mL = <b>${cv('vdisp')} mL</b>${SA('vdisp')}<br>
   <b>3. % Difference</b> = (volume from dimensions − volume by displacement) ÷ volume by displacement × 100 = (${cv('vdim')} − ${cv('vdisp')}) ÷ ${cv('vdisp')} × 100 = <b>${cv('pd')} %</b>${SA('pd')}<br>
+  <b>4. How the two volumes compare:</b> written answer under Questions (“Comparing the two volumes”).<br>
   <b>5. Density of the metal bar:</b> ${esc(b.mass)} g ÷ ${cv('vdisp')} cm³ = <b>${cv('dbar')} g/cm³</b>${SA('dbar')}<br>
   <b>6. Density of the aluminum shot:</b> volume ${esc(s.ds.final)} mL − ${esc(s.ds.init)} mL = ${cv('vshot')} mL${SA('vshot')}; ${esc(s.shot.mass)} g ÷ ${cv('vshot')} cm³ = <b>${cv('dshot')} g/cm³</b>${SA('dshot')}<br>
   <b>7. Could the bar be aluminum?</b> ${cv('canal')}${SA('canal')}. Most likely metal: <b>${cv('metal')}</b>${SA('metal')}</p>

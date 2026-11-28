@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 3z Found or Forgery? A Case Study · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 3z: was the 1937 'Vermeer' real or a forgery? Run flame tests on four paint samples, read emission spectra with a spectroscope, match sample spectra to a reference sheet, and use lead isotopes and average atomic mass to find where the lead came from.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 3z Found or Forgery? A Case Study (FCC CHEM 3A Lab Manual, Dr. Dan's edition only; the manual pages are images and were summarized).
      The painting itself is NOT reproduced: a plain framed card stands in for it. No class data is used.
      PART 1 FLAME TEST. The four paint samples are the possible forgery's paints (design choice for this simulation):
@@ -62,7 +62,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
@@ -573,8 +573,8 @@ const pbSum = () => [1, 2, 3, 4].reduce((a, j, i) => a + L.use('pp' + j, ISO[i] 
 CALC.pavg = {lab: 'Average atomic mass of lead (g)', want: () => { const t = L.readNum(S().calc.v.pavg).v; return Math.abs(t - 207.2) < 1e-9 ? 207.2 : pbSum(); }, tolAbs: .01, sci: false,
   hints: () => ['Add all four products.', `${tv('pp1')} + ${tv('pp2')} + ${tv('pp3')} + ${tv('pp4')}`],
   wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the four mass numbers. Add the four products instead.' : v > 1000 ? 'Use the decimals, not the percents.' : v < 200 ? 'Check that you added all four products.' : null};
-Object.entries(MINES).forEach(([k, M]) => { CALC['r' + k] = {lab: `${M.n} (g)`, want: () => avgOf(M.p), tolAbs: .005, sci: false,
-  hints: () => ['Same steps as for lead: percent → decimal, multiply by the mass, then add all four.', `${M.n}: ${ISO.map((m, i) => `${m} × ${+(M.p[i] / 100).toFixed(4)}`).join(' + ')}`, 'Keep at least 4 decimal places until the end.'],
+Object.entries(MINES).forEach(([k, M]) => { CALC['r' + k] = {lab: `${M.n} (g)`, want: () => avgOf(M.p), dec: 4, tolAbs: .0002, sci: false, /* 4 decimal places, as the page asks */
+  hints: () => ['Same steps as for lead: percent → decimal, multiply by the mass, then add all four.', `${M.n}: ${ISO.map((m, i) => `${m} × ${+(M.p[i] / 100).toFixed(4)}`).join(' + ')}`, 'Report it to 4 decimal places (for example 207.1234).'],
   wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the mass numbers. Weight each by its abundance.' : v > 1000 ? 'Use the decimals, not the percents.' : null}; });
 const RKEYS = ['rEU', 'rNA', 'rAU'];
 CALC.rsrc = {lab: 'Where did the lead in the forgery’s white paint most likely come from?', choice: ['Europe', 'North America', 'Australia'], want: () => 'North America',

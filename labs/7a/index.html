@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 7a Calorimetry · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 7a: dissolve citric acid and sodium carbonate in a coffee-cup calorimeter to see endothermic and exothermic changes, then melt ice in water and test whether q water + q ice = 0.">
-<link rel="stylesheet" href="../../shared/lab.css?v=9">
+<link rel="stylesheet" href="../../shared/lab.css?v=10">
 <!-- Exp 7a Calorimetry (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions).
      Part 1: 4.8-5.2 g citric acid (H3C6H5O7, endothermic) or sodium carbonate (Na2CO3, exothermic) dissolved in 45.0-55.0 mL DI water.
      Part 2: 2-3 squares of ice melted in 45.0-55.0 mL water; q water = m c dT, q ice = n x 6.01 kJ/mol, c = 4.184 J/(g C), 18.02 g/mol.
@@ -28,7 +28,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/lab.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -186,7 +186,11 @@ function graphSVG(R, forPrint){ const tr = R.trace; if (tr.length < 2) return ''
   const span = t1 - t0, dx = span > 900 ? 300 : span > 400 ? 120 : span > 150 ? 60 : 30;
   for (let t = 0; t <= span; t += dx) s += `<text x="${X(t0 + t)}" y="${H - 16}" font-size="9" text-anchor="middle" fill="#64748b">${clock(t)}</text>`;
   s += `<line x1="${Lf}" x2="${Lf}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/><line x1="${Lf}" x2="${Wd - Rt}" y1="${H - B}" y2="${H - B}" stroke="#94a3b8"/><text x="${(Lf + Wd) / 2}" y="${H - 3}" font-size="9.5" text-anchor="middle" fill="#334155">Lab clock (min:s) since you poured the water</text><text x="4" y="10" font-size="9.5" font-weight="700" fill="#334155">°C</text>`;
-  if (R.tAdd != null){ const x = X(R.tAdd); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="#94a3b8" stroke-dasharray="3 3"/><text x="${x + 3}" y="${T + 9}" font-size="8.5" fill="#475569">${R.kind === 'ice' ? 'ice added' : 'solid added'}</text>`; }
+  if (R.tAdd != null){ const x = X(R.tAdd), lw = 50, right = x + 3 + lw <= Wd - Rt, x0 = right ? x + 3 : x - 3 - lw; /* label beside the dashed line, inside the plot */
+    const near = tr.filter(p => X(p[0]) >= x0 - 2 && X(p[0]) <= x0 + lw + 2).map(p => Y(p[1] + off)).concat(R.reads.filter(p => X(p[0]) >= x0 - 4 && X(p[0]) <= x0 + lw + 4).map(p => Y(p[1])));
+    const free = yb => near.every(y => y < yb - 12 || y > yb + 5); /* text baseline yb: glyphs run from yb − 9 to yb + 2 */
+    const yb = [T + 10, (T + H - B) / 2, H - B - 18, T + 30, H - B - 40].find(free) ?? T + 10;
+    s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="#94a3b8" stroke-dasharray="3 3"/><text x="${right ? x + 3 : x - 3}" y="${yb}" font-size="8.5" fill="#475569"${right ? '' : ' text-anchor="end"'}>${R.kind === 'ice' ? 'ice added' : 'solid added'}</text>`; }
   s += `<path d="${tr.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1] + off).toFixed(1)).join('')}" fill="none" stroke="#1f6fa8" stroke-width="2"/>`;
   R.reads.forEach(p => { s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="#b3261e" stroke="#fff" stroke-width="1.2"/>`; });
   if (!forPrint){ const p = tr[tr.length - 1]; s += `<circle cx="${X(p[0])}" cy="${Y(p[1] + off)}" r="3.2" fill="#1f6fa8"/>`; }
@@ -465,7 +469,10 @@ function causes2(){ const R = R2(), T = truth2(), out = [];
   out.push(`the melted ice warming from 0 °C up to the final temperature (about ${T.warm.toFixed(2)} kJ that q<sub>ice</sub> = n × 6.01 kJ/mol leaves out)`);
   if (T.leak > 0.05 && !out.some(c => /room/.test(c))) out.push(`heat from the room leaking into the cup (about ${T.leak.toFixed(2)} kJ)`);
   return out; }
-function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map(k => { const t = truth1(k), y = L.readNum(v['qr_' + k]).v; return `<tr><td>${FORM[k]}</td><td>${L.cv('qr_' + k)} J</td><td>${t.qrx.toFixed(0)} J</td><td>${isFinite(y) ? ((y - t.qrx) / Math.abs(t.qrx) * 100).toFixed(0) + ' %' : '—'}</td></tr>`; }).join('');
+/* compares sizes, not signed values: −1200 J against a true −1160 J is "3 % larger in size", not "−3 %" */
+const sizeDiff = (y, t) => { const d = (Math.abs(y) - Math.abs(t)) / Math.abs(t) * 100, r = Math.round(Math.abs(d));
+  return r === 0 ? 'within 1 % in size' : `${r} % ${d > 0 ? 'larger' : 'smaller'} in size`; };
+function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map(k => { const t = truth1(k), y = L.readNum(v['qr_' + k]).v; return `<tr><td>${FORM[k]}</td><td>${L.cv('qr_' + k)} J</td><td>${t.qrx.toFixed(0).replace(/^-/, '−')} J</td><td>${isFinite(y) ? sizeDiff(y, t.qrx) : '—'}</td></tr>`; }).join('');
   const T = truth2(), dh = L.readNum(v.dH).v, R = R2(), C = causes2();
   return `<h3>Part 1: the heat each solid really took in or gave off</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th></th><th>Your q<sub>reaction</sub></th><th>True (from the solid that dissolved)</th><th>Difference</th></tr>${rows1}</table></div>
    <p class="tip">Citric acid: ΔH<sub>soln</sub> on your bench = +${E.dH.cit.toFixed(1)} kJ/mol (endothermic). Sodium carbonate: −${Math.abs(E.dH.carb).toFixed(1)} kJ/mol (exothermic). Even careful work runs a few percent off: the cup and the room trade a little heat, and a concentrated solution has a specific heat a bit below water’s 4.184.</p>
@@ -475,9 +482,9 @@ function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map
     <tr><td>Warming the melted ice from 0 °C to ${T.Tend.toFixed(1)} °C</td><td>+${T.warm.toFixed(3)}</td></tr>
     <tr><td>Heat that came in from the room</td><td>${T.leak >= 0 ? '+' : '−'}${Math.abs(T.leak).toFixed(3)}</td></tr><tr><td>Heat given up by the cup itself as it cooled</td><td>+${T.cup.toFixed(3)}</td></tr>
     <tr><td>Water clinging to the ice (already liquid at 0 °C)</td><td>${R.wet.toFixed(2)} g</td></tr></table></div>
-   <p>Your ΔH<sub>fus</sub>: <b>${L.cv('dH')} kJ/mol</b> vs. 6.01 kJ/mol (${isFinite(dh) ? ((dh - HFUS) / HFUS * 100 >= 0 ? '+' : '−') + Math.abs((dh - HFUS) / HFUS * 100).toFixed(0) + ' %' : '—'}). Your q<sub>water</sub> + q<sub>ice</sub> = ${L.cv('sum')} kJ.</p>
+   <p>Your ΔH<sub>fus</sub>: <b>${L.cv('dH')} kJ/mol</b> vs. 6.01 kJ/mol (${isFinite(dh) ? (r => r === 0 ? 'within 1 %' : (r > 0 ? '+' : '−') + Math.abs(r) + ' %')(Math.round((dh - HFUS) / HFUS * 100)) : '—'}). Your q<sub>water</sub> + q<sub>ice</sub> = ${L.cv('sum')} kJ.</p>
    <h3>What moved your Part 2 numbers</h3><ul>${C.map(c => `<li>${c.charAt(0).toUpperCase() + c.slice(1)}.</li>`).join('')}</ul>
-   <p class="tip">Your thermometer read ${Math.abs(E.off).toFixed(1)} °C ${E.off >= 0 ? 'high' : 'low'}, but the same offset is in both readings, so it cancels in ΔT.</p>`; }
+   ${Math.abs(E.off) >= 0.05 ? `<p class="tip">Your thermometer read ${Math.abs(E.off).toFixed(1)} °C ${E.off > 0 ? 'high' : 'low'}, but the same offset is in both readings, so it cancels in ΔT.</p>` : ''}`; }
 function techList(){ const P1 = S().p1, A = [P1.cit, P1.carb], R = R2(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
   chk(!P1.calLid && !A.some(r => r.solLid) && !R.wcwLid && !R.finLid, 'Weighed without the cardboard lid every time', 'Weighed with the lid on at least once');
   chk(A.every(r => r.tare === 'ok'), 'Tared the weigh paper', 'Weigh paper not tared (or tared with solid on it)');
@@ -498,12 +505,13 @@ const cv = L.cv, SA = L.SA;
 function allNotes(){ const P1 = S().p1, out = [];
   [['Part 1, H₃C₆H₅O₇', P1.cit], ['Part 1, Na₂CO₃', P1.carb], ['Part 2, ice', R2()]].forEach(([lab, R]) => { const n = [...new Set(R.notes)]; out.push(`<li><b>${lab}:</b> water measured ${esc(R.vRec || '—')} mL${R.kind !== 'ice' ? `; solid ${esc(R.sRec || '—')} g` : `; ${R.cubes} squares of ice`}. ${n.length ? esc(n.join(' ')) : 'No problems noted.'}</li>`); });
   return `<ul>${out.join('')}</ul>`; }
+const fig = (cap, svg) => svg ? `<figure class="rfig"><figcaption>${cap}</figcaption>${svg}</figure>` : '';
 function dataHTML(){ const P1 = S().p1, A = P1.cit, B = P1.carb, R = R2(), c = v => esc(v || '');
   return L.reportHeader('Data') + `<section><h2>Part 1 – Exothermic and Endothermic Changes</h2><p>Mass of calorimeter (empty): <b>${c(P1.calRec)} g</b></p><table><tr><th></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr>
    <tr><td>Initial Temperature (°C)</td><td>${c(A.ti)}</td><td>${c(B.ti)}</td></tr><tr><td>Final Temperature (°C)</td><td>${c(A.tf)}</td><td>${c(B.tf)}</td></tr><tr><td>Mass of calorimeter and solution (g)</td><td>${c(A.sol)}</td><td>${c(B.sol)}</td></tr></table></section>
   <section><h2>Part 2 – Specific Heat Capacity and Enthalpy of Fusion</h2><table><tr><th>Data</th><th></th></tr><tr><td>Mass of calorimeter + water (g)</td><td>${c(R.wcw)}</td></tr><tr><td>Initial Temperature of water (°C)</td><td>${c(R.ti)}</td></tr>
    <tr><td>Final Temperature of water (°C)</td><td>${c(R.tf)}</td></tr><tr><td>Mass of calorimeter + water + ice (g)</td><td>${c(R.fin)}</td></tr></table></section>
-  <section><h2>Temperature vs. time (thermometer trace; red dots are my readings)</h2><p>H₃C₆H₅O₇</p>${graphSVG(A, true)}<p>Na₂CO₃</p>${graphSVG(B, true)}<p>Ice</p>${graphSVG(R, true)}</section>
+  <section><h2>Temperature vs. time (thermometer trace; red dots are my readings)</h2>${fig('H₃C₆H₅O₇', graphSVG(A, true))}${fig('Na₂CO₃', graphSVG(B, true))}${fig('Ice', graphSVG(R, true))}</section>
   <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
 function calcHTML(){ const P1 = S().p1, A = P1.cit, R = R2(), r = (lab, k1, k2, unit) => `<tr><td>${lab}</td><td>${cv(k1)}${unit}${SA(k1)}</td><td>${cv(k2)}${unit}${SA(k2)}</td></tr>`;
   return L.reportHeader('Calculations, Results & Questions') + `<section><h2>Calculations – Part 1 (H₃C₆H₅O₇; Na₂CO₃ done the same way)</h2>
