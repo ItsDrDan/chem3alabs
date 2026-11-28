@@ -74,7 +74,7 @@
 <footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College.</footer>
 <script>
 document.getElementById('facIc').innerHTML = Art.icon('titration');
-const LABS = [['0a','Exp 0a Lab Exploration'],['1a','Exp 1a Making Measurements'],['2a','Exp 2a Atomic Mass'],['5a','Exp 5a Empirical Formula'],['8a','Exp 8a Gas Constant R'],['9a','Exp 9a Solutions and Dilutions'],['12b','Exp 12b Citric Acid in Soda']];
+const LABS = [['0a','Exp 0a Lab Exploration'],['1a','Exp 1a Making Measurements'],['2a','Exp 2a Atomic Mass'],['5a','Exp 5a Empirical Formula'],['7a','Exp 7a Calorimetry'],['8a','Exp 8a Gas Constant R'],['9a','Exp 9a Solutions and Dilutions'],['11a','Exp 11a Synthesis of Alum'],['12b','Exp 12b Citric Acid in Soda']];
 const u = document.getElementById('lmUrl'), s = document.getElementById('lmLab'), o = document.getElementById('lmOut');
 s.innerHTML = LABS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
 const base = location.href.replace(/faculty\.html.*$/, '');
