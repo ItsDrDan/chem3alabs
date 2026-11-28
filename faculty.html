@@ -74,7 +74,7 @@
 <footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College.</footer>
 <script>
 document.getElementById('facIc').innerHTML = Art.icon('titration');
-const LABS = [['0a','Exp 0a Lab Exploration'],['1a','Exp 1a Making Measurements'],['2a','Exp 2a Atomic Mass'],['3a','Exp 3a Electrons in Atoms'],['4a','Exp 4a Law of Constant Composition'],['4b','Exp 4b Rolling for Compound Initiative'],['5a','Exp 5a Empirical Formula'],['6a','Exp 6a Molecular Modeling'],['7a','Exp 7a Calorimetry'],['8a','Exp 8a Gas Constant R'],['9a','Exp 9a Solutions and Dilutions'],['10a','Exp 10a Types of Reactions'],['11a','Exp 11a Synthesis of Alum'],['12a','Exp 12a pH of Household Items'],['12b','Exp 12b Citric Acid in Soda']];
+const LABS = [['0a','Exp 0a Lab Exploration'],['1a','Exp 1a Making Measurements'],['2a','Exp 2a Atomic Mass'],['3a','Exp 3a Electrons in Atoms'],['3z','Exp 3z Found or Forgery'],['4a','Exp 4a Law of Constant Composition'],['4b','Exp 4b Rolling for Compound Initiative'],['5a','Exp 5a Empirical Formula'],['6a','Exp 6a Molecular Modeling'],['7a','Exp 7a Calorimetry'],['8a','Exp 8a Gas Constant R'],['9a','Exp 9a Solutions and Dilutions'],['10a','Exp 10a Types of Reactions'],['11a','Exp 11a Synthesis of Alum'],['12a','Exp 12a pH of Household Items'],['12b','Exp 12b Citric Acid in Soda']];
 const u = document.getElementById('lmUrl'), s = document.getElementById('lmLab'), o = document.getElementById('lmOut');
 s.innerHTML = LABS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
 const base = location.href.replace(/faculty\.html.*$/, '');

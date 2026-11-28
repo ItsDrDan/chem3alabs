@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 3z Found or Forgery? A Case Study · CHEM 3A Virtual Lab Hub</title>
+<meta name="description" content="Virtual Exp 3z: was the 1937 'Vermeer' real or a forgery? Run flame tests on four paint samples, read emission spectra with a spectroscope, match sample spectra to a reference sheet, and use lead isotopes and average atomic mass to find where the lead came from.">
+<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<!-- Exp 3z Found or Forgery? A Case Study (FCC CHEM 3A Lab Manual, Dr. Dan's edition only; the manual pages are images and were summarized).
+     The painting itself is NOT reproduced: a plain framed card stands in for it. No class data is used.
+     PART 1 FLAME TEST. The four paint samples are the possible forgery's paints (design choice for this simulation):
+       #1 white paint = titanium (silver white, sparks), #2 blue-green paint = copper (green), #3 brown paint = iron (orange),
+       #4 black paint = copper (green, about half as bright: little pigment on the swab).
+     What the student sees = lookOf(sample, {zone, flame, mix, burn}): brightness I = base × 0.3 if the swab is held low in the outer
+     flame (cooler) × 0.4 in a yellow (air-closed) flame (its own yellow light swamps the color) or × 0.75 with a yellow tip; a swab
+     re-dipped from another sample shows a 50/50 mix of both colors; leaving the swab in until it burns adds a bright yellow-orange
+     cotton flare that covers the color. A look is "clear" only with a fresh swab, the hot zone, a blue flame and no burning.
+     Possible metals: the student must list every element of the manual's flame table whose color matches; close shades are accepted
+     (green also Sb pale green, Mn yellow green, Zn green-blue; silver white also Sn blue white; orange also Ca yellow orange).
+     PART 2A SPECTROSCOPE (adapted from Exp 3a): normal scale (400 left), per-student calibration offset −3..+3 nm, resolution 8–12 nm
+     FWHM, dark room (visibility threshold 0.05), aim factor as in 3a. Hg 577/579 always merge.
+     PART 2B REFERENCE SHEET (approximate, simulation's own, rounded from NIST strong visible lines; 390–700 nm):
+       H 410.2 434.0 486.1 656.3 | Hg 404.7 435.8 546.1 577.0 579.1 | Pb 405.8 416.8 | Sn 452.5 563.2 | Co 399.5 412.0 (411.9 + 412.1 drawn as one)
+       Cu 510.6 515.3 521.8 578.2 | Fe 404.6 411.9 427.2 438.4 527.0 | Ti 498.2 500.7 517.4 521.0 | Ca 422.7 558.9 616.2 643.9 | Mn 403.1 475.4 482.4
+     Sample spectra: "Vermeer paint" = Pb + Sn + Co + Cu + Hg + Ca; "possible forgery" = Ti + Cu + Fe. Two lines are "the same" within 1.0 nm.
+     The all-lines rule matters: the forgery matches one Co line (Fe 411.9) and one Hg line (Fe 404.6), the Vermeer sample matches one Ti
+     line (Cu 521.8) and two Fe lines (Hg 404.7, Co 412.0); none of these elements has ALL its lines, so none is in.
+     PART 3 AVERAGE ATOMIC MASS (mass numbers as masses, as the manual does): Eggium 7.8; lead 207.241; Europe 207.2288,
+     North America 207.1936, Australia 207.1356; the forgery's white-paint lead 207.19 is closest to North America.
+     selfTest() checks the tables, the look model, the all-lines rule, every calculation box and the region choice. -->
+<style>
+.pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0}
+.pk .btn{text-align:left;display:grid;gap:2px;min-height:58px}
+.pk .btn small{font-weight:600;color:var(--muted);font-size:12.5px}
+.pk .btn.dn{border-color:var(--ok);background:var(--okbg)}
+.pk .btn[aria-current="true"]{box-shadow:inset 0 0 0 3px var(--navy2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips .btn{flex:0 1 auto;padding:8px 11px}
+.chips .btn small{font-weight:600;color:var(--muted);font-size:12.5px;margin-left:4px}
+.btn.sel{background:var(--okbg);border-color:var(--ok)}.btn.nope{background:var(--badbg);border-color:#d07a72}
+.lab2{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid #0005}
+.scene .ev{margin-top:6px;border-radius:10px}
+.scene .ev svg,.zoomw svg{display:block;width:100%;height:auto;max-height:none}
+.zoomw{border-radius:10px;margin:4px 0}
+.live{margin:4px 0;font-size:14.5px}
+.hm .btn{flex:1 1 60px;min-width:60px;padding:6px}
+.recl{list-style:none;padding:0;margin:6px 0}.recl li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 8px;border:1px solid var(--line);border-radius:9px;margin:4px 0;background:#fff;font-size:14.5px}
+.recl li .btn{min-height:44px;padding:4px 10px;font-size:14px}
+.cmp{border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0;background:#fff}
+.cmp svg{display:block;width:100%;height:auto;max-width:640px}
+.cmp p{margin:2px 0 6px;font-size:13.5px}
+.cgrid.one{grid-template-columns:1fr}
+.fld{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin:8px 0}
+.fld.done{background:var(--okbg);border-color:#a7d7b9}
+.paint{margin:10px auto;max-width:300px;border:14px solid #8a6a3c;border-image:linear-gradient(135deg,#b08a4f,#6e5129,#c9a468,#6e5129) 1;background:repeating-linear-gradient(45deg,#ece6d8 0 10px,#e3dccb 10px 20px);aspect-ratio:4/3;display:grid;place-items:center;text-align:center;padding:10px;color:#4b4030;font-weight:700}
+.paint small{display:block;font-weight:600;font-size:13px;margin-top:4px}
+.cap{text-align:center;font-size:13.5px;color:var(--muted);margin:2px 0 10px}
+.ll{font-size:13px;margin:2px 0 8px}.ll summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.fx{opacity:0;animation:fx 2.3s ease-out forwards}
+.fr{opacity:0;animation:fr 1.1s ease-out forwards}
+@keyframes fx{0%{opacity:0}12%{opacity:var(--o)}60%{opacity:var(--o)}100%{opacity:0}}
+@keyframes fr{0%{opacity:0}35%{opacity:.95}100%{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.fx{opacity:var(--o)!important}.fr{opacity:.9!important}}
+@media print{#report svg{max-width:100%;height:auto}}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+</head><body>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=7"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
+const S = () => L.S, save = () => L.save(), env = () => S().env;
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+const gnote = m => { if (!S().notes.includes(m)) S().notes.push(m); };
+const O = (l, f) => ({l, f, go: true}), W = (l, f) => ({l, f, go: false});
+const SHOW = 3;
+
+/* ======================= flame test data (manual tables) ======================= */
+const FT = [['Sb', 'Antimony', 'pale green'], ['As', 'Arsenic', 'blue'], ['Ba', 'Barium', 'green'], ['B', 'Boron', 'green'], ['Ca', 'Calcium', 'yellow orange'], ['Co', 'Cobalt', 'silver white'],
+  ['Cu', 'Copper(II)', 'green'], ['Fe', 'Iron(III)', 'orange'], ['Pb', 'Lead', 'blue'], ['Li', 'Lithium', 'red'], ['Mn', 'Manganese', 'yellow green'], ['Hg', 'Mercury(I)', 'red'],
+  ['Na', 'Sodium', 'yellow'], ['Sr', 'Strontium', 'red'], ['Tl', 'Thallium', 'green'], ['Sn', 'Tin', 'blue white'], ['Ti', 'Titanium', 'silver white'], ['Zn', 'Zinc', 'green-blue']];
+const FTC = Object.fromEntries(FT.map(r => [r[0], r[2]])), FTN = Object.fromEntries(FT.map(r => [r[0], r[1]]));
+const NEAR = {green: ['Sb', 'Mn', 'Zn'], 'silver white': ['Sn'], orange: ['Ca']};
+const needOf = fam => FT.filter(r => r[2] === fam).map(r => r[0]);
+const allowedOf = fam => [...needOf(fam), ...(NEAR[fam] || [])];
+const PIG = [['White', 'Lead', 'Titanium'], ['Yellow', 'Lead/tin', '<Organic>'], ['Blue', 'Cobalt', 'Copper'], ['Green', 'Copper', 'Copper'], ['Red', 'Mercury', '<Organic>'], ['Brown', 'Iron/Manganese', 'Iron'], ['Black', 'Calcium', 'Copper']];
+const SMP = {1: {paint: 'White paint', m: 'Ti', fam: 'silver white', word: 'silver-white', sp: 'with bright white sparks', col: '#f8fafc', I: 1, tint: '#eceff3', pc: 'White'},
+  2: {paint: 'Blue-green paint', m: 'Cu', fam: 'green', word: 'green', col: '#22c55e', I: 1, tint: '#2a8f86', pc: 'Blue'},
+  3: {paint: 'Brown paint', m: 'Fe', fam: 'orange', word: 'orange', sp: 'with a few gold sparks', col: '#fb923c', I: 1, tint: '#7a4a24', pc: 'Brown'},
+  4: {paint: 'Black paint', m: 'Cu', fam: 'green', word: 'green', col: '#22c55e', I: .55, tint: '#1f2329', pc: 'Black'}};
+const KS = [1, 2, 3, 4];
+/* what the student sees when a swab of sample k goes into the flame (pure) */
+function lookOf(k, o){ const s = SMP[k]; let col = s.col, I = s.I; const mix = o.mix && o.mix !== k ? SMP[o.mix] : null;
+  if (mix) col = Art.mix(col, mix.col, .5);
+  if (o.zone === 'low') I *= .3;
+  if (o.flame === 'yellow') I *= .4; else if (o.flame === 'tip') I *= .75;
+  const br = I >= .8 ? 'A bright' : I >= .6 ? 'A' : I >= .4 ? 'A somewhat faint' : I >= .2 ? 'A faint' : 'A very faint, hard-to-see';
+  let w = `${br} ${mix && mix.word !== s.word ? 'mix of ' + s.word + ' and ' + mix.word : s.word + ' color'} flashes in the flame${s.sp && !mix ? ', ' + s.sp : ''}`;
+  w += o.flame === 'yellow' ? ', but it is hard to pick out against the tall yellow flame.' : o.flame === 'tip' ? '. The yellow tip of the flame makes it harder to judge.' : '.';
+  if (o.zone === 'low') w += ' Down low in the outer flame it barely shows.';
+  if (!o.burn) w += ' It fades within a couple of seconds as the swab starts to char.';
+  let fam = mix && mix.fam !== s.fam ? 'mixed' : s.fam;
+  if (o.burn){ w += ' Then the cotton catches fire: a big, bright yellow-orange flare fills the flame and hides everything else.'; fam = 'yellow-orange'; }
+  return {col, I: +I.toFixed(3), fam, words: w, clear: o.zone === 'hot' && o.flame === 'blue' && !mix && !o.burn}; }
+const flameKind = air => air <= 0 ? 'yellow' : air === 1 ? 'tip' : 'blue';
+
+/* ======================= reference spectra (approximate) ======================= */
+const REF = {H: {n: 'Hydrogen', l: [410.2, 434.0, 486.1, 656.3]}, Hg: {n: 'Mercury', l: [404.7, 435.8, 546.1, 577.0, 579.1]}, Pb: {n: 'Lead', l: [405.8, 416.8]},
+  Sn: {n: 'Tin', l: [452.5, 563.2]}, Co: {n: 'Cobalt', l: [399.5, 412.0]}, Cu: {n: 'Copper', l: [510.6, 515.3, 521.8, 578.2]}, Fe: {n: 'Iron', l: [404.6, 411.9, 427.2, 438.4, 527.0]},
+  Ti: {n: 'Titanium', l: [498.2, 500.7, 517.4, 521.0]}, Ca: {n: 'Calcium', l: [422.7, 558.9, 616.2, 643.9]}, Mn: {n: 'Manganese', l: [403.1, 475.4, 482.4]}};
+const REFK = Object.keys(REF), VERM = ['Pb', 'Sn', 'Co', 'Cu', 'Hg', 'Ca'], FORG = ['Ti', 'Cu', 'Fe'], SAME = 1.0;
+const sampleLines = list => [...new Set(list.flatMap(e => REF[e].l))].sort((a, b) => a - b);
+const hasLine = (lines, x) => lines.some(y => Math.abs(x - y) <= SAME + 1e-9);
+const contains = (lines, e) => REF[e].l.every(x => hasLine(lines, x));
+const missingLine = (lines, e) => REF[e].l.find(x => !hasLine(lines, x));
+const contentsOf = list => REFK.filter(e => contains(sampleLines(list), e));
+
+/* ======================= spectroscope (adapted from Exp 3a) ======================= */
+const LAMPS = {H: {n: 'Hydrogen lamp', glow: '#ff86cf', lines: [[410.2, .07], [434.0, .25], [486.1, .55], [656.3, 1]]},
+  Hg: {n: 'Mercury lamp', glow: '#b8c4ff', lines: [[404.7, .5], [435.8, .9], [546.1, 1], [577.0, .55], [579.1, .55]],
+    need: [{at: [404.7], c: 'violet'}, {at: [435.8], c: 'blue'}, {at: [546.1], c: 'green'}, {at: [577.0, 579.1], c: 'yellow'}], min: 4}};
+const LIDS = ['H', 'Hg'];
+const COLS = ['violet', 'blue', 'blue-green', 'green', 'yellow', 'orange', 'red'];
+const CH = {violet: '#7c3aed', blue: '#2563eb', 'blue-green': '#0d9488', green: '#16a34a', yellow: '#eab308', orange: '#f97316', red: '#dc2626'};
+const bandIx = l => l < 450 ? 0 : l < 485 ? 1 : l < 505 ? 2 : l < 565 ? 3 : l < 590 ? 4 : l < 625 ? 5 : 6;
+const colName = l => COLS[bandIx(l)];
+function wlRGB(l){ l = clamp(l, 380, 750); let r = 0, g = 0, b = 0;
+  if (l < 440){ r = (440 - l) / 60; b = 1; } else if (l < 490){ g = (l - 440) / 50; b = 1; } else if (l < 510){ g = 1; b = (510 - l) / 20; } else if (l < 580){ r = (l - 510) / 70; g = 1; } else if (l < 645){ r = 1; g = (645 - l) / 65; } else r = 1;
+  const f = l < 420 ? .35 + .65 * (l - 380) / 40 : l > 700 ? .35 + .65 * (750 - l) / 50 : 1;
+  return [r, g, b].map(c => Math.round(255 * Math.pow(c * f, .8))); }
+const rgbS = l => `rgb(${wlRGB(l).join(',')})`;
+const scaleAt = u => 380 + u, uOf = v => v - 380;
+const AIMF = [1, .45, .15, .04, .01], aimF = a => AIMF[Math.min(4, Math.abs(a))], THR = 0.05;
+function profile(lines, s, o){ let I = 0; for (const ln of lines){ const x = s - (ln[0] + o.off); if (Math.abs(x) < 4.5 * o.sig) I += ln[1] * Math.exp(-x * x / (2 * o.sig * o.sig)); } return I * (o.aim == null ? 1 : o.aim); }
+function contrib(lines, s, o){ const c = lines.map(ln => { const x = s - (ln[0] + o.off); return [ln[0], ln[1] * Math.exp(-x * x / (2 * o.sig * o.sig))]; });
+  const tot = c.reduce((a, x) => a + x[1], 0); return {tot, top: c.filter(x => x[1] >= 0.25 * tot && x[1] > 1e-4).sort((a, b) => b[1] - a[1]).map(x => x[0])}; }
+function peaks(lines, o){ const G = []; for (let s = 377; s <= 723.001; s += 0.5) G.push([s, profile(lines, s, o)]); const out = [];
+  for (let i = 1; i < G.length - 1; i++){ const [s, I] = G[i]; if (s < 380 || s > 720 || I <= o.thr) continue; if (I >= G[i - 1][1] && I > G[i + 1][1]) out.push({s, I, top: contrib(lines, s, o).top}); }
+  return out; }
+const lineMatch = (r, lines, off, tol = 12) => lines.some(ln => Math.abs(r - (ln[0] + off)) <= tol);
+const lamp = id => S().lamps[id];
+const optsFor = id => { const l = lamp(id), E = env(); return {off: E.off, sig: E.w / 2.355, aim: l.on ? aimF(l.aim) : 0, thr: THR}; };
+
+/* ======================= state ======================= */
+const sm = () => ({swabs: 3, looks: [], color: '', extra: 0});
+const newLamp = () => ({on: 0, aim: pick([-3, -2, -1, 1, 2, 3]), aimed: 0, look: 0, moved: 0, u: rint(30, 310), recs: [], done: 0, sel: '', fb: '', colWarn: '', off: 0});
+const fresh = () => ({introSeen: 0, ck: {}, B: {gas: 0, lit: 0, air: 0, wait: 0, ok: 0, yellow: 0, ask: 0},
+  smp: {1: sm(), 2: sm(), 3: sm(), 4: sm()}, curS: 1, held: 0, T: null,
+  env: {off: rint(-3, 3), w: +rnd(8, 12).toFixed(1)}, lamps: {H: newLamp(), Hg: newLamp()}, curL: null, detSeen: 0});
+
+/* ======================= checked answers (3-try rule, as in 4b/6a) ======================= */
+const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: [], sel: []});
+function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); }
+function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as['ck_' + k] = true; c.fb = fb('👀 ' + msg + ' (marked as Show Answer in your report)', 'info'); }
+const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+const HINTS = {}, CHECKS = {}, SHOWS = {}, CHOICE = {};
+function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
+  return `<div class="btnrow">${label ? `<button type="button" class="btn primary" data-kc="${k}">${label}</button>` : ''}<button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
+function refocus(sel){ const el = sel && document.querySelector('#station ' + sel); if (el) el.focus({preventScroll: true}); }
+function wireFoot(root){
+  root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at the 📋 References panel.']; c.h = Math.min(H.length, (c.h || 0) + 1);
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); refocus(`[data-kh="${k}"]`); });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc; CHECKS[k](); save(); rer(); refocus(`[data-kc="${k}"]`); });
+  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { const k = b.dataset.ks; SHOWS[k](); save(); rer(); }); }
+function choiceHTML(k, opts, label){ const c = CK(k);
+  return `<div class="lab2" id="lb_${k}">${esc(label)}${SAk(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
+    return `<button type="button" class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}`; }
+function wireChoice(root){ root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, d = CHOICE[k], c = CK(k); if (c.ok) return;
+  c.v = v; if (v === d.want()) passK(k, esc(v) + '.'); else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); refocus(`[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); }); }
+function regChoice(k, want, why, hints){ CHOICE[k] = {want, why}; HINTS[k] = hints; SHOWS[k] = () => { CK(k).v = want(); showK(k, esc(want()) + '.'); }; }
+/* multi-select of element symbols with its own Check button */
+function multiHTML(k, opts, label, sub){ const c = CK(k);
+  return `<div class="lab2" id="lb_${k}">${label}${SAk(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${opts.map(o => { const s = c.sel.includes(o);
+    return `<button type="button" class="btn ${s ? 'sel' : ''}" data-mt="${k}" data-v="${o}" data-l="${esc(sub ? sub(o) : '')}" aria-pressed="${s}" ${c.ok ? 'disabled' : ''}>${s ? '✓ ' : ''}<b>${o}</b>${sub ? `<small>${esc(sub(o))}</small>` : ''}</button>`; }).join('')}</div>${footHTML(k, '✓ Check my list')}`; }
+function wireMulti(root){ root.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const k = b.dataset.mt, v = b.dataset.v, c = CK(k); if (c.ok) return;
+  const i = c.sel.indexOf(v); if (i >= 0) c.sel.splice(i, 1); else c.sel.push(v); save(); const s = c.sel.includes(v);
+  b.className = 'btn' + (s ? ' sel' : ''); b.setAttribute('aria-pressed', s); b.innerHTML = `${s ? '✓ ' : ''}<b>${v}</b>${b.dataset.l ? `<small>${esc(b.dataset.l)}</small>` : ''}`; }); }
+const selTxt = k => { const ord = k[0] === 'm' ? e => FT.findIndex(r => r[0] === e) : e => REFK.indexOf(e); return CK(k).sel.length ? CK(k).sel.slice().sort((x, y) => ord(x) - ord(y)).join(', ') : '—'; };
+
+/* hottest part of the flame */
+const HOTO = ['Just above the tip of the inner blue cone', 'Inside the inner blue cone', 'At the very top of the outer flame', 'Right at the top of the burner barrel'];
+regChoice('hot', () => HOTO[0], v => v === HOTO[1] ? 'Inside the inner cone, gas and air are still mixing and only starting to burn. It is cooler in there than you might think.'
+  : v === HOTO[2] ? 'At the very top, the hot gases are already mixing with cool room air.' : 'Right at the barrel, the gas has only just started to burn.',
+  () => ['The inner cone is where the gas and air are still mixing.', 'Burning is most complete a little way past where the mixing ends, before the hot gases meet room air.']);
+/* hydrogen matches the example */
+const HCO = ['Yes: the same colors in about the same places', 'No: different colors or places'];
+regChoice('hcmp', () => HCO[0], () => 'Look again at the violet, blue-green and red lines in your view and on the example. Your scale may be a few nm off; the pattern is what counts.',
+  () => ['Compare the colors first, then where each line sits on the scale.', 'A shift of a few nm on every line is normal for a hand-held spectroscope.']);
+
+/* metals for each flame sample */
+KS.forEach(k => { const key = 'm' + k;
+  HINTS[key] = () => ['Find the color you saw in the flame color table (open it above, or 📋 References).', 'List every element in the table whose flame color matches what you saw. Close shades (pale green or green-blue next to green, for example) are fine to include.', 'If your look was faint, mixed, burned, or in a yellow flame, look again with a fresh swab first.'];
+  CHECKS[key] = () => checkMetals(k);
+  SHOWS[key] = () => { CK(key).sel = needOf(SMP[k].fam); showK(key, 'Possible metals: ' + needOf(SMP[k].fam).join(', ') + '.'); }; });
+function metalsVerdict(k, sel){ const s = SMP[k], allow = allowedOf(s.fam); return needOf(s.fam).every(e => sel.includes(e)) && sel.length > 0 && sel.every(e => allow.includes(e)); }
+function checkMetals(k){ const key = 'm' + k, c = CK(key), s = SMP[k], st = S().smp[k], sel = c.sel;
+  if (st.color.trim().length < 3){ c.fb = fb('First write the flame color you saw, in your own words.', 'bad'); return; }
+  if (!sel.length){ c.fb = fb('Tap at least one element symbol.', 'bad'); return; }
+  if (metalsVerdict(k, sel)) return passK(key, `Every one of those can give the color you saw.`);
+  const bad = sel.filter(e => !allowedOf(s.fam).includes(e)); let msg;
+  if (bad.length){ const b = bad[0];
+    if ((b === 'Na' || b === 'Ca') && st.looks.some(x => x.burn || x.flame !== 'blue')) msg = 'Yellow and yellow-orange can come from burning cotton or from a yellow flame, not only from sodium or calcium. Look again with a fresh swab in a blue flame, and pull it out after 1 to 2 seconds.';
+    else if (!st.looks.some(x => x.clear)) msg = `${FTN[b]} (${b}) gives a ${FTC[b]} flame in the table. None of your looks at this sample was a clear one yet: take another look with a fresh swab, just above the inner blue cone.`;
+    else msg = `${FTN[b]} (${b}) gives a ${FTC[b]} flame in the table. Does that match what you saw?`; }
+  else msg = sel.some(e => needOf(s.fam).includes(e)) ? `Look at the table: more than one element gives a ${s.fam} flame. List every one.` : 'Those are close shades. Also list every element whose color in the table matches yours exactly.';
+  failK(key, msg); }
+/* elements in each sample spectrum */
+['sv', 'sf'].forEach(k => { const list = k === 'sv' ? VERM : FORG;
+  HINTS[k] = () => ['Take one element at a time and look for each of its lines on the sample strip.', 'An element is in the sample only if ALL of its lines are there. One matching line is not enough.', 'Open the line lists (nm) under the strips to compare the numbers.'];
+  CHECKS[k] = () => checkSpec(k);
+  SHOWS[k] = () => { CK(k).sel = contentsOf(list); showK(k, 'This sample contains ' + contentsOf(list).join(', ') + '.'); }; });
+function specVerdict(list, sel){ const lines = sampleLines(list); if (!sel.length) return {ok: false, msg: 'Tap at least one element.', free: true};
+  const extra = sel.find(e => !contains(lines, e));
+  if (extra) return {ok: false, msg: `${REF[extra].n} (${extra}) has a line at about ${Math.round(missingLine(lines, extra))} nm that this sample does not show. To contain an element, the sample must show every one of its lines.`};
+  if (contentsOf(list).some(e => !sel.includes(e))) return {ok: false, msg: 'At least one more element on the reference sheet has every one of its lines in this sample. Check each element again.'};
+  return {ok: true}; }
+function checkSpec(k){ const c = CK(k), v = specVerdict(k === 'sv' ? VERM : FORG, c.sel);
+  if (v.ok) return passK(k, 'Every line of each element you chose is in this sample, and no other element fits.'); if (v.free){ c.fb = fb(v.msg, 'bad'); return; } failK(k, v.msg); }
+
+/* ======================= pictures: bench, burner, swabs ======================= */
+const BY = 212, BX = 200, FB = BY - 59;   /* bench top, burner x, flame base */
+const flameP = (cx, yb, h, w) => `M${cx - w / 2} ${yb} C${cx - w * .62} ${yb - h * .4} ${cx - w * .2} ${yb - h * .78} ${cx} ${yb - h} C${cx + w * .2} ${yb - h * .78} ${cx + w * .62} ${yb - h * .4} ${cx + w / 2} ${yb} Z`;
+function flameArt(K, air){ if (air <= 0) return `<path d="${flameP(BX, FB, 64, 18)}" fill="#fbbf24" opacity=".85"/><path d="${flameP(BX, FB, 36, 9)}" fill="#fde68a" opacity=".9"/>`;
+  if (air === 1) return K.flame(BX, FB, 46, 16) + `<path d="${flameP(BX, FB - 26, 26, 10)}" fill="#fbbf24" opacity=".75"/>`;
+  return air === 2 ? K.flame(BX, FB, 44, 16) : K.flame(BX, FB, 36, 13); }
+const flameDesc = air => air <= 0 ? 'a tall, wavy, yellow flame (air vent closed)' : air === 1 ? 'a blue flame with a yellow tip' : air === 2 ? 'a steady blue flame with a light-blue inner cone' : air === 3 ? 'a blue, roaring flame with a sharp inner cone' : 'no flame: it lifted off and went out';
+function beaker(K, x, w, h, tint, label){ const P = `M${x} ${BY - h} V${BY - 3} Q${x} ${BY} ${x + 3} ${BY} H${x + w - 3} Q${x + w} ${BY} ${x + w} ${BY - 3} V${BY - h}`;
+  return K.shadow(x + w / 2, BY, w * .6, 2) + K.liquid({xL: x, xR: x + w, y: BY - h * .38, yb: BY, c: tint, op: .9, clip: K.clip(P + 'Z')}) + K.glass(P, {sw: 1.2}) + K.hl(x + 2.5, BY - h + 3, BY - 4, 1.8, .7) + K.label(x + w / 2, BY + 14, label, {fs: 9.5}); }
+function swab(x1, y1, x2, y2, o = {}){ const tip = o.burn ? '#3b2a1a' : o.used ? '#9a8a78' : '#fffdf7';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d9b98c" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="${x2}" cy="${y2}" rx="4.2" ry="3.2" fill="${tip}" stroke="#8a7a66" stroke-width=".8" transform="rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI).toFixed(1)} ${x2} ${y2})"/>`; }
+const TIP = {hot: [BX, FB - 26], low: [BX + 11, FB - 4], out: [262, 96]};
+function benchScene(k, mode){ const K = Art.kit(), B = S().B, T = S().T, cur = T && T.k === k ? T : null;
+  let o = K.room(360, 172, BY, 78);
+  o += `<rect x="334" y="${BY - 18}" width="18" height="14" rx="2.5" fill="${K.metalV()}" stroke="#4d5864" stroke-width=".8"/><rect x="${B.gas ? 342 : 337}" y="${BY - 25}" width="${B.gas ? 3 : 10}" height="${B.gas ? 10 : 4}" rx="1.5" fill="#b3261e"/>` + K.hose(`M334 ${BY - 10} C300 ${BY - 4} 260 ${BY + 6} ${BX + 20} ${BY - 5}`);
+  o += K.burner(BX, BY, {lit: false}) + K.label(BX, BY + 26, 'burner', {fs: 9.5}) + K.label(344, BY + 14, 'gas', {fs: 9});
+  o += `<rect x="${BX - 8}" y="${BY - 28}" width="16" height="7" rx="1.5" fill="${K.iron()}"/>` + Array.from({length: 4}, (_, i) => `<rect x="${BX - 6 + i * 3.4}" y="${BY - 26.5}" width="2" height="4" fill="${i < B.air ? '#e2e8f0' : '#0e161d'}"/>`).join('');
+  if (B.lit) o += flameArt(K, B.air);
+  if (mode === 'flame'){ const st = S().smp;
+    KS.forEach((j, i) => { const x = 14 + i * 36; o += beaker(K, x, 28, 36, SMP[j].tint, '#' + j);
+      for (let n = 0; n < Math.min(4, st[j].swabs); n++){ const sx = x + 7 + n * 5; o += swab(sx, BY - 14, sx - 2 + n, BY - 54 + n * 2); }
+      if (j === k) o += `<path d="M${x - 2} ${BY + 18} H${x + 30}" stroke="#2f6690" stroke-width="2.5" stroke-linecap="round"/>`; });
+    const used = KS.reduce((a, j) => a + st[j].looks.length, 0);
+    o += beaker(K, 296, 34, 40, '#d6dde4', 'waste');
+    for (let n = 0; n < Math.min(6, used); n++) o += swab(303 + n * 4, BY - 12, 300 + n * 5, BY - 52 + (n % 2) * 4, {used: 1, burn: 1});
+    if (S().held) o += swab(250, BY - 2, 284, BY - 8, {used: 1}) + K.label(266, BY + 14, 'saved swab', {fs: 8.5});
+    if (cur){ const at = cur.st === 'zone' ? TIP.out : cur.st === 'time' ? TIP[cur.zone] : cur.burn ? TIP[cur.zone] : TIP.out;
+      o += swab(354, 84, at[0], at[1], {used: cur.st !== 'zone', burn: cur.burn});
+      const lk = cur.look;
+      if (cur.fx === 1 && lk){ const sp = SMP[k].fam === 'silver white' || SMP[k].fam === 'orange';
+        o += `<g class="fx" style="--o:${(.15 + .8 * lk.I).toFixed(2)}"><path d="${flameP(BX, FB, 48, 19)}" fill="${lk.col}"/><path d="${flameP(BX, FB - 12, 30, 11)}" fill="${Art.light(lk.col, .45)}"/>${sp ? [[-10, -30], [8, -38], [-4, -46], [12, -22], [-14, -18]].map(([dx, dy]) => `<path d="M${at[0] + dx} ${at[1] + dy + 20} l${dx > 0 ? 4 : -4} -6" stroke="#fff7d6" stroke-width="1.6" stroke-linecap="round"/>`).join('') : ''}</g>`; }
+      if (cur.burn && cur.st === 'drop') o += `<g class="${cur.fx === 2 ? 'fr' : ''}" ${cur.fx === 2 ? '' : 'opacity=".9"'}><path d="${flameP(at[0], at[1] + 4, 40, 18)}" fill="#f59e0b"/><path d="${flameP(at[0], at[1] + 4, 22, 9)}" fill="#fde68a"/></g>`; } }
+  const fl = B.lit ? flameDesc(B.air) : 'no flame';
+  let desc = `Lab bench with a Bunsen burner connected to the gas valve (gas ${B.gas ? 'on' : 'off'}), showing ${fl}.`;
+  if (mode === 'flame'){ desc += ` Four stock beakers of paint samples with soaked swabs and a waste beaker. Sample #${k} is selected.`;
+    if (cur) desc += cur.st === 'zone' ? ' You hold a fresh swab, ready to put it in the flame.' : cur.st === 'time' ? ` The swab tip is ${cur.zone === 'hot' ? 'just above the inner blue cone' : 'low in the outer flame'}. ${cur.look ? cur.look.words : ''}` : cur.burn ? ' The swab is burning with a yellow-orange flame.' : ' You pulled the swab out of the flame.'; }
+  return `<svg viewBox="0 78 360 172" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; }
+
+/* ======================= spectroscope pictures (from 3a, normal scale, dark room) ======================= */
+const X0 = 10, ZP = 4.2;
+function lampSVG(id){ const K = Art.kit(), l = lamp(id), g = LAMPS[id].glow, a = l.aim, tx = 286 + a * 13;
+  let o = `<rect width="360" height="96" rx="10" fill="#18202b"/><rect x="0" y="84" width="360" height="12" fill="#2a3442"/>`;
+  o += `<rect x="248" y="60" width="78" height="25" rx="4" fill="#334155" stroke="#0f172a"/><circle cx="260" cy="72.5" r="4" fill="${l.on ? '#22c55e' : '#475569'}" stroke="#0f172a"/>` + K.label(294, 76, 'power supply', {fs: 7.5, fill: '#e2e8f0'});
+  o += `<rect x="280" y="6" width="12" height="6" rx="2" fill="#64748b"/><rect x="280" y="54" width="12" height="7" rx="2" fill="#64748b"/>`;
+  if (l.on) o += `<rect x="276" y="12" width="20" height="42" rx="8" fill="${g}" opacity=".35"/><rect x="284" y="14" width="4" height="38" rx="2" fill="${g}"/><rect x="285" y="16" width="2" height="34" fill="#fff" opacity=".7"/>`;
+  o += K.glass('M281 12 H291 V54 H281 Z', {sw: 1.1});
+  o += `<g transform="rotate(${(a * -2.2).toFixed(1)} 30 56)"><rect x="24" y="47" width="104" height="18" rx="2" fill="#c9a66b" stroke="#7c5a2a"/><rect x="24" y="47" width="104" height="5" fill="#dcbd88"/><rect x="126" y="50" width="3" height="12" fill="#1e293b"/><rect x="18" y="49" width="7" height="14" rx="1.5" fill="#2b2b2b"/></g>`;
+  o += K.label(76, 79, 'spectroscope', {fs: 8.5, fill: '#cbd5e1'});
+  if (l.on) o += `<line x1="129" y1="56" x2="${tx}" y2="33" stroke="#2f7fc1" stroke-width="1.4" stroke-dasharray="5 4"/><circle cx="${tx}" cy="33" r="5" fill="none" stroke="#2f7fc1" stroke-width="1.6"/>`;
+  const where = !l.on ? 'The lamp is off.' : a === 0 ? 'The slit points at the bright middle of the glowing tube.' : `The slit points ${Math.abs(a) >= 3 ? 'well ' : ''}to the ${a < 0 ? 'left' : 'right'} of the glowing tube.`;
+  return `<svg viewBox="0 0 360 96" role="img" aria-label="${esc(`The ${LAMPS[id].n.toLowerCase()} on its power supply, with your spectroscope pointed at it. ${where}`)}">${K.defs()}${o}</svg>`; }
+function binHTML(lines, o, s0, s1, ds, xOf, wpx, y1, y2){ let r = '';
+  for (let s = s0; s <= s1; s += ds){ let I = 0, R = 0, G = 0, B = 0;
+    for (const ln of lines){ const x = s - (ln[0] + o.off); if (Math.abs(x) > 4.5 * o.sig) continue; const v = ln[1] * Math.exp(-x * x / (2 * o.sig * o.sig)), c = wlRGB(ln[0]); I += v; R += v * c[0]; G += v * c[1]; B += v * c[2]; }
+    I *= o.aim; if (I <= o.thr) continue; const al = Math.min(1, Math.pow((I - o.thr) / (1 - o.thr), .6)), t = I / o.aim;
+    r += `<rect x="${xOf(s).toFixed(2)}" y="${y1}" width="${wpx}" height="${y2 - y1}" fill="rgb(${Math.round(R / t)},${Math.round(G / t)},${Math.round(B / t)})" opacity="${al.toFixed(3)}"/>`; }
+  return r; }
+function eyeSVG(id){ const l = lamp(id), o = optsFor(id), lines = LAMPS[id].lines, xs = s => X0 + uOf(s);
+  let s = `<rect width="360" height="134" rx="12" fill="#06080c"/><rect x="${X0}" y="14" width="340" height="70" fill="#000"/>`;
+  if (l.on) s += binHTML(lines, o, 380, 720, 1, xs, 1.3, 14, 84);
+  s += `<defs><linearGradient id="evf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient></defs><rect x="${X0}" y="14" width="340" height="70" fill="url(#evf)"/>`;
+  s += `<rect x="${X0}" y="88" width="340" height="38" fill="#a7a08c"/>`;
+  for (let v = 380; v <= 720; v += 10){ const x = xs(v), maj = v % 50 === 0; s += `<line x1="${x}" x2="${x}" y1="88" y2="${maj ? 103 : 96}" stroke="#1f2937" stroke-width="${maj ? 1.6 : 1}"/>`;
+    if (maj && v >= 400 && v <= 700) s += `<text x="${x}" y="119" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111">${v}</text>`; }
+  l.recs.forEach(r => { const x = X0 + r.u; s += `<path d="M${x - 4} 4 L${x + 4} 4 L${x} 11 Z" fill="${CH[r.col]}" stroke="#fff" stroke-width=".8"/>`; });
+  const hx = X0 + l.u + .5; s += `<line x1="${hx}" x2="${hx}" y1="12" y2="86" stroke="#fff" stroke-width="1.2" opacity=".9"/><line x1="${hx}" x2="${hx}" y1="88" y2="126" stroke="#b3261e" stroke-width="1.6"/><path d="M${hx - 5} 132 L${hx + 5} 132 L${hx} 126 Z" fill="#b3261e"/>`;
+  const vis = l.on ? peaks(lines, o) : [], desc = !l.on ? 'Dark: the lamp is off.' : vis.length ? `${vis.length} line${vis.length > 1 ? 's' : ''} visible: ${vis.map(p => `${p.I > .5 ? 'bright' : p.I > .2 ? '' : 'faint'} ${colName(p.top[0])}`.trim()).join(', ')}.` : 'Almost nothing: the lines are too dim to see.';
+  return `<svg viewBox="0 0 360 134" role="img" aria-label="${esc(`View through the spectroscope: the spectrum above a printed wavelength scale numbered every 50 nm, with a red hairline. ${desc}`)}">${s}</svg>`; }
+function zoomSVG(id){ const l = lamp(id), o = optsFor(id), lines = LAMPS[id].lines, uc = l.u + .5, xs = v => 150 + (uOf(v) - uc) * ZP;
+  const lo = scaleAt(l.u - 36), hi = scaleAt(l.u + 36);
+  let s = `<rect width="300" height="98" rx="10" fill="#06080c"/><rect x="0" y="4" width="300" height="42" fill="#000"/>`;
+  if (l.on) s += binHTML(lines, o, Math.max(380, lo), Math.min(720, hi), .5, xs, 2.7, 4, 46);
+  s += `<rect x="0" y="48" width="300" height="46" fill="#a7a08c"/>`;
+  for (let v = Math.ceil(lo / 10) * 10; v <= hi; v += 10){ if (v < 380 || v > 720) continue; const x = xs(v), maj = v % 50 === 0;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="48" y2="${maj ? 68 : 60}" stroke="#1f2937" stroke-width="${maj ? 2 : 1.3}"/>`;
+    if (maj && v >= 400 && v <= 700) s += `<text x="${x.toFixed(1)}" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="#111">${v}</text>`; }
+  s += `<line x1="150" x2="150" y1="2" y2="46" stroke="#fff" stroke-width="1.3" opacity=".9"/><line x1="150" x2="150" y1="48" y2="94" stroke="#b3261e" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 300 98" role="img" aria-label="${esc('Close-up of the scale at the hairline. ' + zoomText(id))}">${s}</svg>`; }
+function zoomText(id){ const l = lamp(id), hv = scaleAt(l.u), lab = Math.round(hv / 50) * 50;
+  if (lab < 400 || lab > 700) return 'The hairline is past the last numbered mark.';
+  const k = Math.floor(Math.abs(hv - lab) / 10), part = Math.abs(hv - lab) % 10, side = hv > lab ? 'right' : 'left';
+  return hv === lab ? `The hairline is on the ${lab} mark.` : `The nearest numbered mark is ${lab}. The hairline is ${k ? k + ' small mark' + (k > 1 ? 's' : '') + ' to its ' + side : 'just to its ' + side}${part ? ', partway to the next small mark' : ', on a small mark'}.`; }
+function stripSVG(id){ const rs = lamp(id).recs, X = v => 14 + (v - 380) * 332 / 340;
+  let s = `<rect x="14" y="6" width="332" height="30" fill="#fff" stroke="#64748b"/>`;
+  for (let v = 380; v <= 720; v += 10){ const maj = v % 50 === 0; s += `<line x1="${X(v)}" x2="${X(v)}" y1="36" y2="${maj ? 44 : 40}" stroke="#334155" stroke-width="${maj ? 1.2 : .7}"/>`;
+    if (maj && v >= 400 && v <= 700) s += `<text x="${X(v)}" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">${v}</text>`; }
+  rs.forEach(r => { const x = X(clamp(r.r, 380, 720)); s += `<rect x="${(x - 1.6).toFixed(1)}" y="7" width="3.2" height="28" fill="${CH[r.col]}"/>`; });
+  return `<svg viewBox="0 0 360 60" role="img" aria-label="${esc(`${LAMPS[id].n}: your drawn line spectrum on a 400 to 700 nm chart. Lines at ${listTxt(id)}.`)}">${s}</svg>`; }
+const listTxt = id => { const rs = lamp(id).recs.slice().sort((a, b) => a.r - b.r); return rs.length ? rs.map(r => `${esc(r.raw)} nm (${r.col})`).join('; ') : '—'; };
+
+/* reference-sheet strips: 390–700 nm, emission lines on black */
+const RX = v => 40 + (v - 390) * 306 / 310;
+function refSVG(rows, title){ const H = 22, top = 28, h = top + rows.length * (H + 5) + 8;
+  let s = `<rect width="360" height="${h}" fill="#fff"/><text x="40" y="9" font-size="8.5" font-weight="700" fill="#475569">Wavelength (nm), approximate</text>`;
+  const axis = y => { let a = ''; for (let v = 390; v <= 700; v += 10){ const maj = v % 50 === 0; a += `<line x1="${RX(v)}" x2="${RX(v)}" y1="${y}" y2="${y + (maj ? 5 : 3)}" stroke="#334155" stroke-width="${maj ? 1 : .6}"/>`; if (maj) a += `<text x="${RX(v)}" y="${y - 2}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e293b">${v}</text>`; } return a; };
+  s += axis(top - 4);
+  rows.forEach((r, i) => { const y = top + 4 + i * (H + 5);
+    s += `<text x="38" y="${y + H / 2 + 4}" text-anchor="end" font-size="11" font-weight="800" fill="#12324a">${esc(r.lab)}</text><rect x="${RX(390)}" y="${y}" width="${RX(700) - RX(390)}" height="${H}" fill="#0b1020"/>`;
+    r.lines.forEach(l => { s += `<rect x="${(RX(l) - .8).toFixed(1)}" y="${y}" width="1.6" height="${H}" fill="${rgbS(l)}"/>`; }); });
+  s += `<rect x="${RX(390)}" y="${top + 4}" width="${RX(700) - RX(390)}" height="${H}" fill="none" stroke="#f59e0b" stroke-width="${rows[0].sample ? 1.5 : 0}"/>`;
+  const desc = rows.map(r => `${r.name || r.lab}: lines at about ${r.lines.map(l => Math.round(l)).join(', ')} nm`).join('. ');
+  return `<svg viewBox="0 0 360 ${h}" role="img" aria-label="${esc((title || 'Reference emission spectra (approximate)') + '. ' + desc + '.')}">${s}</svg>`; }
+const lineList = rows => `<details class="ll"><summary>Line list (nm, approximate)</summary><ul style="margin:0;padding-left:18px">${rows.map(r => `<li><b>${esc(r.lab)}</b>${r.name && r.name !== r.lab ? ' (' + esc(r.name) + ')' : ''}: ${r.lines.map(l => l.toFixed(1)).join(', ')}</li>`).join('')}</ul></details>`;
+const refRows = () => REFK.map(e => ({lab: e, name: REF[e].n, lines: REF[e].l}));
+const sampleRow = k => k === 'sv' ? {lab: 'A', name: 'Sample A, Vermeer paint', lines: sampleLines(VERM), sample: 1} : {lab: 'B', name: 'Sample B, possible forgery', lines: sampleLines(FORG), sample: 1};
+
+/* ======================= Part 1 stations: burner ======================= */
+function stepsHTML(st){ const now = st.findIndex(x => !x.done); return `<ol class="steps">${st.map((x, i) => `<li class="${x.done ? 'ok' : i === now ? 'now' : ''}">${x.txt}</li>`).join('')}</ol>`; }
+function strike(){ const B = S().B;
+  if (B.air >= 4){ L.say('It lights, lifts off the barrel and goes out again. Close the air vent a little first.', 'warn'); return; }
+  B.lit = 1;
+  if (B.wait){ B.wait = 0; gnote('Burner: left the gas on while finding the striker; the gas that built up lit with a loud whoosh.'); L.say('WHOOSH: the gas that built up while you looked for the striker lights all at once in a ball of flame. Nobody is hurt, but strike right after you turn on the gas.', 'bad'); return; }
+  L.say(`The burner lights: ${flameDesc(B.air)}.`); }
+function airHTML(){ const B = S().B, good = B.air === 2 || B.air === 3;
+  return `<p class="live" aria-live="polite">The flame now: <b>${flameDesc(B.air)}</b>.</p>
+   <div class="btnrow"><button class="btn ${B.air < 2 ? 'go' : ''}" id="airO">Open the air vent a little</button><button class="btn" id="airC">Close the air vent a little</button></div>
+   <div class="btnrow"><button class="btn ${good ? 'go' : ''}" id="airOK">The flame is blue with an inner cone ✓</button>${B.ask && !good ? '<button class="btn" id="airY">Use this flame as it is</button>' : ''}</div>`; }
+function wireAir(){ const B = S().B;
+  on('airO', () => { B.air++; B.ask = 0; if (B.air >= 4){ B.lit = 0; gnote('Burner: opened the air vent too far; the flame lifted off and went out (gas still on) and was relit.'); L.say('Too much air: the flame lifts off the barrel and goes out. Gas is still flowing, so relight it right away.', 'bad'); } else L.say(''); save(); rer(); });
+  on('airC', () => { B.air = Math.max(0, B.air - 1); B.ask = 0; L.say(''); save(); rer(); });
+  on('airOK', () => { if (B.air === 2 || B.air === 3){ B.ok = 1; L.say('A hot blue flame. You can see the light-blue inner cone.', 'ok'); }
+    else { B.ask = 1; L.say('Not yet. A yellow flame is cooler, makes soot, and its own bright yellow light covers faint flame-test colors. Open the air vent until the flame turns blue.', 'warn'); } save(); rer(); });
+  on('airY', () => { B.ok = 1; B.yellow = 1; B.ask = 0; gnote(`Burner: started the flame tests with ${flameDesc(B.air)}.`); L.say('You keep the yellow flame for now. You can still open the air vent later.', 'warn'); save(); rer(); }); }
+function burnerSteps(){ const B = S().B; return [
+  {txt: 'Turn on the gas valve at the bench.', done: !!B.gas, opts: [O('Turn on the gas valve, striker ready in your other hand', () => { B.gas = 1; L.say('Gas on. You hear a soft hiss from the burner.'); }),
+    W('Turn on the gas valve, then go find the striker', () => { B.gas = 1; B.wait = 1; L.say('Gas on. It takes you half a minute to find the striker in the drawer. The hiss goes on the whole time.', 'warn'); })]},
+  {txt: 'Squeeze the striker just above the side of the burner top.', done: !!B.lit, opts: B.air >= 4 ? [O('Close the air vent a little', () => { B.air = 3; L.say('Air vent partly closed.'); }), W('Squeeze the striker', strike)] : [O('Squeeze the striker', strike)]},
+  {txt: 'Adjust the air vent until the flame is blue with a light-blue inner cone.', done: !!B.ok, html: airHTML, wire: wireAir},
+  {txt: 'Find the hottest part of the flame.', done: CK('hot').ok, html: () => choiceHTML('hot', HOTO, 'Where is the hottest part of the flame?'), wire: el => { wireChoice(el); wireFoot(el); }}]; }
+const burnerDone = () => !!S().B.ok && CK('hot').ok;
+function renderBurner(el){ const st = burnerSteps(), now = st.findIndex(x => !x.done), cur = st[now];
+  let ctl = stepsHTML(st);
+  if (cur){ if (cur.html) ctl += cur.html(); if (cur.opts) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
+  else ctl += fb('✅ The burner is ready.', 'good');
+  ctl += L.obsHTML('Follow the highlighted step. Your instructor is right beside you.');
+  el.innerHTML = `<h2>🔥 Light and adjust the burner</h2><p class="tip">Goggles on, long hair tied back, sleeves pushed up. Keep paper away from the flame.</p>
+   <div class="bench"><div class="scene">${benchScene(0, 'burner')}</div><div class="ctl">${ctl}</div></div>
+   ${burnerDone() ? L.nextBtn('flame', 'Go to the flame tests') : ''}`;
+  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); })); if (cur.wire) cur.wire(el); } }
+
+/* ======================= Part 1: flame tests ======================= */
+const flameRec = k => CK('m' + k).ok && S().smp[k].color.trim().length >= 3;
+const flameDone = () => burnerDone() && KS.every(flameRec);
+function testOpts(k){ const st = S(), sp = st.smp[k], T = st.T, B = st.B;
+  if (T && T.k !== k) return {msg: `You are still holding the swab for sample #${T.k}. Finish with it first.`, opts: [O(`Back to sample #${T.k}`, () => { st.curS = T.k; L.say(''); })]};
+  if (!T){ if (!B.lit) return {msg: 'The burner went out. Relight it first.', opts: [O('Relight the burner', () => { B.lit = 1; if (B.air >= 4) B.air = 3; L.say(`Relit: ${flameDesc(B.air)}.`); })]};
+    if (!sp.swabs && !(st.held && st.held !== k)) return {opts: [O('Ask your instructor for another swab', () => { sp.swabs++; sp.extra++; L.say(`Your instructor adds a fresh swab to beaker #${k}.`); })]};
+    const take = () => { sp.swabs--; st.T = {k, st: 'zone', mix: 0}; L.say(`You take a fresh swab from beaker #${k}. The cotton tip is soaked with the sample.`); };
+    if (st.held && st.held !== k) return {opts: [O(`Drop the saved swab in the waste and take a fresh one from beaker #${k}`, () => { st.held = 0; if (!sp.swabs) sp.swabs++; take(); }),
+      W(`Dip the saved swab (sample #${st.held}) into beaker #${k}`, () => { gnote(`Sample #${k}: dipped the used swab from sample #${st.held} into it (cross-contamination); the flame showed both samples.`); st.T = {k, st: 'zone', mix: st.held}; st.held = 0; L.say(`You dip the used swab into beaker #${k}. It now carries some of both samples.`, 'warn'); })]};
+    return {opts: [O(`Take a fresh swab from beaker #${k}`, take)]}; }
+  if (T.st === 'zone'){ const put = z => () => { T.zone = z; T.flame = flameKind(B.air); T.look = lookOf(k, {zone: z, flame: T.flame, mix: T.mix}); T.fx = 1; T.st = 'time'; L.say(T.look.words, T.look.clear ? '' : 'warn'); };
+    return {opts: [O('Hold the tip just above the inner blue cone', put('hot')), W('Hold the tip low in the outer flame, near the burner top', put('low'))]}; }
+  if (T.st === 'time') return {opts: [O('Pull it out after 1 to 2 seconds', () => { T.st = 'drop'; T.fx = 0; L.say('You pull the swab out. The tip is charred.'); }),
+    W('Keep it in the flame to watch longer', () => { T.burn = 1; T.st = 'drop'; T.fx = 2; T.look = lookOf(k, {zone: T.zone, flame: T.flame, mix: T.mix, burn: 1}); gnote(`Sample #${k}: left the swab in until the cotton burned; a yellow-orange flare covered the color.`); L.say('The cotton catches fire. A big, bright yellow-orange flare fills the flame and hides the sample color.', 'bad'); })]};
+  const drop = keep => () => { const lk = T.look; sp.looks.push({zone: T.zone, flame: T.flame, mix: T.mix, burn: !!T.burn, I: lk.I, fam: lk.fam, words: lk.words, clear: lk.clear});
+    if (T.zone === 'low') gnote(`Sample #${k}: held the swab low in the outer flame; the color was faint.`);
+    if (T.flame !== 'blue') gnote(`Sample #${k}: tested in ${T.flame === 'yellow' ? 'a yellow flame (air vent closed)' : 'a yellow-tipped flame'}; the color was hard to see.`);
+    st.T = null; if (keep){ st.held = k; gnote(`Sample #${k}: set the used swab aside to reuse.`); }
+    L.say(keep ? 'You set the used swab on the bench.' : 'The used swab goes into the waste beaker.'); };
+  return {opts: [O('Drop the used swab in the waste beaker', drop(false)), ...(T.burn ? [] : [W('Set the used swab on the bench to use again', drop(true))])]}; }
+function flameTableHTML(hl){ return `<div class="tablewrap" tabindex="0" role="region" aria-label="Flame color table"><table class="t"><tr><th>Element</th><th>Symbol</th><th>Flame color</th></tr>${FT.map(r => `<tr><td>${r[1]}</td><td>${r[0]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>`; }
+function looksHTML(k){ const ls = S().smp[k].looks;
+  return ls.length ? `<ul class="recl">${ls.map((x, i) => `<li><span>Look ${i + 1}: ${x.clear ? 'clear view' : [x.zone === 'low' ? 'low in the flame' : '', x.flame !== 'blue' ? 'yellow flame' : '', x.mix ? 'mixed swab' : '', x.burn ? 'swab burned' : ''].filter(Boolean).join(', ')}</span></li>`).join('')}</ul>` : ''; }
+function recordHTML(k){ const sp = S().smp[k], c = CK('m' + k);
+  if (!sp.looks.length) return '<p class="tip">After your first look, record the flame color here.</p>';
+  return `<div class="fld ${c.ok ? 'done' : ''}"><label class="f" for="fc${k}">📝 Flame color, in your own words</label><input class="num" id="fc${k}" autocomplete="off" spellcheck="false" value="${esc(sp.color)}" ${c.ok ? 'readonly' : ''} style="max-width:none">
+   <details class="ll"><summary>📋 Flame color table</summary>${flameTableHTML()}</details>
+   ${multiHTML('m' + k, FT.map(r => r[0]), `Possible metal(s) for sample #${k}: tap every symbol that fits`, e => FTN[e].replace(/\(.*\)/, '').toLowerCase())}</div>`; }
+function renderFlame(el){ const st = S(), k = st.curS, sp = st.smp[k], T = st.T, B = st.B, mine = T && T.k === k;
+  const phase = mine ? ['zone', 'time', 'drop'].indexOf(T.st) + 1 : sp.looks.length ? 4 : 0;
+  const steps = [{txt: `Take a swab from beaker #${k}.`, done: phase >= 1}, {txt: 'Put the cotton tip in the hottest part of the flame and watch.', done: phase >= 2},
+    {txt: 'Pull the swab out after 1 to 2 seconds, before it burns.', done: phase >= 3}, {txt: 'Drop the used swab in the waste beaker.', done: phase >= 4},
+    {txt: 'Record the flame color and the possible metals.', done: flameRec(k)}];
+  const t = testOpts(k);
+  let ctl = stepsHTML(steps);
+  if (phase === 4) ctl += `<p class="tip" style="margin:4px 0">${flameRec(k) ? 'Recorded. You can still take another look.' : 'Need another look? Use a fresh swab.'} Swabs left in beaker #${k}: ${sp.swabs}.</p>`;
+  if (t.msg) ctl += fb(t.msg, 'info');
+  ctl += `<div class="btnrow">${t.opts.map((o, i) => `<button class="btn ${o.go && !(phase === 4 && flameRec(k)) ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`;
+  if (flameKind(B.air) !== 'blue' && B.lit) ctl += `<div class="btnrow"><button class="btn" id="airFix">Open the air vent a little (flame: ${B.air <= 0 ? 'yellow' : 'yellow tip'})</button></div>`;
+  ctl += L.obsHTML(`Sample #${k}: ${SMP[k].paint.toLowerCase()} on soaked swabs. Follow the highlighted step.`);
+  const done = KS.filter(flameRec).length;
+  el.innerHTML = `<h2>🧪 Flame tests: four paint samples</h2><p class="tip">Each beaker holds swabs soaked in one paint sample from the painting. Test them in any order. <span class="pill">${done}/4 recorded</span></p>
+   <div class="pk" role="group" aria-label="Paint samples">${KS.map(j => `<button class="btn ${flameRec(j) ? 'dn' : ''} ${!flameRec(j) && j === KS.find(x => !flameRec(x)) && j !== k ? 'go' : ''}" data-smp="${j}" aria-current="${j === k}"><span>${flameRec(j) ? '✓ ' : ''}Sample #${j}</span><small>${SMP[j].paint}</small></button>`).join('')}</div>
+   <div class="bench"><div class="scene">${benchScene(k, 'flame')}</div><div class="ctl">${ctl}</div></div>
+   <h3>📓 Notebook: sample #${k} (${SMP[k].paint.toLowerCase()})</h3>${looksHTML(k)}${recordHTML(k)}
+   ${done === 4 ? fb('✅ All four samples are in your notebook.', 'good') + L.nextBtn('fq', 'Go to the flame test questions') : ''}`;
+  if (T) T.fx = 0;
+  el.querySelectorAll('[data-smp]').forEach(b => b.onclick = () => { st.curS = +b.dataset.smp; L.say(''); save(); rer(); });
+  t.opts.forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); }));
+  on('airFix', () => { B.air++; L.say(`The flame now: ${flameDesc(B.air)}.`); save(); rer(); });
+  const fc = $('fc' + k); if (fc){ fc.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Describe the color in your own words.'); }; fc.oninput = () => { sp.color = fc.value; save(); }; }
+  wireMulti(el); wireFoot(el); }
+
+/* ======================= questions (one array; each station shows its own entries) ======================= */
+function QS(){ const m = KS.map(k => selTxt('m' + k));
+  return [
+    {t: 'Q1', q: 'Can you identify a single element easily by its flame color? Explain, using the flame color table.', hint: 'Look down the flame color table. How many elements share the color you saw for sample #2?',
+      ideas: [['Says no, not easily', /\bno\b|not easily|not always|cannot|can.?t|hard|difficult|not (really|reliabl)/i], ['Several elements share a flame color', /same colou?r|share|more than one|several|many|multiple|similar|also/i]],
+      sample: 'Not easily. Many elements give the same or nearly the same flame color. Barium, boron, copper and thallium all give a green flame, so a green flame alone cannot tell you which one is there. Faint colors, the yellow of burning cotton and mixed samples make it even harder.'},
+    {t: 'Q2', q: `Your flame tests gave these possible metals: #1 white: ${m[0]}; #2 blue-green: ${m[1]}; #3 brown: ${m[2]}; #4 black: ${m[3]}. Do any of these metals match the metals in the pigment table? What evidence does this give, and how convincing is it?`,
+      hint: 'Compare each paint color with both columns of the pigment table: Vermeer (1600s) and van Meegeren (early 1900s).',
+      ideas: [['Compares with the Vermeer and van Meegeren columns', /meegeren|vermeer|1600|1900|column|pigment|match/i], ['Names titanium, copper or iron', /titan|\bTi\b|copper|\bCu\b|iron|\bFe\b/i], ['Weighs how convincing it is', /convinc|weak|strong|not (sure|certain|enough|proof)|prove|other element|could (also )?be|share|more than one/i]],
+      sample: 'Yes. The white paint fits titanium (silver white), the blue-green and black paints fit copper (green), and the brown paint fits iron (orange). Those match the van Meegeren column for white, blue, brown and black, not Vermeer’s lead white, cobalt blue and calcium black. It is only fair evidence, because several elements give the same flame color (cobalt is also silver white, and barium and boron are also green), so the flame test alone cannot prove which metal is there.'},
+    {t: 'Q2b', q: 'What evidence do the emission spectra give? How confident are you in it, and how does this test compare with the flame test?', hint: 'Which elements did each sample contain? Can two different elements have exactly the same set of lines?',
+      ideas: [['Names elements found in the samples', /titan|\bTi\b|copper|\bCu\b|iron|\bFe\b|lead|\bPb\b|cobalt|mercury/i], ['Rates your confidence', /confiden|sure|certain|convinc|strong|reliab|trust/i], ['Compares with the flame test', /flame/i]],
+      sample: 'The Vermeer paint showed every line of lead, tin, cobalt, copper, mercury and calcium. The possible forgery showed every line of titanium, copper and iron, and it was missing lines of lead, cobalt and mercury. I am much more confident in this test than in the flame test, because each element has its own set of lines, like a fingerprint, while many elements share one flame color. Titanium in the forgery matches van Meegeren’s paints, not Vermeer’s.'},
+    {t: 'Q4', q: 'Case summary: what evidence supports that the painting is a real Vermeer?', hint: 'Look for anything in your data that only Vermeer’s paints would have. Is there any? Copper green is in both columns of the pigment table.',
+      ideas: [['Names a clue, or says there is little or none', /little|none|no (real |strong |good )?evidence|nothing|not much|only|copper|green|both/i], ['Explains why it is weak', /weak|not (convincing|enough|strong)|both|same|common|share|either|also/i]],
+      sample: 'Very little. The green paint has copper, which both Vermeer and van Meegeren used, so it fits either painter. Nothing in my data points only to Vermeer: the forgery’s paints showed no cobalt blue, no mercury red and no calcium black.'},
+    {t: 'Q5', q: 'Case summary: what evidence supports that the painting is a forgery?', hint: 'Go through each test: flame colors, the emission spectrum of the possible forgery, and the lead isotopes.',
+      ideas: [['Titanium white (not made until the 1900s)', /titan|\bTi\b/i], ['Copper where Vermeer used cobalt', /copper|\bCu\b|cobalt/i], ['No mercury red or calcium black', /mercury|\bHg\b|calcium|\bCa\b|organic/i], ['The lead matches North American lead', /north america|isotop/i]],
+      sample: 'The white paint has titanium, and titanium white was not made until the 1900s, long after Vermeer died. The blue and black paints have copper where Vermeer used cobalt and calcium, and the spectrum showed no mercury. The lead from the white paint has an average atomic mass of 207.19, which matches lead from North America, imported in van Meegeren’s time, not European lead.'},
+    {t: 'Q6', q: 'Based on your evidence, is Han van Meegeren a war criminal or a forger? Explain.', hint: 'If he painted it himself, what did he really sell to Göring?',
+      ideas: [['Takes a side', /forg|war criminal|collaborat|traitor/i], ['Backs it up with your test results', /titan|copper|isotop|north america|flame|spectr|lead|cobalt/i]],
+      sample: 'A forger. The paints match van Meegeren’s early-1900s pigments: titanium white, copper blue and black, and iron brown, and the lead came from North America. If he painted it himself, he sold Göring a fake, not a Dutch treasure, so he did not hand over real Dutch art. He is guilty of forgery and fraud instead.'}]; }
+const QSUB = ix => { const Q = QS(), a = []; ix.forEach(i => { a[i] = Q[i]; }); return a; }; /* sparse: Lab.discHTML/wireDisc keep the global answer index */
+const fqDone = () => flameDone() && L.discDone(QSUB([0, 1]));
+function pigTableHTML(){ return `<div class="tablewrap" tabindex="0" role="region" aria-label="Pigment table"><table class="t"><tr><th>Paint color</th><th>Vermeer (1600s)</th><th>Van Meegeren (early 1900s)</th></tr>${PIG.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table></div>`; }
+function flameSumHTML(){ return `<div class="tablewrap" tabindex="0" role="region" aria-label="Your flame test results"><table class="t"><tr><th>Sample</th><th>Flame color (your words)</th><th>Possible metal(s)</th></tr>${KS.map(k => `<tr><td>#${k} ${SMP[k].paint.toLowerCase()}</td><td>${esc(S().smp[k].color) || '—'}</td><td>${selTxt('m' + k)}${SAk('m' + k)}</td></tr>`).join('')}</table></div>`; }
+function renderFQ(el){ const Q = QSUB([0, 1]);
+  el.innerHTML = `<h2>❓ Flame test questions</h2><h3>Your results</h3>${flameSumHTML()}<h3>Pigments used by each painter</h3>${pigTableHTML()}${L.discHTML(Q)}<div id="qn">${fqDone() ? fb('✅ Done.', 'good') + L.nextBtn('spec', 'Go to the spectroscope') : ''}</div>`;
+  L.wireDisc(el, Q, () => { const b = $('qn'); if (b && fqDone() && !b.innerHTML){ b.innerHTML = fb('✅ Done.', 'good') + L.nextBtn('spec', 'Go to the spectroscope'); L.wireGo(b); } }); }
+
+/* ======================= Part 2A: spectroscope ======================= */
+const AIMT = ['Bright, sharp lines: the slit is on the brightest part of the tube.', 'The lines are there but dimmer: the slit is near the edge of the bright part.', 'Only the brightest lines show, and they are faint.', 'Almost nothing: the slit is not pointed at the lamp.', 'Nothing: the slit is pointed away from the lamp.'];
+function aimHTML(id){ const l = lamp(id); return `<p class="live" aria-live="polite">${AIMT[Math.min(4, Math.abs(l.aim))]}${l.aim ? ` The slit points to the ${l.aim < 0 ? 'left' : 'right'} of the tube.` : ''}</p>
+  <div class="btnrow"><button class="btn ${l.aim > 0 ? 'go' : ''}" id="aL">◀ Turn it left</button><button class="btn ${l.aim < 0 ? 'go' : ''}" id="aR">Turn it right ▶</button></div>
+  <div class="btnrow"><button class="btn ${l.aim === 0 ? 'go' : ''}" id="aOK">The slit is on the brightest part ✓</button></div>`; }
+function wireAim(id){ const l = lamp(id);
+  on('aL', () => { l.aim = Math.max(-4, l.aim - 1); L.say(''); save(); rer(); }); on('aR', () => { l.aim = Math.min(4, l.aim + 1); L.say(''); save(); rer(); });
+  on('aOK', () => { if (l.aim !== 0){ L.say('The spectrum is still dim. Turn the spectroscope until the lines are as bright as they get.', 'warn'); return; } l.aimed = 1; L.say('Aimed. The lines are bright and sharp.', 'ok'); save(); rer(); }); }
+function underHair(id){ const l = lamp(id), o = optsFor(id), hv = scaleAt(l.u);
+  const pk = peaks(LAMPS[id].lines, o).reduce((a, p) => !a || Math.abs(p.s - hv) < Math.abs(a.s - hv) ? p : a, null);
+  if (!pk) return {k: 'none'}; const d = Math.abs(pk.s - hv); return d <= 4 ? {k: 'on', I: pk.I, top: pk.top} : d <= 9 ? {k: 'edge'} : {k: 'none'}; }
+function hairStatus(id){ const h = underHair(id); return h.k === 'on' ? `Under the hairline: a ${h.I > .5 ? 'bright ' : h.I > .2 ? '' : 'faint '}line, centered.` : h.k === 'edge' ? 'Under the hairline: the edge of a line. Move to its brightest middle.' : 'Under the hairline: dark, no line.'; }
+const minNeed = id => Math.min(LAMPS[id].min, peaks(LAMPS[id].lines, {off: env().off, sig: env().w / 2.355, aim: 1, thr: THR}).length);
+function recHTML(id){ const l = lamp(id), rs = l.recs;
+  return `<p class="tip" style="margin-top:0">Tap or drag on the view (or the close-up) to move the hairline, then fine-tune it. Read the numbers on the scale at the hairline and estimate to the nearest 1 nm.</p>
+   <p class="live" id="hairSt" aria-live="polite">${hairStatus(id)}</p>
+   <div class="lab2">🔍 Close-up at the hairline</div>
+   <div class="zoomw dragx" id="zoomV" role="slider" tabindex="0" aria-label="Hairline position, close-up: drag left or right, or use the arrow keys" aria-valuemin="0" aria-valuemax="340" aria-valuenow="${l.u}" aria-valuetext="${esc(zoomText(id))}">${zoomSVG(id)}</div>
+   <div class="btnrow hm"><button class="btn" data-hm="-10" aria-label="Move the hairline left one 10 nm mark">◀ 10</button><button class="btn" data-hm="-1" aria-label="Move the hairline left 1 nm">◀ 1</button><button class="btn" data-hm="1" aria-label="Move the hairline right 1 nm">1 ▶</button><button class="btn" data-hm="10" aria-label="Move the hairline right one 10 nm mark">10 ▶</button></div>
+   <div class="lab2">Color of this line</div><div class="chips" role="group" aria-label="Color of this line">${COLS.map(c => `<button class="btn ${l.sel === c ? 'sel' : ''}" data-col="${c}" aria-pressed="${l.sel === c}"><span class="sw" style="background:${CH[c]}" aria-hidden="true"></span>${l.sel === c ? '✓ ' : ''}${c}</button>`).join('')}</div>
+   <div class="inline"><div><label class="f" for="rdIn">📝 Scale reading at the hairline (nm)</label><input class="num" id="rdIn" inputmode="numeric" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="rdRec">Record this line</button></div>
+   <div id="rdMsg" aria-live="polite">${l.fb || ''}</div>
+   ${rs.length ? `<div class="lab2">Lines recorded (${rs.length})</div><ul class="recl">${rs.map((r, i) => `<li><span><span class="sw" style="background:${CH[r.col]}" aria-hidden="true"></span>${esc(r.raw)} nm, ${r.col}</span><button class="btn" data-rm="${i}" aria-label="Remove the ${esc(r.raw)} nm line">Remove</button></li>`).join('')}</ul>` : ''}
+   <div class="btnrow"><button class="btn ${rs.length >= minNeed(id) ? 'go' : ''}" id="finL">I have recorded every line I can see</button></div>`; }
+function updHair(id){ const l = lamp(id), ev = $('eyeV'), zv = $('zoomV'); if (ev){ ev.innerHTML = eyeSVG(id); ev.setAttribute('aria-valuenow', l.u); }
+  if (zv){ zv.innerHTML = zoomSVG(id); zv.setAttribute('aria-valuenow', l.u); zv.setAttribute('aria-valuetext', zoomText(id)); }
+  const st = $('hairSt'); if (st) st.textContent = hairStatus(id); }
+function wireRec(id){ const l = lamp(id), ev = $('eyeV'), zv = $('zoomV');
+  const set = u => { u = clamp(Math.round(u), 0, 340); if (u === l.u) return; l.u = u; save(); updHair(id); };
+  const keys = el => el.addEventListener('keydown', e => { const st = {ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1, PageDown: -10, PageUp: 10}[e.key]; if (st != null){ e.preventDefault(); set(l.u + st * (e.shiftKey ? 10 : 1)); }
+    else if (e.key === 'Home'){ e.preventDefault(); set(0); } else if (e.key === 'End'){ e.preventDefault(); set(340); } });
+  [ev, zv].forEach(el => { if (!el) return; el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); keys(el); });
+  let d = null; const end = () => { d = null; };
+  if (ev){ const toU = cx => { const r = ev.getBoundingClientRect(); return (cx - r.left) / r.width * 360 - X0; };
+    ev.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); d = 'ev'; try { ev.setPointerCapture(e.pointerId); } catch (_) {} ev.focus({preventScroll: true}); set(toU(e.clientX)); });
+    ev.addEventListener('pointermove', e => { if (d === 'ev') set(toU(e.clientX)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => ev.addEventListener(t, end)); }
+  if (zv){ zv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); d = {x: e.clientX, u: l.u}; try { zv.setPointerCapture(e.pointerId); } catch (_) {} zv.focus({preventScroll: true}); });
+    zv.addEventListener('pointermove', e => { if (d && d.x != null){ const r = zv.getBoundingClientRect(); set(d.u - (e.clientX - d.x) / (r.width / 300 * ZP)); } }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zv.addEventListener(t, end)); }
+  document.querySelectorAll('[data-hm]').forEach(b => b.onclick = () => set(l.u + +b.dataset.hm));
+  document.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { l.sel = b.dataset.col; save(); const box = b.parentNode;
+    box.querySelectorAll('[data-col]').forEach(x => { const c = x.dataset.col, s = c === l.sel; x.className = 'btn' + (s ? ' sel' : ''); x.setAttribute('aria-pressed', s); x.innerHTML = `<span class="sw" style="background:${CH[c]}" aria-hidden="true"></span>${s ? '✓ ' : ''}${c}`; }); });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const r = l.recs.splice(+b.dataset.rm, 1)[0]; l.fb = fb(`Removed the ${esc(r.raw)} nm line.`, 'info'); save(); rer(); });
+  const msg = (h, k) => { l.fb = fb(h, k); const m = $('rdMsg'); if (m) m.innerHTML = l.fb; };
+  const inp = $('rdIn'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
+  on('rdRec', () => { const raw = $('rdIn').value.trim();
+    if (!l.sel) return msg('Pick the color of the line under the hairline first.', 'bad');
+    const h = underHair(id); if (h.k === 'none') return msg('There is no line under the hairline. Move it onto a line first.', 'bad');
+    if (h.k === 'edge') return msg('The hairline is on the edge of the line. Move it to the brightest middle of the line.', 'warn');
+    if (!/^\d{3}$/.test(raw)) return msg(/^\d{3}\.\d+$/.test(raw) ? 'Record a whole number of nm: estimate one place past the 10 nm marks.' : 'Type the scale reading as a whole number of nm (for example 512).', 'bad');
+    const v = +raw, hv = scaleAt(l.u);
+    if (Math.abs(v - hv) > 2) return msg('Look again at the close-up. Find the nearest numbered mark, count the 10 nm marks to the hairline, then estimate the last digit.', 'bad');
+    if (l.recs.some(r => Math.abs(r.u - l.u) <= 4)) return msg('You already recorded this line. Move on to another one.', 'warn');
+    const want = bandIx(h.top[0]), got = COLS.indexOf(l.sel), tag = l.u + l.sel;
+    if (Math.abs(want - got) > 1 && l.colWarn !== tag){ l.colWarn = tag; return msg(`Look again at the color of the line under the hairline. Does “${l.sel}” fit? If you still see it that way, tap Record again.`, 'warn'); }
+    l.recs.push({r: v, raw, col: l.sel, u: l.u, real: h.top.slice(0, 3)}); l.sel = ''; l.colWarn = ''; l.fb = fb(`✅ Recorded: ${esc(raw)} nm, ${esc(l.recs[l.recs.length - 1].col)}.`, 'good'); L.say(''); save(); rer(); });
+  on('finL', () => { const d = LAMPS[id], E = env(), say = (h, k) => { l.fb = fb(h, k); save(); rer(); };
+    const miss = d.need.find(n => !l.recs.some(r => lineMatch(r.r, n.at.map(x => [x]), E.off)));
+    if (miss) return say(`There is still a bright ${miss.c} line you have not recorded. Look across the whole spectrum.`, 'warn');
+    if (l.recs.length < minNeed(id)) return say('You can see more lines than you have recorded. Scan the hairline across the whole spectrum.', 'warn');
+    l.done = 1; l.fb = ''; L.say(`✅ Mercury: ${l.recs.length} lines recorded in your notebook. Now turn the lamp off.`, 'ok'); save(); rer(); }); }
+function cmpHTML(){ return `<div class="cmp"><p><b>Reference sheet: hydrogen</b> (approximate)</p>${refSVG([{lab: 'H', name: 'Hydrogen', lines: REF.H.l}], 'Hydrogen example from the reference sheet')}</div>${choiceHTML('hcmp', HCO, 'Does your hydrogen lamp match the hydrogen example?')}`; }
+function lampSteps(id){ const l = lamp(id), nm = id === 'H' ? 'hydrogen' : 'mercury', off = !!l.off;
+  const st = [
+    {txt: 'Switch on the lamp. Hands off the tube: it runs on high voltage and gets hot.', done: !!l.on || off, opts: [O('Switch on the power supply', () => { l.on = 1; L.say(`The ${nm} tube glows.`); }),
+      W('Straighten the glowing tube with your fingers', () => { gnote(`${LAMPS[id].n}: reached for the glowing tube; the instructor stopped it (high voltage, hot glass).`); L.say('Your instructor stops you. Spectrum tubes run on about 5000 V and get hot. Only the instructor handles the tubes.', 'bad'); })]},
+    {txt: 'Aim the slit at the brightest part of the lamp.', done: !!l.aimed || off, html: aimHTML, wire: wireAim},
+    {txt: 'Find the scale: keep the spectroscope still and move only your head.', done: !!l.look || off, opts: [
+      O('Hold the spectroscope still and move my head', () => { l.look = 1; L.say('You keep the slit on the lamp and move your head until the scale is in view. The lines sit right on the scale.'); }),
+      W('Turn the spectroscope until the scale is in view', () => { l.moved++; l.aim = pick([-3, 3]); l.aimed = 0; gnote(`${LAMPS[id].n}: turned the spectroscope after aiming; the slit left the lamp and the lines faded, so it was aimed again.`);
+        L.say('As the spectroscope turns, the slit swings off the lamp. The lines fade and vanish. Aim it again, then move only your head.', 'warn'); })]}];
+  if (id === 'H') st.push({txt: 'Compare what you see with the hydrogen example on the reference sheet.', done: CK('hcmp').ok, html: cmpHTML, wire: (_, el) => { wireChoice(el); wireFoot(el); }});
+  else st.push({txt: 'Put the hairline on each line, read the scale, and record each line with its color.', done: !!l.done, rec: true, html: recHTML, wire: wireRec});
+  st.push({txt: 'Turn the lamp off.', done: off, opts: [O('Switch off the power supply', () => { l.on = 0; l.off = 1; L.say('Lamp off. The tube cools on its stand.', 'ok'); }),
+    W('Leave it on for the next group', () => { gnote(`${LAMPS[id].n}: left on at first; the instructor asked for it to be switched off.`); L.say('Your instructor asks you to switch it off. Spectrum tubes wear out quickly and stay hot while they run.', 'warn'); })]});
+  return st; }
+const lampOK = id => !!lamp(id).off && (id === 'H' ? CK('hcmp').ok : !!lamp(id).done);
+const specDone = () => fqDone() && LIDS.every(lampOK);
+function renderLamp(el, id){ const l = lamp(id), st = lampSteps(id), now = st.findIndex(x => !x.done), cur = st[now], rec = cur && cur.rec;
+  let ctl = stepsHTML(st);
+  if (cur){ if (cur.html) ctl += cur.html(id); if (cur.opts) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
+  else ctl += fb(`✅ ${esc(LAMPS[id].n)} done and switched off.`, 'good');
+  ctl += L.obsHTML('Follow the highlighted step. The room lights are dimmed.');
+  const nxt = LIDS.find(x => !lampOK(x));
+  const after = lampOK(id) ? (nxt ? `<div class="btnrow"><button class="btn primary go" data-lamp="${nxt}">Next: ${esc(LAMPS[nxt].n)} →</button></div>` : `<div class="btnrow"><button class="btn primary go" id="back2">← Both lamps</button></div>`) : '';
+  el.innerHTML = `<div class="btnrow" style="margin-top:0"><button class="btn" id="back" style="flex:0 1 auto">← Both lamps</button></div>
+   <h2>🔦 ${esc(LAMPS[id].n)}</h2><p class="tip">${id === 'H' ? 'Practice with hydrogen first and compare it with the reference sheet. No readings needed.' : 'Record every line you see on the wavelength strip (the manual uses colored pencils). Close lines may blur into one.'}</p>
+   <div class="bench"><div class="scene">${lampSVG(id)}<div class="ev ${rec ? 'dragx' : ''}" id="eyeV" ${rec ? `role="slider" tabindex="0" aria-label="Hairline position: tap or drag on the spectroscope view, or use the arrow keys" aria-valuemin="0" aria-valuemax="340" aria-valuenow="${l.u}"` : ''}>${eyeSVG(id)}</div></div><div class="ctl">${ctl}</div></div>
+   ${id === 'Hg' ? `<h3>📓 Notebook: mercury lines</h3><div class="cmp"><p><b>Your drawing</b> (400 nm on the left, 700 nm on the right)</p>${stripSVG(id)}</div>` : ''}${after}`;
+  const back = () => { S().curL = null; L.say(''); save(); L.render(); }; on('back', back); on('back2', back);
+  el.querySelectorAll('[data-lamp]').forEach(b => b.onclick = () => { S().curL = b.dataset.lamp; L.say(''); save(); L.render(); });
+  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); })); if (cur.wire) cur.wire(id, el); } }
+function renderSpec(el){ const cur = S().curL; if (cur && LIDS.includes(cur)) return renderLamp(el, cur);
+  const n = LIDS.filter(lampOK).length;
+  el.innerHTML = `<h2>🌈 Emission spectra: the spectroscope</h2><p class="tip">Your instructor sets up a hydrogen lamp and a mercury lamp. Hydrogen is practice; mercury goes in your notebook. Switch each lamp off when you finish. <span class="pill">${n}/2 done</span></p>
+   <div class="pk">${LIDS.map(x => `<button class="btn ${lampOK(x) ? 'dn' : ''} ${!lampOK(x) && x === LIDS.find(y => !lampOK(y)) ? 'go' : ''}" data-lamp="${x}"><span>${lampOK(x) ? '✓ ' : ''}${esc(LAMPS[x].n)}</span><small>${x === 'H' ? 'compare with the sheet' : lamp(x).recs.length + ' lines recorded'}</small></button>`).join('')}</div>
+   ${lamp('Hg').recs.length ? `<div class="cmp"><p><b>Your mercury drawing</b>: ${listTxt('Hg')}</p>${stripSVG('Hg')}</div>` : ''}
+   ${n === 2 ? fb('✅ Both lamps done and off.', 'good') + L.nextBtn('anal', 'Go to the reference sheet') : ''}`;
+  el.querySelectorAll('[data-lamp]').forEach(b => b.onclick = () => { S().curL = b.dataset.lamp; L.say(''); save(); L.render(); }); }
+
+/* ======================= Part 2B: data analysis ======================= */
+const analDone = () => specDone() && CK('sv').ok && CK('sf').ok && L.discDone(QSUB([2]));
+function renderAnal(el){ const Q = QSUB([2]), rows = refRows(), both = CK('sv').ok && CK('sf').ok;
+  const box = k => { const r = sampleRow(k); return `<div class="fld ${CK(k).ok ? 'done' : ''}"><h3 style="margin:0 0 4px">${k === 'sv' ? '🖼️ Sample A: Vermeer paint (from a known Vermeer)' : '🔍 Sample B: paint from the possible forgery'}</h3>
+    <div class="cmp" style="margin:4px 0">${refSVG([r].concat(rows), r.name + ' strip on top, then the reference sheet')}</div>${lineList([r])}
+    ${multiHTML(k, REFK, 'Elements in this sample: tap every one', e => REF[e].n.toLowerCase())}</div>`; };
+  el.innerHTML = `<h2>📊 Reading the reference sheet</h2>
+   <p class="tip">The rule: <b>to contain an element, a sample must show ALL of that element’s lines.</b> One matching line is not enough. Two lines count as the same if they are within about 1 nm.</p>
+   <p class="tip">Each box shows the sample strip on top of the <b>reference sheet of atomic emission line spectra</b> (simplified and approximate: only some strong visible lines are shown).</p>${lineList(rows)}
+   ${box('sv')}${box('sf')}
+   ${both ? `<h3>What the spectra say</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Elements in each sample"><table class="t"><tr><th>Sample</th><th>Elements</th></tr><tr><td>Vermeer paint</td><td>${selTxt('sv')}${SAk('sv')}</td></tr><tr><td>Possible forgery</td><td>${selTxt('sf')}${SAk('sf')}</td></tr></table></div>${L.discHTML(Q)}` : '<p class="tip">Finish both samples to answer Q2b.</p>'}
+   <div id="qn">${analDone() ? fb('✅ Done.', 'good') + L.nextBtn('mass', 'Go to average atomic mass') : ''}</div>`;
+  wireMulti(el); wireFoot(el);
+  if (both) L.wireDisc(el, Q, () => { const b = $('qn'); if (b && analDone() && !b.innerHTML){ b.innerHTML = fb('✅ Done.', 'good') + L.nextBtn('mass', 'Go to average atomic mass'); L.wireGo(b); } }); }
+
+/* ======================= Part 3: average atomic mass ======================= */
+const ISO = [204, 206, 207, 208], PBP = [1.4, 24.1, 22.1, 52.4], PB_SAMPLE = 207.19;
+const MINES = {EU: {n: 'Europe', p: [1.36, 21.64, 28.40, 48.60]}, NA: {n: 'North America', p: [1.34, 26.31, 22.66, 49.69]}, AU: {n: 'Australia', p: [1.47, 27.53, 25.50, 45.50]}};
+const avgOf = p => ISO.reduce((a, m, i) => a + m * p[i] / 100, 0);
+const tv = k => L.cdone(k) ? esc(S().calc.v[k]) : 'your ' + (k[1] === 'd' ? 'decimal' : 'value');
+const CALC = {
+  ed2: {lab: '70% as a decimal', want: () => 0.70, tolAbs: .0005, sci: false, hints: () => ['A percent is parts per 100: divide by 100.', '70 ÷ 100'], wrong: v => Math.abs(v - 70) < .01 ? 'Change the percent to a decimal: divide by 100.' : null},
+  ed3: {lab: '10% as a decimal', want: () => 0.10, tolAbs: .0005, sci: false, hints: () => ['A percent is parts per 100: divide by 100.', '10 ÷ 100'], wrong: v => Math.abs(v - 10) < .01 ? 'Change the percent to a decimal: divide by 100.' : null},
+  ep2: {lab: '8 × decimal (g)', want: () => 8 * L.use('ed2', .7), tolAbs: .005, sci: false, hints: () => ['Multiply each isotope’s mass by its decimal abundance.', `8 × ${tv('ed2')}`], wrong: v => Math.abs(v - 560) < 1 ? 'Use the decimal, not the percent.' : null},
+  ep3: {lab: '10 × decimal (g)', want: () => 10 * L.use('ed3', .1), tolAbs: .005, sci: false, hints: () => ['Multiply each isotope’s mass by its decimal abundance.', `10 × ${tv('ed3')}`], wrong: v => Math.abs(v - 100) < 1 ? 'Use the decimal, not the percent.' : null},
+  eavg: {lab: 'Average atomic mass of Eggium (g)', want: () => 1.2 + L.use('ep2', 5.6) + L.use('ep3', 1), tolAbs: .005, sci: false, hints: () => ['Add the three products from Step 2.', `1.2 + ${tv('ep2')} + ${tv('ep3')}`],
+    wrong: v => Math.abs(v - 8) < .01 ? 'That is the plain average of 6, 8 and 10. Each isotope counts by how common it is: add the products.' : Math.abs(v - 2.6) < .05 ? 'That is the sum of the decimals × masses but missing one isotope. Add all three products.' : null}};
+ISO.forEach((m, i) => { const j = i + 1;
+  CALC['pd' + j] = {lab: `Pb-${m}: ${PBP[i]}% as a decimal`, want: () => PBP[i] / 100, tolAbs: .00005, sci: false, hints: () => ['Divide the percent by 100.', `${PBP[i]} ÷ 100`], wrong: v => Math.abs(v - PBP[i]) < .001 ? 'Change the percent to a decimal: divide by 100.' : Math.abs(v - PBP[i] / 10) < 1e-6 ? 'Divide by 100, not by 10.' : null};
+  CALC['pp' + j] = {lab: `Pb-${m}: ${m} × decimal (g)`, want: () => m * L.use('pd' + j, PBP[i] / 100), tolAbs: .002, sci: false, hints: () => ['Multiply the mass by its decimal abundance.', `${m} × ${tv('pd' + j)}`], wrong: v => Math.abs(v - m * PBP[i]) < .5 ? 'Use the decimal, not the percent.' : null}; });
+const pbSum = () => [1, 2, 3, 4].reduce((a, j, i) => a + L.use('pp' + j, ISO[i] * PBP[i] / 100), 0);
+CALC.pavg = {lab: 'Average atomic mass of lead (g)', want: () => { const t = L.readNum(S().calc.v.pavg).v; return Math.abs(t - 207.2) < 1e-9 ? 207.2 : pbSum(); }, tolAbs: .01, sci: false,
+  hints: () => ['Add all four products.', `${tv('pp1')} + ${tv('pp2')} + ${tv('pp3')} + ${tv('pp4')}`],
+  wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the four mass numbers. Add the four products instead.' : v > 1000 ? 'Use the decimals, not the percents.' : v < 200 ? 'Check that you added all four products.' : null};
+Object.entries(MINES).forEach(([k, M]) => { CALC['r' + k] = {lab: `${M.n} (g)`, want: () => avgOf(M.p), tolAbs: .005, sci: false,
+  hints: () => ['Same steps as for lead: percent → decimal, multiply by the mass, then add all four.', `${M.n}: ${ISO.map((m, i) => `${m} × ${+(M.p[i] / 100).toFixed(4)}`).join(' + ')}`, 'Keep at least 4 decimal places until the end.'],
+  wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the mass numbers. Weight each by its abundance.' : v > 1000 ? 'Use the decimals, not the percents.' : null}; });
+const RKEYS = ['rEU', 'rNA', 'rAU'];
+CALC.rsrc = {lab: 'Where did the lead in the forgery’s white paint most likely come from?', choice: ['Europe', 'North America', 'Australia'], want: () => 'North America',
+  hints: () => [`Compare 207.19 g with each of your three averages.`, 'Which average is closest to 207.19 g?'],
+  get choiceHint(){ const v = S().calc.v.rsrc, k = Object.keys(MINES).find(x => MINES[x].n === v); if (!k) return 'Not quite.'; const a = L.use('r' + k, avgOf(MINES[k].p)), d = a - PB_SAMPLE;
+    return `${v}’s average (your ${esc(S().calc.v['r' + k] || a.toFixed(4))} g) is about ${Math.abs(d).toFixed(2)} ${d > 0 ? 'higher' : 'lower'} than 207.19 g. Is another region closer?`; }};
+const EGG = ['ed2', 'ed3', 'ep2', 'ep3', 'eavg'], PBK = ['pd1', 'pd2', 'pd3', 'pd4', 'pp1', 'pp2', 'pp3', 'pp4', 'pavg'], MASSK = [...EGG, ...PBK, ...RKEYS, 'rsrc'];
+const massDone = () => analDone() && L.calcAll(MASSK);
+function renderMass(el){ const st = k => L.cdone(k), g = (keys, cls) => `<div class="cgrid ${cls || ''}">${keys.map(k => L.cInput(k)).join('')}</div>`;
+  const egg = `<div class="calcsec"><h3>Example: Eggium</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Eggium isotopes"><table class="t"><tr><th>Isotope mass (g)</th><th>Abundance</th></tr><tr><td>6</td><td>20%</td></tr><tr><td>8</td><td>70%</td></tr><tr><td>10</td><td>10%</td></tr></table></div>
+    <p><b>Step 1.</b> Change each percent to a decimal. 20% → 0.20</p>${g(['ed2', 'ed3'])}
+    ${st('ed2') && st('ed3') ? `<p><b>Step 2.</b> Multiply each mass by its decimal. 6 × 0.20 = 1.2</p>${g(['ep2', 'ep3'])}` : ''}
+    ${st('ep2') && st('ep3') ? `<p><b>Step 3.</b> Add the products.</p>${g(['eavg'], 'one')}` : ''}</div>`;
+  const pb = st('eavg') ? `<div class="calcsec"><h3>Lead in the painting</h3><p class="tip">Lead has four stable isotopes. The manual uses each mass number as the isotope’s mass.</p>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Lead isotopes"><table class="t"><tr><th>Isotope</th>${ISO.map(m => `<th>Pb-${m}</th>`).join('')}</tr><tr><td>Abundance</td>${PBP.map(p => `<td>${p}%</td>`).join('')}</tr></table></div>
+    ${g(['pd1', 'pd2', 'pd3', 'pd4'])}${['pd1', 'pd2', 'pd3', 'pd4'].every(st) ? g(['pp1', 'pp2', 'pp3', 'pp4']) : ''}${['pp1', 'pp2', 'pp3', 'pp4'].every(st) ? g(['pavg'], 'one') : ''}</div>` : '';
+  const mines = st('pavg') ? `<div class="calcsec"><h3>Q3. Where did the lead come from?</h3><p class="tip">Lead ore from different mines has slightly different isotope abundances. A lead sample from the forgery’s white paint (some lead white was used) has an average atomic mass of <b>207.19 g</b>. Calculate each region’s average to 4 decimal places.</p>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Lead isotope abundances by region"><table class="t"><tr><th>Region</th>${ISO.map(m => `<th>Pb-${m}</th>`).join('')}</tr>${Object.values(MINES).map(M => `<tr><td>${M.n}</td>${M.p.map(p => `<td>${p.toFixed(2)}%</td>`).join('')}</tr>`).join('')}</table></div>
+    ${g(RKEYS)}${RKEYS.every(st) ? g(['rsrc'], 'one') : ''}</div>` : '';
+  el.innerHTML = `<h2>⚖️ Average atomic mass</h2><p class="tip">Average atomic mass = Σ (isotope mass × decimal abundance). The manual writes these averages in grams. Each answer gets 3 tries before 👀 Show answer opens.</p>
+   ${egg}${pb}${mines}${massDone() ? fb('✅ Calculations done.', 'good') + L.nextBtn('case', 'Go to the case summary') : ''}`;
+  L.wireCalc(el); }
+
+/* ======================= case summary, detective ======================= */
+const caseDone = () => massDone() && L.discDone(QSUB([3, 4, 5]));
+function renderCase(el){ const Q = QSUB([3, 4, 5]), c = S().calc.v;
+  el.innerHTML = `<h2>⚖️ Case summary</h2><p class="tip">Bring it together. Use your own results.</p>
+   <h3>Your evidence</h3>${flameSumHTML()}
+   <div class="tablewrap" tabindex="0" role="region" aria-label="Spectra and lead results"><table class="t"><tr><th>Test</th><th>Result</th></tr><tr><td>Vermeer paint spectrum</td><td>${selTxt('sv')}${SAk('sv')}</td></tr><tr><td>Possible forgery spectrum</td><td>${selTxt('sf')}${SAk('sf')}</td></tr>
+   <tr><td>Lead source (207.19 g)</td><td>${esc(c.rsrc || '—')}${L.SA('rsrc')}</td></tr></table></div>${pigTableHTML()}
+   ${L.discHTML(Q)}<div id="qn">${caseDone() ? fb('✅ Case closed.', 'good') + L.nextBtn('det', 'See what really happened') : ''}</div>`;
+  L.wireDisc(el, Q, () => { const b = $('qn'); if (b && caseDone() && !b.innerHTML){ b.innerHTML = fb('✅ Case closed.', 'good') + L.nextBtn('det', 'See what really happened'); L.wireGo(b); } }); }
+function detHTML(){ const E = env(), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+  const fr = KS.map(k => { const ls = S().smp[k].looks, bad = ls.filter(x => !x.clear).length;
+    return `<tr><td>#${k} ${SMP[k].paint.toLowerCase()}</td><td>${FTN[SMP[k].m].replace(/\(.*\)/, '')} (${SMP[k].m}): ${SMP[k].fam}${k === 4 ? ', faint: little pigment on the swab' : ''}</td><td>${ls.length} look${ls.length === 1 ? '' : 's'}${bad ? `, ${bad} not clear` : ', all clear'}</td></tr>`; }).join('');
+  const hg = lamp('Hg').recs.slice().sort((a, b) => a.r - b.r).map(r => `<tr><td>${esc(r.raw)} (${r.col})</td><td>${(r.real || []).map(x => x.toFixed(1)).join(' + ')}${(r.real || []).length > 1 ? ' (merged)' : ''}</td><td>${r.real && r.real.length ? sg(r.r - r.real.reduce((a, b) => a + b, 0) / r.real.length) : '—'}</td></tr>`).join('');
+  return `<h3>Flame tests</h3><div class="tablewrap" tabindex="0" role="region" aria-label="What was really in each sample"><table class="t"><tr><th>Sample</th><th>Really contained</th><th>Your looks</th></tr>${fr}</table></div>
+   <p class="tip">A clear look needs a fresh swab, the hot zone just above the inner cone, a blue flame, and pulling the swab out before it burns. Titanium and cobalt both give silver white, and copper shares green with barium, boron and thallium, so the flame test narrows the list but cannot settle it.</p>
+   <h3>Spectroscope</h3><p>Your spectroscope’s scale was shifted by <b>${E.off > 0 ? '+' : E.off < 0 ? '−' : ''}${Math.abs(E.off)} nm</b> (a calibration offset), and lines were about <b>${Math.round(E.w)} nm wide</b>, so mercury’s 577 and 579 nm lines merged into one yellow line.</p>
+   <div class="tablewrap" tabindex="0" role="region" aria-label="Your mercury readings and the real lines"><table class="t"><tr><th>Your reading (nm)</th><th>Real line(s) (nm)</th><th>Reading − real</th></tr>${hg}</table></div>
+   <h3>Spectra and lead</h3><p>Partial matches were the trap: the forgery shows one cobalt line (iron’s 411.9 nm) and one mercury line (iron’s 404.6 nm), and the Vermeer paint shows one titanium line (copper’s 521.8 nm). Only elements with every line present count. Lead averages: Europe 207.2288 g, North America 207.1936 g, Australia 207.1356 g; 207.19 g is closest to North America.</p>
+   <p><b>In the real case:</b> van Meegeren was convicted of forgery in 1947, helped by lab tests that found a modern phenol-formaldehyde resin (an early plastic) hardening his paint. Later lead-210 and radium dating showed his lead white was far too young to come from the 1600s.</p>`; }
+function renderDet(el){ S().detSeen = 1; save(); el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done, so here is what was really going on.</p>${detHTML()}${L.nextBtn('report', 'Make my report')}`; }
+
+/* ======================= intro ======================= */
+function renderIntro(el){
+  el.innerHTML = `<h2>🖼️ Found or Forgery?</h2>
+   <p>In 1937 a “new” painting by the Dutch master Johannes Vermeer turned up, about 250 years after Vermeer died. It sold for about $5.1 million in today’s money. In 1945 the Allies found 6,750 artworks hidden in a salt mine, and this painting was one of them.</p>
+   <div class="paint" role="img" aria-label="Placeholder card for the painting in question; the painting itself is not shown">Painting not shown<small>A framed oil painting, said to be by Vermeer</small></div><p class="cap">The painting in question (1937)</p>
+   <p>It was traced to Dutch painter Han van Meegeren. He was accused of selling it to Hermann Göring, a Nazi leader, in exchange for 200 stolen Dutch paintings: collaboration with the enemy. His defense: he painted it himself, so it is a forgery. <b>Is he a war criminal or a forger?</b> You will test the paint three ways: a flame test, emission spectra, and average atomic mass.</p>
+   <h3>Supplies</h3><ul><li>Your bench: Bunsen burner, striker, gas hose.</li><li>Class: fume hoods, flame test samples on soaked swabs, hydrogen and mercury lamps, spectroscopes.</li></ul>
+   <h3>Safety</h3><ul><li>Goggles on. Tie back long hair and keep paper away from the burner.</li><li>Put used swabs in the waste beaker. Never leave a lit burner alone.</li><li>Spectrum tubes run on about 5000 V and get hot: do not touch them. Switch lamps off when you finish.</li></ul>
+   <p class="tip">This virtual lab follows Exp 3z in Dr. Dan’s edition of the FCC CHEM 3A lab manual (it is not in the department edition).</p>
+   <div class="btnrow"><button class="btn primary go" id="goP">Go to the burner →</button></div>`;
+  on('goP', () => { S().introSeen = 1; save(); L.go('burner'); }); }
+
+/* ======================= report ======================= */
+function allNotes(){ const n = S().notes; return n.length ? `<ul>${n.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>None.</p>'; }
+function dataHTML(){ const B = S().B;
+  return L.reportHeader('Data') + `<section><h2>Part 1: Flame test</h2><p><b>Burner:</b> ${flameDesc(B.air)}${B.yellow ? ' (flame tests started with a yellow flame)' : ''}. Hottest part of the flame: ${esc(CK('hot').v || '—')}${SAk('hot')}.</p>
+   <table><tr><th>Sample</th><th>Flame color</th><th>Possible metal(s), element symbols</th><th>Looks</th></tr>${KS.map(k => `<tr><td>#${k} ${SMP[k].paint.toLowerCase()}</td><td>${esc(S().smp[k].color) || '—'}</td><td>${selTxt('m' + k)}${SAk('m' + k)}</td><td>${S().smp[k].looks.length}</td></tr>`).join('')}</table></section>
+   <section><h2>Part 2A: Emission spectra</h2><p><b>Hydrogen:</b> matches the reference example? ${esc(CK('hcmp').v || '—')}${SAk('hcmp')}</p><p><b>Mercury lamp, your lines:</b> ${listTxt('Hg')}</p>${stripSVG('Hg')}</section>
+   <section><h2>Part 2B: Reference sheet comparison</h2><table><tr><th>Sample</th><th>Elements present (all lines shown)</th></tr><tr><td>Vermeer paint</td><td>${selTxt('sv')}${SAk('sv')}</td></tr><tr><td>Possible forgery</td><td>${selTxt('sf')}${SAk('sf')}</td></tr></table></section>
+   <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
+function calcHTML(){ const cv = L.cv, SA = L.SA, c = S().calc.v;
+  return L.reportHeader('Calculations, Results & Questions') + `<section><h2>Part 3: Average atomic mass</h2>
+   <p><b>Eggium.</b> Step 1: 20% → 0.20; 70% → ${cv('ed2')}${SA('ed2')}; 10% → ${cv('ed3')}${SA('ed3')}.<br>Step 2: 6 × 0.20 = 1.2; 8 × ${cv('ed2')} = ${cv('ep2')}${SA('ep2')}; 10 × ${cv('ed3')} = ${cv('ep3')}${SA('ep3')}.<br>Step 3: 1.2 + ${cv('ep2')} + ${cv('ep3')} = <b>${cv('eavg')} g</b>${SA('eavg')}</p>
+   <p><b>Lead.</b> ${ISO.map((m, i) => `${m} × ${cv('pd' + (i + 1))}${SA('pd' + (i + 1))} = ${cv('pp' + (i + 1))}${SA('pp' + (i + 1))}`).join('; ')}<br>Average = ${['pp1', 'pp2', 'pp3', 'pp4'].map(cv).join(' + ')} = <b>${cv('pavg')} g</b>${SA('pavg')}</p>
+   <h3>Q3: Lead from three regions</h3><table><tr><th>Region</th><th>Average atomic mass (g)</th></tr>${Object.entries(MINES).map(([k, M]) => `<tr><td>${M.n}</td><td>${cv('r' + k)}${SA('r' + k)}</td></tr>`).join('')}<tr><td>Forgery’s white paint</td><td>207.19</td></tr></table>
+   <p><b>Most likely source of the lead:</b> ${esc(c.rsrc || '—')}${SA('rsrc')}</p></section>` + L.answersHTML(QS()) + (caseDone() ? `<section><h2>Lab detective</h2>${detHTML()}</section>` : ''); }
+
+/* ======================= start ======================= */
+L.setCalc(CALC);
+L.start({id: '3z', code: 'Exp 3z', title: 'Found or Forgery? A Case Study', key: 'chem3a.3z.v1', source: 'CHEM 3A Lab Manual (Dr. Dan’s edition)',
+  blurb: 'Was the 1937 “Vermeer” real? Run flame tests on its paints, read emission spectra, match sample spectra to a reference sheet, and trace its lead with average atomic mass.', fresh,
+  howto: '<li>Work through the stations in order. Each one unlocks the next.</li><li>You watch every flame and read every line yourself, so the results are your own data.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  stations: [
+    {id: 'intro', title: 'The case', short: 'Story and safety', done: () => !!S().introSeen, open: () => true, render: renderIntro},
+    {id: 'burner', title: 'Burner', short: 'Light and adjust', done: burnerDone, open: () => !!S().introSeen, render: renderBurner},
+    {id: 'flame', title: 'Flame tests', short: '4 paint samples', done: flameDone, open: burnerDone, render: renderFlame},
+    {id: 'fq', title: 'Flame questions', short: 'Q1, Q2', done: fqDone, open: flameDone, render: renderFQ},
+    {id: 'spec', title: 'Spectroscope', short: 'H and Hg lamps', done: specDone, open: fqDone, render: renderSpec},
+    {id: 'anal', title: 'Reference sheet', short: 'Which elements?', done: analDone, open: specDone, render: renderAnal},
+    {id: 'mass', title: 'Atomic mass', short: 'Eggium, lead, Q3', done: massDone, open: analDone, render: renderMass},
+    {id: 'case', title: 'Case summary', short: 'Q4 to Q6', done: caseDone, open: massDone, render: renderCase},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => !!S().detSeen && caseDone(), open: caseDone, render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: caseDone, render: el => L.reportStation(el)}],
+  report: {data: dataHTML, calc: calcHTML, summary: () => `metals ${KS.map(k => '#' + k + ' ' + selTxt('m' + k)).join('; ')}; Vermeer ${selTxt('sv')}; forgery ${selTxt('sf')}; lead ${S().calc.v.pavg || '-'}; source ${S().calc.v.rsrc || '-'}`,
+    payload: () => ({flame: Object.fromEntries(KS.map(k => [k, {color: S().smp[k].color, metals: CK('m' + k).sel, looks: S().smp[k].looks.length}])), hg: lamp('Hg').recs.map(r => ({r: r.raw, col: r.col})), sv: CK('sv').sel, sf: CK('sf').sel, calc: S().calc.v, as: S().calc.as, notes: S().notes})},
+  refs: `<div class="ref"><b>Flame colors (manual table)</b><table>${FT.map(r => `<tr><td>${r[1]} (${r[0]})</td><td>${r[2]}</td></tr>`).join('')}</table></div>
+   <div class="ref"><b>Pigments</b><table><tr><td></td><td>Vermeer 1600s</td><td>Van Meegeren early 1900s</td></tr>${PIG.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table></div>
+   <div class="ref"><b>Reading spectra</b><br>To contain an element, a sample must show ALL of that element’s lines.</div>
+   <div class="ref"><b>Average atomic mass</b><br>Σ (isotope mass × decimal abundance)<br>decimal = percent ÷ 100</div>
+   <div class="ref"><b>Colors (approximate)</b><table><tr><td>violet</td><td>400–450 nm</td></tr><tr><td>blue</td><td>450–485 nm</td></tr><tr><td>blue-green</td><td>485–505 nm</td></tr><tr><td>green</td><td>505–565 nm</td></tr><tr><td>yellow</td><td>565–590 nm</td></tr><tr><td>orange</td><td>590–625 nm</td></tr><tr><td>red</td><td>625–700 nm</td></tr></table></div>`,
+  sources: '<p>Story, tables, procedure and questions follow Exp 3z in Dr. Dan’s edition of the FCC CHEM 3A Lab Manual. The painting is not reproduced. No class data was used. Flame colors follow the manual’s table; the four samples stand for the possible forgery’s paints. The spectroscope works like the one in Exp 3a, with a small calibration offset (up to ±3 nm) and 8 to 12 nm resolution. The reference sheet is simplified and approximate: a few strong visible lines per element, rounded from NIST data. Lead isotope data are the manual’s.</p>',
+  videos: [{id: '2QWO4oGxvfA', title: 'Electromagnetic radiation, part 2: quantum and atomic spectroscopy (Dr. Dan)'}, {id: 'Ia26SFitnIE', title: 'Isotopes: percent abundances and atomic masses (Dr. Dan)'}]});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  /* flame table exactly as the manual */
+  const FTX = 'Sb Antimony pale green|As Arsenic blue|Ba Barium green|B Boron green|Ca Calcium yellow orange|Co Cobalt silver white|Cu Copper(II) green|Fe Iron(III) orange|Pb Lead blue|Li Lithium red|Mn Manganese yellow green|Hg Mercury(I) red|Na Sodium yellow|Sr Strontium red|Tl Thallium green|Sn Tin blue white|Ti Titanium silver white|Zn Zinc green-blue';
+  if (FT.map(r => r.join(' ')).join('|') !== FTX) bad('flame table');
+  /* each sample's metal list = all table elements with that color */
+  if (needOf('green').join() !== 'Ba,B,Cu,Tl' || needOf('silver white').join() !== 'Co,Ti' || needOf('orange').join() !== 'Fe') bad('metal lists');
+  KS.forEach(k => { if (!needOf(SMP[k].fam).includes(SMP[k].m)) bad('sample metal not in its family ' + k);
+    if (!metalsVerdict(k, needOf(SMP[k].fam)) || !metalsVerdict(k, allowedOf(SMP[k].fam))) bad('metals verdict rejects the right list ' + k);
+    if (needOf(SMP[k].fam).length > 1 && metalsVerdict(k, [SMP[k].m])) bad('single metal accepted ' + k);
+    if (metalsVerdict(k, [...needOf(SMP[k].fam), 'Na'])) bad('Na accepted ' + k); });
+  if (SMP[1].m !== 'Ti' || SMP[2].m !== 'Cu' || SMP[3].m !== 'Fe' || SMP[4].m !== 'Cu') bad('sample metals');
+  /* mistakes change what is seen */
+  KS.forEach(k => { const g = lookOf(k, {zone: 'hot', flame: 'blue'}), lo = lookOf(k, {zone: 'low', flame: 'blue'}), y = lookOf(k, {zone: 'hot', flame: 'yellow'}), b = lookOf(k, {zone: 'hot', flame: 'blue', burn: 1});
+    if (!g.clear || g.fam !== SMP[k].fam) bad('careful look ' + k); if (!(lo.I < .4 * g.I + 1e-9) || lo.clear || !/faint/i.test(lo.words)) bad('outer flame should be faint ' + k);
+    if (!(y.I < g.I) || y.clear) bad('yellow flame ' + k); if (b.fam !== 'yellow-orange' || b.clear || !/yellow-orange/.test(b.words)) bad('burned swab ' + k); });
+  const mx = lookOf(2, {zone: 'hot', flame: 'blue', mix: 3}); if (mx.clear || mx.fam !== 'mixed' || mx.col === SMP[2].col) bad('mixed swab');
+  if (lookOf(4, {zone: 'hot', flame: 'blue'}).I >= lookOf(2, {zone: 'hot', flame: 'blue'}).I) bad('black sample should be fainter');
+  /* all-lines rule, sample contents, the tempting partial matches */
+  if (contentsOf(VERM).slice().sort().join() !== VERM.slice().sort().join()) bad('Vermeer contents ' + contentsOf(VERM));
+  if (contentsOf(FORG).slice().sort().join() !== FORG.slice().sort().join()) bad('forgery contents ' + contentsOf(FORG));
+  const fl = sampleLines(FORG), vl = sampleLines(VERM);
+  if (!REF.Co.l.some(x => hasLine(fl, x)) || contains(fl, 'Co')) bad('Co partial match in the forgery');
+  if (!REF.Hg.l.some(x => hasLine(fl, x)) || contains(fl, 'Hg') || Math.round(missingLine(fl, 'Hg')) !== 436) bad('Hg partial match (436 missing)');
+  if (!REF.Ti.l.some(x => hasLine(vl, x)) || contains(vl, 'Ti')) bad('Ti partial match in the Vermeer');
+  if (!specVerdict(FORG, ['Ti', 'Cu', 'Fe']).ok || specVerdict(FORG, ['Ti', 'Cu', 'Fe', 'Co']).ok || specVerdict(FORG, ['Ti', 'Cu']).ok || !specVerdict(VERM, VERM).ok || specVerdict(VERM, ['Pb', 'Sn', 'Co', 'Cu', 'Hg']).ok) bad('spec verdicts');
+  if (!/436 nm/.test(specVerdict(FORG, ['Ti', 'Cu', 'Fe', 'Hg']).msg)) bad('Hg feedback should name 436 nm');
+  REFK.forEach(e => REF[e].l.forEach(x => { if (x < 390 || x > 700) bad('ref line out of range ' + e); }));
+  /* average atomic mass */
+  const close = (a, b, t) => Math.abs(a - b) <= t;
+  if (!close(6 * .2 + 8 * .7 + 10 * .1, 7.8, 1e-9)) bad('Eggium');
+  if (!close(avgOf(PBP), 207.241, 1e-9)) bad('lead ' + avgOf(PBP));
+  if (!close(avgOf(MINES.EU.p), 207.2288, 1e-9) || !close(avgOf(MINES.NA.p), 207.1936, 1e-9) || !close(avgOf(MINES.AU.p), 207.1356, 1e-9)) bad('regions');
+  Object.values(MINES).forEach(M => { if (!close(M.p.reduce((a, b) => a + b, 0), 100, 1e-9)) bad('region percents'); });
+  const best = Object.values(MINES).reduce((a, M) => Math.abs(avgOf(M.p) - PB_SAMPLE) < Math.abs(avgOf(a.p) - PB_SAMPLE) ? M : a); if (best.n !== 'North America' || CALC.rsrc.want() !== 'North America') bad('closest region');
+  /* Hg: careful readings find every needed line; 577/579 merge */
+  [-3, 0, 3].forEach(off => [8, 10, 12].forEach(w => { const o = {off, sig: w / 2.355, aim: 1, thr: THR}, pk = peaks(LAMPS.Hg.lines, o);
+    if (pk.filter(p => p.s > 565 + off && p.s < 592 + off).length !== 1) bad('Hg 577/579 should merge');
+    LAMPS.Hg.need.forEach(n => { if (!pk.some(p => lineMatch(Math.round(p.s), n.at.map(x => [x]), off))) bad('Hg line not found ' + n.c); });
+    if (pk.length < 4) bad('Hg peaks ' + pk.length); if (peaks(LAMPS.Hg.lines, {...o, aim: aimF(3)}).length) bad('moved spectroscope should lose the lines');
+    if (!peaks(LAMPS.H.lines, o).some(p => Math.abs(p.s - (656.3 + off)) < 1)) bad('H red line'); }));
+  for (let i = 0; i < 200; i++){ const E = fresh().env; if (Math.abs(E.off) > 3 || E.w < 8 || E.w > 12) bad('env range'); }
+  /* every calculation box accepts its own answer */
+  const probe = (k, val) => { const c = S().calc, keep = {}; ['v', 'ok', 'as', 'tried', 'fb', 'h', 'tries'].forEach(x => { keep[x] = c[x][k]; });
+    const box = document.createElement('div'); box.hidden = true; box.innerHTML = L.cInput(k); document.body.appendChild(box); L.wireCalc(box);
+    const f = box.querySelector('#c_' + k); if (f) f.value = val; const btn = box.querySelector(`[data-ck="${k}"]`); if (btn) btn.click(); const ok = !!c.ok[k], msg = c.fb[k] || '';
+    box.remove(); ['v', 'ok', 'as', 'tried', 'fb', 'h', 'tries'].forEach(x => { if (keep[x] === undefined) delete c[x][k]; else c[x][k] = keep[x]; }); L.save(); return {ok, msg}; };
+  MASSK.forEach(k => { if (S().calc.ok[k]) return; if (!probe(k, L.answerFor(k)).ok) bad(k + ' rejects its own answer'); });
+  if (!S().calc.ok.pavg){ if (!probe('pavg', '207.2').ok || !probe('pavg', '207.24').ok || probe('pavg', '206.25').ok) bad('lead average tolerance'); }
+  if (!S().calc.ok.eavg && (probe('eavg', '8').ok || !/plain average/.test(probe('eavg', '8').msg))) bad('Eggium plain-average catch');
+  if (!S().calc.ok.rNA && probe('rNA', '207.2288').ok) bad('region tolerance too loose');
+  return out.length ? [...new Set(out)] : 'OK'; };
+</script>
+</body></html>
