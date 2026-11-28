@@ -49,8 +49,7 @@
 .cgrid.one{grid-template-columns:1fr}
 .fld{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin:8px 0}
 .fld.done{background:var(--okbg);border-color:#a7d7b9}
-.paint{margin:10px auto;max-width:300px;border:14px solid #8a6a3c;border-image:linear-gradient(135deg,#b08a4f,#6e5129,#c9a468,#6e5129) 1;background:repeating-linear-gradient(45deg,#ece6d8 0 10px,#e3dccb 10px 20px);aspect-ratio:4/3;display:grid;place-items:center;text-align:center;padding:10px;color:#4b4030;font-weight:700}
-.paint small{display:block;font-weight:600;font-size:13px;margin-top:4px}
+.paintf{margin:10px auto;max-width:340px}.paint{display:block;width:100%;height:auto;border:14px solid #8a6a3c;border-image:linear-gradient(135deg,#b08a4f,#6e5129,#c9a468,#6e5129) 1;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .cap{text-align:center;font-size:13.5px;color:var(--muted);margin:2px 0 10px}
 .ll{font-size:13px;margin:2px 0 8px}.ll summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .fx{opacity:0;animation:fx 2.3s ease-out forwards}
@@ -624,7 +623,7 @@ function renderDet(el){ S().detSeen = 1; save(); el.innerHTML = `<h2>🔎 Lab de
 function renderIntro(el){
   el.innerHTML = `<h2>🖼️ Found or Forgery?</h2>
    <p>In 1937 a “new” painting by the Dutch master Johannes Vermeer turned up, about 250 years after Vermeer died. It sold for about $5.1 million in today’s money. In 1945 the Allies found 6,750 artworks hidden in a salt mine, and this painting was one of them.</p>
-   <div class="paint" role="img" aria-label="Placeholder card for the painting in question; the painting itself is not shown">Painting not shown<small>A framed oil painting, said to be by Vermeer</small></div><p class="cap">The painting in question (1937)</p>
+   <figure class="paintf"><img class="paint" src="img/supper-at-emmaus.jpg" width="520" height="454" alt="The painting in question: four figures at a table with bread and a white jug, in dark, muted colors, in the style of Vermeer." loading="lazy"><figcaption class="cap">The painting in question, “The Supper at Emmaus,” sold in 1937 as a Vermeer.</figcaption></figure>
    <p>It was traced to Dutch painter Han van Meegeren. He was accused of selling it to Hermann Göring, a Nazi leader, in exchange for 200 stolen Dutch paintings: collaboration with the enemy. His defense: he painted it himself, so it is a forgery. <b>Is he a war criminal or a forger?</b> You will test the paint three ways: a flame test, emission spectra, and average atomic mass.</p>
    <h3>Supplies</h3><ul><li>Your bench: Bunsen burner, striker, gas hose.</li><li>Class: fume hoods, flame test samples on soaked swabs, hydrogen and mercury lamps, spectroscopes.</li></ul>
    <h3>Safety</h3><ul><li>Goggles on. Tie back long hair and keep paper away from the burner.</li><li>Put used swabs in the waste beaker. Never leave a lit burner alone.</li><li>Spectrum tubes run on about 5000 V and get hot: do not touch them. Switch lamps off when you finish.</li></ul>
@@ -670,7 +669,7 @@ L.start({id: '3z', code: 'Exp 3z', title: 'Found or Forgery? A Case Study', key:
    <div class="ref"><b>Reading spectra</b><br>To contain an element, a sample must show ALL of that element’s lines.</div>
    <div class="ref"><b>Average atomic mass</b><br>Σ (isotope mass × decimal abundance)<br>decimal = percent ÷ 100</div>
    <div class="ref"><b>Colors (approximate)</b><table><tr><td>violet</td><td>400–450 nm</td></tr><tr><td>blue</td><td>450–485 nm</td></tr><tr><td>blue-green</td><td>485–505 nm</td></tr><tr><td>green</td><td>505–565 nm</td></tr><tr><td>yellow</td><td>565–590 nm</td></tr><tr><td>orange</td><td>590–625 nm</td></tr><tr><td>red</td><td>625–700 nm</td></tr></table></div>`,
-  sources: '<p>Story, tables, procedure and questions follow Exp 3z in Dr. Dan’s edition of the FCC CHEM 3A Lab Manual. The painting is not reproduced. No class data was used. Flame colors follow the manual’s table; the four samples stand for the possible forgery’s paints. The spectroscope works like the one in Exp 3a, with a small calibration offset (up to ±3 nm) and 8 to 12 nm resolution. The reference sheet is simplified and approximate: a few strong visible lines per element, rounded from NIST data. Lead isotope data are the manual’s.</p>',
+  sources: '<p>Story, tables, procedure and questions follow Exp 3z in Dr. Dan’s edition of the FCC CHEM 3A Lab Manual. The painting shown is Han van Meegeren’s “The Supper at Emmaus” (1937), public domain (the painter died in 1947); the image is taken from the lab manual. No class data was used. Flame colors follow the manual’s table; the four samples stand for the possible forgery’s paints. The spectroscope works like the one in Exp 3a, with a small calibration offset (up to ±3 nm) and 8 to 12 nm resolution. The reference sheet is simplified and approximate: a few strong visible lines per element, rounded from NIST data. Lead isotope data are the manual’s.</p>',
   videos: [{id: '2QWO4oGxvfA', title: 'Electromagnetic radiation, part 2: quantum and atomic spectroscopy (Dr. Dan)'}, {id: 'Ia26SFitnIE', title: 'Isotopes: percent abundances and atomic masses (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */
