@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 4a Law of Constant Composition · CHEM 3A Virtual Lab Hub</title>
+<meta name="description" content="Virtual Exp 4a: heat copper wire with sulfur in a crucible, weigh before and after, find the copper to sulfur mass ratio, and compare it with the rest of the class.">
+<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<!-- Exp 4a Law of Constant Composition (FCC CHEM 3A Lab Manual, department edition only). Copper wire + excess sulfur in a porcelain crucible.
+     Chemistry: 2 Cu + S → Cu2S (theoretical mass ratio Cu/S = 2(63.55)/32.06 = 3.96; CuS would be 1.98). Excess S burns off as SO2.
+     Copper mass by wire size (student's pick): small 0.45-0.65 g, medium 0.80-1.10 g, large 1.30-1.70 g. Crucible 13.9-16.9 g (5a class data).
+     Fraction of Cu converted f (careful): small 0.97-1.00, medium 0.93-0.99, large 0.85-0.95 (thick wire keeps an unreacted Cu core, which adds
+     no S, so the measured ratio is HIGH for big wires: the apparent size trend). Product mass = Cu(1-f) + Cu·f·(159.16/127.10)·(1 - 0.101·ox).
+     Mistakes that move the data: coil not covered by sulfur (too little sulfur, wadded coil, not leveled) f -= 0.05-0.15; cooling < 4 min
+     after the melt f -= up to 0.02-0.05; heating long past the melt f -= 0.01-0.03; excess sulfur burns as a shrinking sphere,
+     m(t) = (m0^(1/3) - 0.18 t)^3 (2-4 g gone in about 7-9 min), so stopping while sulfur still shows leaves it in D (ratio LOW);
+     heating after it is dry oxidizes Cu2S (2Cu2S + 3O2 → 2Cu2O + 2SO2) at 1 %/min, mass drops, ratio HIGH; skipping the glow-heat of the
+     empty crucible leaves 0.005-0.03 g of moisture/film (more if rinsed) in A that burns off in the reaction (D low, ratio HIGH); a warm
+     crucible reads light by 0.0004 g per °C above 22 °C (A or D warm: ratio HIGH); hot crucible on the bench, yellow flame, sash too high:
+     instructor stops (notes only). Class table: 13 groups from the same model, seeded per student. Pure functions are tested by selfTest(). -->
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips .btn{flex:0 1 auto}
+.btn.sel{background:var(--okbg);border-color:var(--ok)}.btn.nope{background:var(--badbg);border-color:#d07a72}
+.lab2{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px}
+.closeup{border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;margin:8px 0}
+.closeup svg{display:block;width:100%;height:auto;max-height:34vh;margin:0 auto}
+table.ctab td,table.ctab th{text-align:center;min-width:44px}
+@media(max-width:900px){.bench.kb .ctl{order:-1}}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+</head><body>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=6"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, clamp, fb} = L;
+const CU = 63.55, SU = 32.06, OXM = 16.00, MCU2S = 2 * CU + SU, MCU2O = 2 * CU + OXM;
+const RCS = MCU2S / (2 * CU), SPG = SU / (2 * CU), LOSS = 1 - MCU2O / MCU2S, THEO = 2 * CU / SU;
+const KB = 0.54, KOX = 0.010, SHOW = 3;
+const S = () => L.S, save = () => L.save();
+const note = t => { const n = S().notes; if (!n.includes(t)) n.push(t); };
+const sh = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const mmss = m => { const t = Math.round(m * 60); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const SIZES = {small: {l: 'Small', d: 'thin wire', m: [0.45, 0.65], f: [0.97, 1.00], w: 2.2, turns: 3.4},
+  medium: {l: 'Medium', d: 'medium wire', m: [0.80, 1.10], f: [0.93, 0.99], w: 3.2, turns: 2.9},
+  large: {l: 'Large', d: 'thick wire', m: [1.30, 1.70], f: [0.85, 0.95], w: 4.4, turns: 2.4}};
+const FEEL = ['flexible', 'rigid', 'brittle'], COLS = ['dark gray', 'light gray', 'metallic copper (shiny)', 'red brown (dull)', 'yellow'];
+
+/* ---------------- state ---------------- */
+const BUILD = [['stand', 'Ring stand'], ['ring', 'Iron ring'], ['tri', 'Clay triangle'], ['burner', 'Bunsen burner, gas hose, flint lighter'], ['mesh', 'Wire mesh (cooling spot)'], ['tongs', 'Crucible tongs']];
+const DECOY = [['hot', 'Hot plate'], ['beaker', '250-mL beaker'], ['towel', 'Paper towel to cool the crucible on']];
+const NEED = {ring: 'stand', tri: 'ring', burner: 'stand'};
+const fresh = () => ({introSeen: false, detSeen: false, ck: {},
+  env: {cru: +rnd(13.9, 16.9).toFixed(4), res: +rnd(0.005, 0.03).toFixed(4), wet: +rnd(0.008, 0.015).toFixed(4), dirty: Math.random() < 0.5, seed: L.rint(1, 2e9),
+        meltT: L.pick([30, 45]), skip: +rnd(0.02, 0.05).toFixed(3), cover: +rnd(0.05, 0.15).toFixed(3), over: +rnd(0.01, 0.03).toFixed(3),
+        order: sh(BUILD.concat(DECOY).map(x => x[0])), qOrder: sh([0, 1, 2, 3])},
+  C: {pos: 'bench', burner: false, flame: null, sash: null, cool: 99, panAt: 0},
+  A: {st: 'build', built: [], miss: 0, scraped: false, wiped: false, wet: false, glowed: false, skipped: false, rec: '', parts: null},
+  W: {st: 'pick', size: '', cu: 0, fBase: 0, flat: null, bent: false, ob: {size: '', feel: '', col: []}, obRec: false, nudged: false, inCru: false,
+      B: '', Bparts: null, paper: 0, s: 0, sIn: false, spread: null, warned: false, C: '', Cparts: null, covered: null, drop: 0},
+  R: {st: 'place', heated: false, tMelt: 0, overMelt: false, cool1: 0, f: 0, ex0: 0, tBurn: 0, left: 0, ox: 0, tOver: 0, D: '', Dparts: null},
+  O: {st: 'slide', bent: false, ob: {feel: '', col: []}, ck: {t: 0, ok: false, as: false, fb: '', h: 0}, clean: {}, cfb: {}}});
+
+/* ---------------- physics ---------------- */
+const prod = (cu, f, ox) => cu * (1 - f) + cu * f * RCS * (1 - ox * LOSS);          /* g of solid left: unreacted Cu + Cu2S (part oxidized to Cu2O) */
+const tEnd = m0 => m0 > 0 ? 3 * Math.cbrt(m0) / KB : 0;                              /* min to burn off m0 g of excess sulfur */
+const burnLeft = (m0, t) => t >= tEnd(m0) ? 0 : (Math.cbrt(m0) - KB * t / 3) ** 3;
+/* measured ratio (B−A)/(D−B) from what is in the crucible; p = {cu, f, ox, left, res, wA, wB, wD, cru, exact} */
+function ratioOf(p){ const r4 = x => p.exact ? x : Math.round(x * 1e4) / 1e4, cru = p.cru ?? 15, res = p.res || 0;
+  const A = r4(cru + res + (p.wA || 0)), B = r4(cru + res + p.cu + (p.wB || 0)), D = r4(cru + prod(p.cu, p.f, p.ox || 0) + (p.left || 0) + (p.wD || 0));
+  return (B - A) / (D - B); }
+const Tof = cool => 22 + 680 * Math.exp(-cool / 0.75);         /* °C after `cool` minutes on the mesh */
+const warmOff = T => -0.0004 * (T - 22);                        /* g: a warm crucible makes the balance read light */
+function coolNow(){ const C = S().C; return C.cool + (C.pos === 'bal' && C.panAt ? (Date.now() - C.panAt) / 6000 : 0); }
+const tempNow = () => S().C.burner && S().C.pos === 'tri' ? 750 : Tof(coolNow());
+function feel(T){ return T > 500 ? 'glowing faintly red' : T > 150 ? 'very hot: heat shimmer rises above it' : T > 60 ? 'hot: you feel the heat from 5 cm away' : T > 24.2 ? 'slightly warm: the air just above it feels warm' : 'room temperature'; }
+const resNow = () => { const s = S(); return s.A.glowed ? 0 : s.env.res + (s.A.wet ? s.env.wet : 0); };
+const coveredNow = () => { const W = S().W; return !!W.spread && W.s >= (W.flat ? 2.0 : 3.5); };
+function fNow(){ const s = S(), W = s.W, R = s.R, e = s.env; let f = W.fBase - W.drop - (R.overMelt ? e.over : 0) - Math.max(0, (4 - R.cool1) / 4) * e.skip;
+  if (W.cu > 0) f = Math.min(f, W.s / (W.cu * SPG) * 0.97); return clamp(f, 0.5, 1); }
+function contents(){ const s = S(), W = s.W, R = s.R;
+  if (R.heated){ const f = ['melt', 'cool1', 'place'].includes(R.st) ? fNow() : R.f; const left = ['melt', 'cool1', 'place'].includes(R.st) ? Math.max(0, W.s - W.cu * f * SPG) : R.left; return prod(W.cu, f, R.ox) + left; }
+  return resNow() + (W.inCru ? W.cu : 0) + (W.sIn ? W.s : 0); }
+function burnLook(){ const R = S().R, l = R.left;
+  return l > 0.8 ? 'a pool of dark red-black liquid sulfur around the coil, burning with a small blue flame; sharp-smelling fumes rise into the hood'
+    : l > 0.15 ? 'a thin layer of red-black liquid sulfur around the coil, still burning with a small blue flame'
+    : l > 0.02 ? 'red-black streaks on the inside wall and around the coil; a few small blue flames flicker'
+    : l > 0.003 ? 'a few yellow-brown spots on the inside wall near the rim, still smoking a little'
+    : l > 0 ? 'a faint yellow haze on the wall near the rim'
+    : R.ox > 0.03 ? 'dry and clean inside, but the dark coil now has dull reddish-brown patches' : 'dry and clean inside: only the dark coil is left'; }
+function meltLook(){ const R = S().R, mt = S().env.meltT;
+  return R.overMelt ? 'The liquid has darkened to red-black and caught fire with a small blue flame. In the hood that is safe, but the sulfur is burning off instead of reacting with the copper.'
+    : R.tMelt >= mt ? 'All of the sulfur has melted into a clear, honey-colored liquid around the coil.' : R.tMelt > 0 ? 'The sulfur at the bottom is starting to melt. The top is still yellow powder.' : 'Yellow sulfur powder covers the coil.'; }
+
+/* ---------------- class data (same model, seeded per student) ---------------- */
+function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function classTable(seed){ const r = mulberry32(seed), R = (a, b) => a + (b - a) * r();
+  const sizes = ['small', 'small', 'small', 'small', 'medium', 'medium', 'medium', 'medium', 'medium', 'large', 'large', 'large', 'large'];
+  for (let i = sizes.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [sizes[i], sizes[j]] = [sizes[j], sizes[i]]; }
+  return 'ABCDEFGHIJKLM'.split('').map((g, i) => { const z = SIZES[sizes[i]], u = [r(), r(), r(), r(), r()];
+    const cu = R(...z.m); let f = R(...z.f); if (u[0] < 0.10) f -= R(0.05, 0.12);
+    const left = u[1] < 0.2 ? R(0.004, 0.02) : 0, ox = u[2] < 0.15 ? R(0.03, 0.08) : R(0, 0.006), res = u[3] < 0.1 ? R(0.005, 0.02) : 0, wD = u[4] < 0.1 ? -R(0.004, 0.015) : 0;
+    return {g, size: sizes[i][0].toUpperCase(), ratio: ratioOf({cu, f, left, ox, res, wD, cru: R(13.9, 16.9)}).toFixed(2)}; }); }
+const CR = {}; const classRows = () => { const sd = S().env.seed; return CR[sd] || (CR[sd] = classTable(sd)); };
+
+/* ---------------- balance ---------------- */
+const BAL = {id: 'ana', type: 'ana', label: '', item: () => S().env.cru + contents(),
+  extra: () => warmOff(tempNow()) * (1 + 0.12 * (Math.random() - 0.5)), onLabel: 'Crucible on the pan', putLabel: 'Put the crucible on the pan', onRecord: null};
+function offPan(){ const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; } }
+function recordParts(){ const C = S().C; const T = tempNow(); C.cool = coolNow(); C.panAt = 0; return {warm: warmOff(T), T}; }
+function warmNote(p, what){ if (p.T > 24.2){ note(`${what}: the crucible was still warm on the balance.`); return ' The last digits were creeping up as you wrote: a warm crucible warms the air in the balance, and the rising air makes it read light.'; } return ''; }
+
+/* ---------------- pictures ---------------- */
+let KIT = null;
+function coilPath(cx, cy, rMax, turns, ball, sy = 1){ let d = '';
+  if (ball){ for (let i = 0; i <= 72; i++){ const t = i / 72 * Math.PI * 6, r = rMax * (0.5 + 0.38 * Math.sin(t * 1.7)); d += (i ? 'L' : 'M') + (cx + r * Math.cos(t * 1.13)).toFixed(1) + ' ' + (cy + r * Math.sin(t) * 0.9 * sy).toFixed(1); } return d; }
+  const N = Math.round(turns * 28); for (let i = 0; i <= N; i++){ const th = i / N * turns * 2 * Math.PI, r = rMax * (0.12 + 0.88 * i / N); d += (i ? 'L' : 'M') + (cx + r * Math.cos(th)).toFixed(1) + ' ' + (cy + r * Math.sin(th) * sy).toFixed(1); } return d; }
+const coilPt = (cx, cy, rMax, turns, u, sy = 1) => { const th = u * turns * 2 * Math.PI, r = rMax * (0.12 + 0.88 * u); return [cx + r * Math.cos(th), cy + r * Math.sin(th) * sy]; };
+function coilG(d, kind, w, dash){ const da = dash ? ` stroke-dasharray="${dash}"` : '', c = kind === 'cu' ? ['#7a3d14', '#c8743a', '#f6bd8a'] : ['#141a22', '#353f4d', '#7d8a9c'];
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${c[0]}" stroke-width="${(w + 1.2).toFixed(1)}"${da}/><path d="${d}" stroke="${c[1]}" stroke-width="${w}"${da}/><path d="${d}" stroke="${c[2]}" stroke-width="${(w * 0.32).toFixed(1)}" opacity=".85"${da}/></g>`; }
+const tear = (x, y, h = 9) => `<path d="M${x} ${y} q-${(h * .35).toFixed(1)} -${(h * .5).toFixed(1)} 0 -${h} q${(h * .35).toFixed(1)} ${(h * .5).toFixed(1)} 0 ${h}z" fill="#60a5fa" opacity=".85"/>`;
+function stage(){ const s = S(), W = s.W, R = s.R, O = s.O;
+  if (R.st === 'done' && O.st !== 'slide') return 'gone';
+  if (['burn', 'cool2', 'weigh', 'done'].includes(R.st)) return R.left > 0.02 ? 'pool' : R.left > 0.003 ? 'spots' : R.left > 0 ? 'haze' : 'dry';
+  if (R.st === 'cool1') return 'crust';
+  if (R.heated) return R.overMelt ? 'burnt' : R.tMelt >= s.env.meltT ? 'melt' : R.tMelt > 0 ? 'meltP' : 'sulfur';
+  return W.sIn ? 'sulfur' : W.inCru ? 'wire' : 'empty'; }
+const FILL = {wire: '#c8743a', sulfur: '#f2d13a', meltP: '#e7b72c', melt: '#d39a1c', burnt: '#6b2410', crust: '#b98a1e', pool: '#4a140c', spots: '#2e3642', haze: '#2e3642', dry: '#2e3642'};
+function insetSVG(){ const s = S(), A = s.A, W = s.W, R = s.R, C = s.C, e = s.env, K = KIT, T = tempNow(), st = stage(), z = SIZES[W.size] || SIZES.medium; const cx = 357, cy = 84;
+  let g = `<rect x="302" y="6" width="112" height="156" rx="10" fill="#fff" stroke="#cbd5e1"/>`;
+  if (W.size && !W.inCru){ g += K.label(358, 22, 'Your copper wire', {fs: 9.5, fill: '#12324a', fw: 700}) + `<rect x="312" y="34" width="90" height="100" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    g += W.flat === null ? coilG('M318 92 C338 78 372 102 396 84', 'cu', z.w) : coilG(coilPath(cx, cy, 34, z.turns, !W.flat), 'cu', z.w);
+    return g + K.label(358, 150, z.l.toLowerCase() + ' wire' + (W.flat === null ? ', straight' : W.flat ? ', flat coil' : ', wadded'), {fs: 8.5}); }
+  g += K.label(358, 22, 'Inside the crucible', {fs: 9.5, fill: '#12324a', fw: 700});
+  g += `<circle cx="${cx}" cy="${cy}" r="46" fill="${K.porcelain()}" stroke="#8a8478" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="40" fill="#f1ece2" stroke="#cfc6b6"/><circle cx="${cx}" cy="${cy}" r="25" fill="#e6dece"/>`;
+  if (T > 450) g += `<circle cx="${cx}" cy="${cy}" r="40" fill="#f0602a" opacity="${(0.15 + 0.35 * clamp((T - 450) / 300, 0, 1)).toFixed(2)}"/>`;
+  if (!A.glowed && !R.heated){ if (e.dirty && !A.scraped) g += [[-14, -8, 6], [10, 12, 5], [16, -14, 4], [-6, 18, 3.5]].map(([x, y, r]) => `<circle cx="${cx + x}" cy="${cy + y}" r="${r}" fill="#6b5a45" opacity=".8"/>`).join('');
+    else if (e.dirty) g += `<circle cx="${cx - 8}" cy="${cy - 4}" r="14" fill="#c8b8a0" opacity=".35"/>`;
+    if (A.wet) g += [[-18, 4], [6, -20], [20, 8], [-4, 22]].map(([x, y]) => `<circle cx="${cx + x}" cy="${cy + y}" r="2.6" fill="#9cc9f5" stroke="#5b8fc0" stroke-width=".5" opacity=".85"/>`).join(''); }
+  const d = coilPath(cx, cy, 22, z.turns, W.flat === false), cw = z.w * 0.8;
+  if (st === 'wire') g += coilG(d, 'cu', cw);
+  else if (st === 'sulfur'){ const r = W.spread === null ? 15 : W.spread ? 16 + 14 * clamp(W.s / 2.4, 0, 1) : 19;
+    g += coilG(d, 'cu', cw) + `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="#f2d13a" stroke="#caa516" stroke-width=".8"/>`;
+    for (let i = 0; i < 26; i++){ const a = i * 2.4, rr = (i * 7.3 % 1 + 0.1) * r * 0.9; g += `<circle cx="${(cx + rr * Math.cos(a)).toFixed(1)}" cy="${(cy + rr * Math.sin(a)).toFixed(1)}" r="1" fill="#c9a514"/>`; }
+    if (!coveredNow()) g += coilG(d, 'cu', cw, W.spread === null ? '' : '7 11'); }
+  else if (st === 'meltP') g += coilG(d, 'cu', cw) + `<circle cx="${cx}" cy="${cy}" r="30" fill="#d39a1c" opacity=".85"/><circle cx="${cx}" cy="${cy}" r="18" fill="#f2d13a"/>`;
+  else if (st === 'melt') g += `<g opacity=".4">${coilG(d, 'cu', cw)}</g><circle cx="${cx}" cy="${cy}" r="30" fill="#d39a1c" opacity=".78"/><ellipse cx="${cx - 8}" cy="${cy - 10}" rx="10" ry="4" fill="#fff" opacity=".3"/>`;
+  else if (st === 'burnt') g += `<circle cx="${cx}" cy="${cy}" r="30" fill="#6b2410"/>` + tear(cx - 8, cy + 2) + tear(cx + 6, cy - 4, 11) + tear(cx + 12, cy + 10, 7);
+  else if (st === 'crust') g += `<circle cx="${cx}" cy="${cy}" r="30" fill="#b98a1e"/>` + [[-10, 6], [8, -9], [14, 12], [-16, -12], [2, 18]].map(([x, y]) => `<circle cx="${cx + x}" cy="${cy + y}" r="2.2" fill="#7a5a12"/>`).join('');
+  else if (['pool', 'spots', 'haze', 'dry'].includes(st)){ g += coilG(d, 'prod', cw);
+    if (R.ox > 0.03) g += `<path d="${d}" fill="none" stroke="#8a3b22" stroke-width="${cw}" stroke-dasharray="5 9" opacity="${clamp(R.ox * 8, 0.3, 0.9).toFixed(2)}"/>`;
+    if (st === 'pool'){ const r = 8 + 22 * Math.cbrt(R.ex0 > 0 ? R.left / R.ex0 : 0); g += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="#4a140c" opacity=".88"/><ellipse cx="${cx - r * .3}" cy="${cy - r * .35}" rx="${(r * .4).toFixed(1)}" ry="${(r * .15).toFixed(1)}" fill="#a33a1a" opacity=".45"/>`;
+      if (C.burner) g += tear(cx - 7, cy + 3) + tear(cx + 5, cy - 3, 11) + tear(cx + 10, cy + 9, 7); }
+    else if (st === 'spots') g += [0.3, 1.4, 2.2, 3.3, 4.4, 5.5].map(a => `<circle cx="${(cx + 35 * Math.cos(a)).toFixed(1)}" cy="${(cy + 35 * Math.sin(a)).toFixed(1)}" r="2.4" fill="#b08a2a"/>`).join('');
+    else if (st === 'haze') g += `<circle cx="${cx}" cy="${cy}" r="37" fill="none" stroke="#e3cc5a" stroke-width="4" opacity=".45"/>`; }
+  const t = R.st === 'melt' ? `Heating: ${R.tMelt} s` : R.st === 'burn' ? `Heating: ${mmss(R.tBurn)}` : (C.pos === 'mesh' && C.cool < 30) ? `On the mesh: ${mmss(C.cool)}` : st === 'gone' ? 'Empty: product removed' : '';
+  if (t) g += K.label(358, 148, t, {fs: 9, fill: '#334155'});
+  return g; }
+function cruSVG(x, yb, T){ const st = stage(), K = KIT; let g = KIT.crucible(x, yb, {glow: T > 450 ? clamp((T - 450) / 300, 0, 1) : 0});
+  if (FILL[st]) g += `<ellipse cx="${x}" cy="${yb - (st === 'sulfur' ? 10 : 8)}" rx="${st === 'sulfur' ? 12 : 9.5}" ry="${st === 'sulfur' ? 4 : 3}" fill="${FILL[st]}"/>`;
+  return g; }
+function sceneSVG(){ const s = S(), A = s.A, W = s.W, R = s.R, C = s.C, O = s.O; const built = k => A.built.includes(k) || A.st !== 'build';
+  const T = tempNow(); const K = KIT = Art.kit(); const st = stage();
+  let o = K.room(420, 300, 262);
+  o += `<rect x="6" y="4" width="240" height="258" fill="#e1e8ee"/><path d="M16 22 H236 M16 30 H236" stroke="#c3ced8" stroke-width="3" stroke-linecap="round"/>`;
+  if (built('burner')){ o += `<rect x="14" y="224" width="16" height="13" rx="2.5" fill="${K.metalV()}" stroke="#4d5864" stroke-width=".8"/><rect x="18" y="218" width="8" height="6" rx="1.5" fill="#b3261e"/>` + K.hose('M30 231 C60 236 70 262 97 254');
+    const lit = C.burner && C.pos === 'tri'; o += K.burner(120, 262, {lit: lit && C.flame !== 'yellow', h: 40, w: 15}) + K.label(120, 282, 'burner');
+    if (lit && C.flame === 'yellow') o += `<path d="M113 203 C106 184 114 168 120 146 C126 168 134 184 127 203 Z" fill="#fbbf24" opacity=".85"/><path d="M116 203 C113 192 117 182 120 170 C123 182 127 192 124 203 Z" fill="#fde68a" opacity=".9"/>`; }
+  if (built('stand')) o += K.shadow(90, 262, 64, 3) + K.rod(55, 36, 256, 6) + K.base(30, 254, 120, 8) + K.label(58, 282, 'ring stand');
+  if (built('ring')) o += K.boss(51, 141, 14, 14) + K.bar(64, 146, 28, 5) + `<ellipse cx="120" cy="150" rx="30" ry="7" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M92 147 A30 7 0 0 1 148 147" fill="none" stroke="#8592a0" stroke-width="1"/>`;
+  if (built('tri')) o += `<path d="M93 151 L120 144 L147 151 L120 157 Z" fill="none" stroke="#7b8692" stroke-width="1.2"/><path d="M98 150 L114 146 M126 146 L142 150 M104 154 L136 154" stroke="#c9b99c" stroke-width="4.4" stroke-linecap="round"/><path d="M98 149.2 L114 145.2 M126 145.2 L142 149.2 M104 153.2 L136 153.2" stroke="#f3eadb" stroke-width="1.6" stroke-linecap="round"/>`;
+  if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
+  if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/>`;
+  /* analytical balance */
+  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: C.pos === 'bal' ? 'weighing' : '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
+  /* top-loader + weigh paper for the sulfur */
+  if (W.st === 'paper'){ o += K.balance({x: 254, y: 244, w: 44, h: 18, text: W.paper.toFixed(2) + ' g', lcd: {x: 258, y: 248, w: 36, h: 11, fs: 7.5}, pan: {cx: 276, y: 240, w: 36}}) + `<path d="M258 240 L276 233 L294 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
+    if (W.paper > 0) o += `<ellipse cx="276" cy="237" rx="${(4 + 3 * Math.min(1.4, W.paper / 3)).toFixed(1)}" ry="2.6" fill="#f2d13a" stroke="#caa516" stroke-width=".6"/>`; }
+  /* watch glass with the product */
+  if (O.st !== 'slide'){ o += K.shadow(276, 262, 26, 2) + `<ellipse cx="276" cy="258" rx="24" ry="4.5" fill="${K.glassFill()}" stroke="#7c93a6"/><ellipse cx="276" cy="256.5" rx="9" ry="2.4" fill="#2e3642"/>` + K.label(276, 282, 'watch glass'); }
+  /* crucible */
+  if (C.pos === 'tri') o += cruSVG(120, 164, T); else if (C.pos === 'bal') o += cruSVG(356, 236, T); else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, T); else o += K.shadow(200, 262, 17, 2) + cruSVG(200, 262, T);
+  if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/>`;
+  if (C.pos === 'tri' && C.burner && (st === 'pool' || st === 'burnt')) o += tear(114, 132, 10) + tear(124, 130, 13) + `<path d="M118 126 C112 108 128 98 120 80 C114 66 128 56 122 44" stroke="#cbd5e1" stroke-width="7" fill="none" opacity=".5" stroke-linecap="round"/>`;
+  /* hood front: posts, header, sash */
+  const sy = C.sash === 'mark' ? 100 : 34;
+  o += `<rect x="10" y="12" width="232" height="${sy - 12}" fill="#dbe8f1" opacity=".42" stroke="#7c93a6" stroke-width="1"/>` + K.hl(18, 16, sy - 8, 3, .5) + `<rect x="10" y="${sy - 6}" width="232" height="6" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`;
+  o += `<rect x="2" y="0" width="8" height="262" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><rect x="242" y="0" width="8" height="262" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><rect x="2" y="0" width="248" height="12" fill="#c9d3dc"/>` + K.label(126, 9.5, 'FUME HOOD', {fs: 8, fill: '#334155', fw: 800});
+  o += `<path d="M250 100 l9 -5 v10 z" fill="#facc15" stroke="#1e293b" stroke-width=".8"/>` + K.label(276, 116, 'sash mark', {fs: 8});
+  o += insetSVG(); KIT = null;
+  const where = {tri: 'on the clay triangle', mesh: 'on the wire mesh', bal: 'on the analytical balance', bench: 'on the bench'}[C.pos];
+  const what = {empty: 'empty', wire: 'holding the copper coil', sulfur: 'holding the coil under yellow sulfur', meltP: 'with sulfur starting to melt', melt: 'with honey-colored melted sulfur', burnt: 'with red-black burning sulfur', crust: 'with a yellow-brown crust of solid sulfur', gone: 'empty'}[st] || ('with the dark coil and ' + burnLook());
+  return `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(`Fume hood with ring stand, iron ring, clay triangle, Bunsen burner${C.burner && C.pos === 'tri' ? ' (lit, ' + (C.flame || 'blue') + ' flame)' : ''} and wire mesh; sash ${C.sash === 'mark' ? 'at the mark' : 'raised high'}. Analytical balance outside the hood. The crucible is ${where}, ${what}. It feels ${feel(T)}.`)}">${K.defs()}${o}</svg>`; }
+
+/* close-up of the wire before or the product after (on the watch glass) */
+function closeSVG(kind){ const s = S(), W = s.W, R = s.R, O = s.O, K = Art.kit(), z = SIZES[W.size] || SIZES.medium; const cx = 150, cy = 86; let o = '', lab = '';
+  if (kind === 'before'){ o += `<rect x="30" y="14" width="240" height="144" rx="8" fill="#fff" stroke="#cbd5e1"/>`;
+    o += W.flat === null ? coilG('M50 90 C110 70 190 108 250 84', 'cu', z.w * 1.8) : coilG(coilPath(cx, cy, 62, z.turns, !W.flat, 0.9), 'cu', z.w * 1.8);
+    lab = `Close-up: the ${z.l.toLowerCase()} copper wire${W.flat ? ', coiled flat' : W.flat === false ? ', wadded into a ball' : ''}. It is shiny and copper colored${W.bent ? ', and it bent easily' : ''}.`; }
+  else { o += K.shadow(cx, 150, 128, 8) + `<ellipse cx="${cx}" cy="${cy + 20}" rx="132" ry="50" fill="${K.glassFill()}" stroke="#7c93a6" stroke-width="1.5"/><ellipse cx="${cx - 40}" cy="${cy + 2}" rx="40" ry="8" fill="#fff" opacity=".35"/>`;
+    const d = coilPath(cx, cy + 16, 66, z.turns, W.flat === false, 0.55), w = z.w * 1.9, core = R.f < 0.93;
+    o += coilG(d, 'prod', w, O.bent ? '34 8' : '');
+    if (O.bent){ o += coilG(`M${cx + 60} ${cy + 22} L${cx + 112} ${cy + 4}`, 'prod', w, '16 6');
+      if (core) [0.4, 0.62, 0.8, 0.96].forEach(u => { const [x, y] = coilPt(cx, cy + 16, 66, z.turns, u, 0.55); o += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(w * .5).toFixed(1)}" ry="${(w * .35).toFixed(1)}" fill="#e08a4a" stroke="#7a3d14" stroke-width=".6"/>`; });
+      o += [[-50, 48], [20, 54], [70, 40]].map(([x, y]) => `<path d="M${cx + x} ${cy + y} l3 -2 l2 3 l-3 1z" fill="#353f4d"/>`).join(''); }
+    if (R.left > 0.004) o += [0.2, 0.5, 0.75].map(u => { const [x, y] = coilPt(cx, cy + 16, 66, z.turns, u, 0.55); return `<circle cx="${x.toFixed(1)}" cy="${(y - 2).toFixed(1)}" r="3.2" fill="#e0c13a"/>`; }).join('');
+    if (R.ox > 0.03) o += `<path d="${d}" fill="none" stroke="#8a3b22" stroke-width="${w.toFixed(1)}" stroke-dasharray="6 14" opacity="${clamp(R.ox * 8, 0.3, 0.9).toFixed(2)}"/>`;
+    lab = `Close-up: the product on a watch glass. It is dark gray (blue-black) with a dull sheen${R.left > 0.004 ? ', with a few yellow spots of sulfur' : ''}${R.ox > 0.03 ? ', with dull reddish-brown patches' : ''}.${O.bent ? (core ? ' It cracked when bent; inside the cracks a shiny copper-colored core shows.' : ' It cracked and broke into pieces when bent.') : ''}`; }
+  return `<svg viewBox="0 0 300 170" role="img" aria-label="${esc(lab)}">${K.defs()}${o}</svg>`; }
+
+function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
+const stop = (msg, n) => { note(n); L.say('🛑 <b>Instructor stop.</b> ' + msg, 'bad'); };
+
+/* shared controls: move to mesh, cool, carry */
+function toMeshCtl(){ return `<div class="btnrow"><button class="btn go" id="tm">Turn off the burner. Move the crucible to the wire mesh with tongs</button><button class="btn" id="tb">Set it on the bench top (or a paper towel) to cool</button></div>`; }
+function wireToMesh(next){ const C = S().C;
+  on('tm', () => { C.burner = false; C.pos = 'mesh'; C.cool = 0; next(); save(); rer(); });
+  on('tb', () => { stop('A hot crucible scorches the counter and can set paper on fire. Hot crucibles go on the wire mesh only.', 'Instructor stop: started to set the hot crucible on the bench top.'); save(); rer(); }); }
+function coolCtl(){ const C = S().C, T = tempNow(), ready = T < 23.5;
+  return `<div class="panel"><h3>⏱️ Cooling on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${mmss(Math.min(C.cool, 99))}</b>. Hold your hand above it: it feels <b>${feel(T)}</b>.</p>
+   <div class="btnrow"><button class="btn ${ready ? '' : 'go'}" id="w1">Wait 1 minute</button><button class="btn" id="w5">Wait 5 minutes</button></div>
+   <div class="grp">Carry it to the analytical balance</div><div class="btnrow"><button class="btn ${ready ? 'go' : ''}" id="ct">With crucible tongs</button></div></div>`; }
+function wireCool(after){ const C = S().C;
+  on('w1', () => { C.cool += 1; save(); rer(); }); on('w5', () => { C.cool += 5; save(); rer(); });
+  on('ct', () => { const T = tempNow();
+    if (T > 100){ stop('That crucible is still too hot for an analytical balance. Heat can damage the balance, and the reading drifts. Let it cool longer.', 'Instructor stop: tried to put a hot crucible on the analytical balance.'); save(); rer(); return; }
+    C.pos = 'bal'; C.panAt = Date.now(); offPan(); after(); L.say(T > 24.2 ? 'On the balance. The crucible still feels slightly warm.' : 'Carried with tongs to the balance.', T > 24.2 ? 'warn' : ''); save(); rer(); }); }
+
+/* ---------------- notebook ---------------- */
+const descr = (ob, rec) => rec ? `${esc(ob.feel)}; ${esc(ob.col.join(', '))}` : 'not recorded yet';
+function notebook(){ const s = S(), A = s.A, W = s.W, R = s.R, O = s.O, c = v => esc(v || '');
+  return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table class="t"><tr><th>Label</th><th>Mass of…</th><th>Mass (g)</th></tr>
+   <tr><td>A</td><td>Crucible (empty)</td><td>${c(A.rec)}</td></tr><tr><td>B</td><td>Crucible + copper</td><td>${c(W.B)}</td></tr>
+   <tr><td>C</td><td>Crucible + copper + sulfur</td><td>${c(W.C)}</td></tr><tr><td>D</td><td>Crucible + copper and sulfur compound</td><td>${c(R.D)}</td></tr></table></div>
+   <p class="tip">Copper wire: <b>${W.size ? SIZES[W.size].l.toLowerCase() : '—'}</b>. Before reaction: ${descr(W.ob, W.obRec)}. After reaction: ${descr(O.ob, O.ck.ok)}.${R.tMelt ? ` Heating: melt ${R.tMelt} s, cooled ${R.cool1} min, burn-off ${R.tBurn.toFixed(1)} min.` : ''}</p></div>`; }
+
+/* ---------------- observation check boxes ---------------- */
+function chipsHTML(which, field, opts, sel, multi, locked){ return `<div class="chips" role="group" aria-label="${esc(field)}">${opts.map(o => { const on1 = multi ? sel.includes(o) : sel === o;
+  return `<button class="btn ${on1 ? 'sel' : ''}" data-ob="${which}" data-f="${field}" data-v="${esc(o)}" aria-pressed="${on1}" ${locked ? 'disabled' : ''}>${on1 ? '☑' : '☐'} ${esc(o)}</button>`; }).join('')}</div>`; }
+function wireChips(root){ root.querySelectorAll('[data-ob]').forEach(b => b.onclick = () => { const s = S(), ob = b.dataset.ob === 'before' ? s.W.ob : s.O.ob, f = b.dataset.f, v = b.dataset.v;
+  if (f === 'col'){ const i = ob.col.indexOf(v); if (i >= 0) ob.col.splice(i, 1); else ob.col.push(v); } else ob[f] = v; save(); rer(); }); }
+function allowedAfter(){ const s = S(), R = s.R, O = s.O; const a = ['dark gray']; if (R.f < 0.93 && O.bent) a.push('metallic copper (shiny)', 'red brown (dull)'); if (R.left > 0.004) a.push('yellow'); if (R.ox > 0.03) a.push('red brown (dull)'); return a; }
+function afterProbs(ob){ const p = [], allow = allowedAfter();
+  if (ob.feel !== 'brittle') p.push('Think about what happened when you tried to bend it.');
+  if (!ob.col.includes('dark gray')) p.push('Look again at the color of most of the compound.');
+  ob.col.filter(c => !allow.includes(c)).forEach(c => p.push(`You marked ${c}. Is any part of it really ${c}?`)); return p; }
+
+/* ======================= intro ======================= */
+function renderIntro(el){
+  el.innerHTML = `<h2>⚖️ Law of Constant Composition</h2>
+  <p>The Law of Constant Composition (Proust, 1797) says every sample of a compound has the same elements in the same proportion by mass. You will heat a coil of copper wire with extra sulfur. The copper and sulfur react to form a copper-sulfur compound, and the extra sulfur burns off as sulfur dioxide gas. From four weighings you find the mass of copper and of sulfur in your compound, and compare your copper : sulfur mass ratio with 13 other groups.</p>
+  <p class="tip">This experiment is in the <b>department edition</b> of the FCC CHEM 3A Lab Manual only.</p>
+  <div class="ref"><b>The reaction</b><br>copper (s) + sulfur (s) → copper-sulfur compound (s)<br>extra sulfur: S (s) + O₂ (g) → SO₂ (g)</div>
+  <h3>Your group</h3><p>You are <b>Group N</b>. Groups A to M are the rest of the class; their ratios appear in the calculations.</p>
+  <h3>Safety</h3><ul><li>Goggles and a lab coat the whole time.</li><li>All heating happens in the fume hood with the sash at the marked height. Sulfur can catch fire, and burning sulfur makes toxic sulfur dioxide.</li>
+   <li>Use a blue flame. Move hot crucibles only with crucible tongs, and set them only on the wire mesh, never on the counter or on paper.</li><li>Do not get the crucible wet.</li></ul>
+  <div class="btnrow"><button class="btn primary go" id="goS">Go to the fume hood →</button></div>`;
+  on('goS', () => { S().introSeen = true; save(); L.go('setup'); }); }
+
+/* ======================= Station 1: set up, clean, weigh A ======================= */
+const doneSetup = () => !!S().A.rec;
+function renderSetup(el){ const s = S(), A = s.A, C = s.C, e = s.env;
+  const steps = [[A.st !== 'build', 'Set up the ring stand, iron ring, clay triangle, burner and wire mesh in the fume hood.'], [!['build', 'sash'].includes(A.st), 'Set the fume hood sash at the marked height.'],
+    [!['build', 'sash', 'clean'].includes(A.st), 'Clean the crucible: steel wool if it is dirty, then wipe it with a dry paper towel.'],
+    [A.glowed || A.skipped, 'Light a blue flame. Heat the crucible on the clay triangle until it glows slightly red.'],
+    [['weigh', 'done'].includes(A.st), 'With tongs, move it to the wire mesh. Cool to room temperature (about 5 min).'], [!!A.rec, 'Weigh the empty crucible (A) on the analytical balance.']];
+  let ctl = '';
+  if (A.st === 'build'){ const left = e.order.filter(k => !A.built.includes(k)), nm = k => (BUILD.concat(DECOY).find(x => x[0] === k) || [])[1];
+    const nextOK = k => BUILD.some(b => b[0] === k) && (!NEED[k] || A.built.includes(NEED[k]));
+    ctl = `<div class="grp">Tap what you need, in an order that works</div><div class="btnrow">${left.map(k => `<button class="btn ${A.miss >= 2 && nextOK(k) ? 'go' : ''}" data-bu="${k}">${esc(nm(k))}</button>`).join('')}</div>`; }
+  else if (A.st === 'sash') ctl = `<div class="grp">Fume hood sash</div><div class="btnrow"><button class="btn go" id="sm">Lower the sash to the marked height</button><button class="btn" id="su">Leave it raised all the way (easier to reach)</button></div>`;
+  else if (A.st === 'clean') ctl = `<p class="tip">${e.dirty ? 'Your crucible has dark stains and a few flakes of old solid inside.' : 'Your crucible looks clean. It may still hold moisture or a thin film you cannot see.'}</p>
+    <div class="grp">Clean the crucible</div><div class="btnrow">${e.dirty ? `<button class="btn ${A.scraped ? '' : 'go'}" id="cs" ${A.scraped ? 'disabled' : ''}>Scrape out the solids with steel wool</button>` : ''}
+    <button class="btn ${!e.dirty || A.scraped ? 'go' : ''}" id="cw" ${!e.dirty || A.scraped ? '' : 'disabled'}>Wipe it with a dry paper towel</button><button class="btn" id="cr">Rinse it with water</button></div>`;
+  else if (A.st === 'light') ctl = `<div class="grp">Light the Bunsen burner</div><div class="btnrow"><button class="btn go" id="lb">Open the air vent and light it: blue flame</button><button class="btn" id="ly">Light it with the air vent closed: yellow flame</button></div>`;
+  else if (A.st === 'heat') ctl = `<div class="btnrow"><button class="btn go" id="ht">Set the crucible on the clay triangle and heat until it glows slightly red</button><button class="btn" id="hs">Skip the heating: it looks clean already</button></div>`;
+  else if (A.st === 'toMesh') ctl = toMeshCtl();
+  else if (A.st === 'cool') ctl = coolCtl();
+  else if (A.st === 'weigh'){ BAL.label = 'A: crucible (empty)'; BAL.onRecord = raw => { const p = recordParts(); A.rec = raw; A.parts = p; A.st = 'done'; C.pos = 'bench'; offPan();
+      L.say(`Recorded <b>${raw} g</b>.` + warmNote(p, 'Empty crucible (A)'), p.T > 24.2 ? 'warn' : 'ok'); save(); rer(); }; ctl = L.balanceHTML(BAL); }
+  el.innerHTML = `<h2>🔥 Set up and clean the crucible</h2><p class="tip">Do not record any mass until the crucible is clean. Heating it until it glows burns off moisture or film that would otherwise burn off later.</p>
+   <div class="bench ${A.st === 'weigh' ? 'kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${doneSetup() ? fb('✅ Empty crucible weighed. From now on, move it only with tongs.', 'good') + L.nextBtn('cu', 'Copper and sulfur') : ''}`;
+  if (A.st === 'weigh') L.wireBalance(BAL, rer);
+  el.querySelectorAll('[data-bu]').forEach(b => b.onclick = () => { const k = b.dataset.bu;
+    if (DECOY.some(d => d[0] === k)){ A.miss++; L.say(k === 'towel' ? 'A hot crucible would scorch a paper towel. It cools on the wire mesh.' : k === 'hot' ? 'A hot plate cannot get a crucible red-hot. This lab uses a Bunsen burner.' : 'No beaker is needed. The reaction happens right in the crucible.', 'warn'); save(); rer(); return; }
+    if (NEED[k] && !A.built.includes(NEED[k])){ A.miss++; const nm = BUILD.find(x => x[0] === NEED[k])[1]; L.say(`That attaches to the ${nm.toLowerCase()}. Set that up first.`, 'warn'); save(); rer(); return; }
+    A.built.push(k); L.say(`${BUILD.find(x => x[0] === k)[1]}: in place.`, '');
+    if (BUILD.every(x => A.built.includes(x[0]))){ A.st = 'sash'; L.say('Apparatus ready in the fume hood. Now set the sash.', 'ok'); }
+    save(); rer(); });
+  on('sm', () => { C.sash = 'mark'; A.st = 'clean'; L.say('Sash at the marked height: the hood pulls fumes away from you.', 'ok'); save(); rer(); });
+  on('su', () => { C.sash = 'up'; A.st = 'clean'; L.say('Sash raised high.', ''); save(); rer(); });
+  on('cs', () => { A.scraped = true; L.say('Scraped out the old solids with steel wool.', ''); save(); rer(); });
+  on('cw', () => { A.wiped = true; A.st = 'light'; L.say('Wiped with a dry paper towel.', 'ok'); save(); rer(); });
+  on('cr', () => { A.wet = true; note('Rinsed the crucible with water (the procedure says keep it dry).'); L.say('Keep porcelain crucibles away from water. Water soaks into the porcelain, and a wet crucible can crack in a hot flame.', 'warn'); save(); rer(); });
+  on('lb', () => { C.flame = 'blue'; A.st = 'heat'; L.say('Burner lit: a hot blue flame with a light-blue inner cone.', ''); save(); rer(); });
+  on('ly', () => { C.flame = 'yellow'; A.st = 'heat'; L.say('Burner lit: a tall, wavy yellow flame.', ''); save(); rer(); });
+  on('ht', () => { if (C.flame === 'yellow'){ C.flame = 'blue'; stop('A yellow flame is cooler and coats the crucible with soot. Open the air vent until the flame is blue. (Done: the flame is blue now.)', 'Instructor stop: heated with a yellow flame (air vent closed).'); save(); rer(); return; }
+    A.glowed = true; C.pos = 'tri'; C.burner = true; A.st = 'toMesh'; L.say('After a few minutes the bottom of the crucible glows slightly red. Any moisture or film on the porcelain has burned off.', 'ok'); save(); rer(); });
+  on('hs', () => { A.skipped = true; C.pos = 'mesh'; C.cool = 99; A.st = 'cool'; note('Skipped heating the empty crucible until it glowed (the procedure says never skip it).'); L.say('You skip the heating. The crucible is at room temperature.', 'warn'); save(); rer(); });
+  wireToMesh(() => { A.st = 'cool'; L.say('On the wire mesh. Let it cool to room temperature (about 5 min).', ''); });
+  wireCool(() => { A.st = 'weigh'; }); }
+
+/* ======================= Station 2: copper (B) and sulfur (C) ======================= */
+const doneCu = () => !!S().W.C;
+function enterWB(){ const s = S(); s.W.inCru = true; s.W.st = 'wB'; s.C.pos = 'bal'; s.C.cool = 99; s.C.panAt = 0; offPan(); }
+function renderCu(el){ const s = S(), W = s.W, C = s.C, z = SIZES[W.size];
+  const steps = [[!!W.size, 'Get a piece of copper wire. Note its size.'], [W.flat !== null, 'Coil it into a flat circle or spiral that lies flat on the bottom of the crucible.'],
+    [W.obRec, 'Observe the color and feel of the wire. Mark the report sheet.'], [!!W.B, 'Put the coil in the crucible. Weigh it (B).'],
+    [W.sIn, 'On weigh paper, scoop 2 to 4 g of sulfur (top-loading balance).'], [W.spread !== null && W.st !== 'check', 'Pour it into the crucible so the copper is completely covered.'], [!!W.C, 'Weigh the crucible + copper + sulfur (C).']];
+  let ctl = '';
+  if (W.st === 'pick') ctl = `<div class="grp">Copper wire (class supply)</div><div class="btnrow">${Object.keys(SIZES).map(k => `<button class="btn" data-sz="${k}">${SIZES[k].l}: ${SIZES[k].d}</button>`).join('')}</div><p class="tip">Any size works. Note which one you take.</p>`;
+  else if (W.st === 'coil') ctl = `<div class="grp">Shape the wire</div><div class="btnrow"><button class="btn go" id="cf">Coil it into a flat spiral</button><button class="btn" id="cb">Wad it into a loose ball (quicker)</button></div>`;
+  else if (W.st === 'obs') ctl = `<div class="closeup">${closeSVG('before')}</div><div class="btnrow"><button class="btn ${W.bent ? '' : 'go'}" id="bw">Bend the wire gently</button></div>
+    <div class="lab2">Size of copper wire</div>${chipsHTML('before', 'size', ['small', 'medium', 'large'], W.ob.size, false)}
+    <div class="lab2">The wire feels</div>${chipsHTML('before', 'feel', FEEL, W.ob.feel, false)}
+    <div class="lab2">The color of the wire is (mark all that fit)</div>${chipsHTML('before', 'col', COLS, W.ob.col, true)}
+    <div class="btnrow"><button class="btn primary" id="rb">Record my observations</button></div>`;
+  else if (W.st === 'wB'){ BAL.label = 'B: crucible + copper'; BAL.onRecord = raw => { const p = recordParts(); W.B = raw; W.Bparts = p; W.st = 'paper'; C.pos = 'bench'; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); rer(); }; ctl = L.balanceHTML(BAL); }
+  else if (W.st === 'paper'){ const inR = W.paper >= 2 && W.paper <= 4;
+    ctl = `<div class="panel"><h3>⚖️ Top-loading balance with weigh paper (tared)</h3><div class="readout">${W.paper.toFixed(2)} g</div>
+     <div class="btnrow"><button class="btn ${W.paper < 2 ? 'go' : ''}" id="sa">Add a scoop of sulfur (scoopula)</button><button class="btn" id="sr" ${W.paper > 0 ? '' : 'disabled'}>Tap a little back into the jar</button></div>
+     <div class="btnrow"><button class="btn ${inR || W.warned ? 'go' : ''}" id="sp" ${W.paper > 0 ? '' : 'disabled'}>${!inR && W.warned ? 'Pour it in anyway' : 'Pour the sulfur over the coil in the crucible'}</button></div>
+     <p class="tip">This mass is only approximate, so you don’t record it. Weighing C gives the exact mass.${W.sIn ? ` Already in the crucible: about ${W.s.toFixed(1)} g.` : ''}</p></div>`; }
+  else if (W.st === 'spread') ctl = `<div class="grp">The sulfur sits in a heap in the middle</div><div class="btnrow"><button class="btn go" id="lv">Tap the crucible gently so the sulfur levels out over the coil</button><button class="btn" id="ln">Leave it as poured</button></div>`;
+  else if (W.st === 'check') ctl = `<p class="tip">Copper still shows above the sulfur in places${W.flat ? '' : ' (loops of the wadded wire stick up)'}.</p><div class="btnrow">${W.spread ? '' : '<button class="btn go" id="lv">Tap the crucible to level the sulfur</button>'}<button class="btn ${W.spread ? 'go' : ''}" id="am">Add more sulfur</button><button class="btn" id="wa">Weigh it as it is</button></div>`;
+  else if (W.st === 'wC'){ BAL.label = 'C: crucible + copper + sulfur'; BAL.onRecord = raw => { const p = recordParts(); W.C = raw; W.Cparts = p; W.covered = coveredNow(); W.drop = W.covered ? 0 : s.env.cover; if (!W.covered) note('Part of the copper coil was not covered by sulfur.');
+      W.st = 'done'; C.pos = 'bench'; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); rer(); }; ctl = L.balanceHTML(BAL); }
+  el.innerHTML = `<h2>🟠 Copper and sulfur</h2><p class="tip">Always copy every digit the balance shows. Use the same analytical balance for A, B, C and D.</p>
+   <div class="bench ${['wB', 'wC'].includes(W.st) ? 'kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${doneCu() ? fb('✅ B and C recorded. The crucible is ready to heat.', 'good') + L.nextBtn('heat', 'Heat and react') : ''}`;
+  if (['wB', 'wC'].includes(W.st)) L.wireBalance(BAL, rer);
+  wireChips(el);
+  el.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => { const k = b.dataset.sz, z2 = SIZES[k]; W.size = k; W.cu = rnd(...z2.m); W.fBase = rnd(...z2.f); W.st = 'coil'; L.say(`You took a ${k} piece of copper wire.`, ''); save(); rer(); });
+  on('cf', () => { W.flat = true; W.st = 'obs'; L.say('Coiled into a flat spiral that will lie flat on the bottom of the crucible.', 'ok'); save(); rer(); });
+  on('cb', () => { W.flat = false; W.st = 'obs'; note('Wadded the wire into a ball instead of a flat coil.'); L.say('Wadded into a loose ball. It will not lie flat in the crucible.', 'warn'); save(); rer(); });
+  on('bw', () => { W.bent = true; L.say('It bends easily and stays bent. The surface is smooth, shiny and copper colored.', ''); save(); rer(); });
+  on('rb', () => { const ob = W.ob; if (!ob.size || !ob.feel || !ob.col.length){ L.say('Mark the size, the feel and at least one color first.', 'warn'); return; }
+    const p = []; if (ob.size !== W.size) p.push(`You took the ${W.size} wire.`); if (ob.feel !== 'flexible') p.push(W.bent ? 'Think about what happened when you bent it.' : 'Try bending it gently first.');
+    if (!ob.col.includes('metallic copper (shiny)') || ob.col.some(c => c !== 'metallic copper (shiny)')) p.push('Look again at the color in the close-up.');
+    if (p.length && !W.nudged){ W.nudged = true; L.say('Take another look before you record: ' + p.join(' '), 'warn'); save(); rer(); return; }
+    W.obRec = true; enterWB(); L.say('Observations recorded. Now the coil goes into the crucible, and the crucible onto the balance.', 'ok'); save(); rer(); });
+  on('sa', () => { W.paper = +(W.paper + rnd(0.35, 0.75)).toFixed(2); save(); rer(); });
+  on('sr', () => { W.paper = +Math.max(0, W.paper - rnd(0.1, 0.3)).toFixed(2); save(); rer(); });
+  on('sp', () => { const inR = W.paper >= 2 && W.paper <= 4;
+    if (!inR && !W.warned && !W.sIn){ W.warned = true; L.say(`The procedure asks for 2 to 4 g of sulfur. You have about ${W.paper.toFixed(2)} g.`, 'warn'); save(); rer(); return; }
+    if (!inR && !W.sIn) note(`Used about ${W.paper.toFixed(2)} g of sulfur (the procedure says 2 to 4 g).`);
+    W.s = +(W.s + W.paper - rnd(0.005, 0.02)).toFixed(4); W.sIn = true; W.paper = 0; W.warned = false;
+    if (W.spread === null){ W.st = 'spread'; L.say('Sulfur poured into the crucible.', ''); } else toCheck(); save(); rer(); });
+  const toCheck = () => { if (coveredNow()){ W.st = 'wC'; s.C.pos = 'bal'; s.C.panAt = 0; offPan(); L.say('The coil is completely covered by yellow sulfur. On to the balance.', 'ok'); }
+    else { W.st = 'check'; L.say(W.s < 2 && W.flat ? 'There is not enough sulfur to cover the whole coil.' : 'Part of the copper still shows above the sulfur.', 'warn'); } };
+  on('lv', () => { W.spread = true; toCheck(); save(); rer(); });
+  on('ln', () => { W.spread = false; toCheck(); save(); rer(); });
+  on('am', () => { W.st = 'paper'; W.paper = 0; save(); rer(); });
+  on('wa', () => { W.st = 'wC'; s.C.pos = 'bal'; s.C.panAt = 0; offPan(); save(); rer(); }); }
+
+/* ======================= Station 3: heat, react, burn off, weigh D ======================= */
+const doneHeat = () => !!S().R.D;
+function startBurn(){ const s = S(), R = s.R, C = s.C, W = s.W; if (R.cool1 < 4) note(`Cooled only ${R.cool1} min after the melt before burning off the excess (the procedure says about 5 min).`);
+  R.f = fNow(); R.ex0 = Math.max(0, W.s - W.cu * R.f * SPG - (R.overMelt ? 0.05 : 0)); R.tBurn = 0; R.left = R.ex0; R.ox = 0; R.tOver = 0; C.pos = 'tri'; C.burner = true; R.st = 'burn'; }
+function heatBurn(dt){ const R = S().R; R.tBurn = +(R.tBurn + dt).toFixed(3); R.left = burnLeft(R.ex0, R.tBurn); R.tOver = Math.max(0, R.tBurn - tEnd(R.ex0)); R.ox = 1 - Math.exp(-KOX * R.tOver); }
+function renderHeat(el){ const s = S(), R = s.R, C = s.C, e = s.env, melted = R.tMelt >= e.meltT;
+  const steps = [[R.heated, 'With tongs, set the crucible on the clay triangle. Blue flame, sash at the mark.'], [!['place', 'melt'].includes(R.st), 'Heat until the sulfur melts into a honey-colored liquid (less than a minute).'],
+    [['burn', 'cool2', 'weigh', 'done'].includes(R.st), 'With tongs, move it to the wire mesh. Let it cool about 5 min while the sulfur reacts with the copper.'],
+    [['cool2', 'weigh', 'done'].includes(R.st), 'Heat again until all the excess sulfur burns off and the inside looks dry and clean.'],
+    [['weigh', 'done'].includes(R.st), 'With tongs, move it to the wire mesh. Cool to room temperature (about 5 min).'], [!!R.D, 'Weigh the crucible + copper and sulfur compound (D).']];
+  let ctl = '';
+  if (R.st === 'place') ctl = `<div class="btnrow"><button class="btn go" id="pl">With tongs, set the crucible on the clay triangle and light the burner</button></div>`;
+  else if (R.st === 'melt') ctl = `<div class="panel"><p style="margin:0">${meltLook()}</p></div><div class="btnrow"><button class="btn ${melted ? '' : 'go'}" id="h15">${R.tMelt ? 'Heat 15 more seconds' : 'Heat 15 seconds'}</button></div>
+    ${melted ? `<div class="btnrow"><button class="btn go" id="m1">Turn off the burner. Move it to the wire mesh with tongs</button><button class="btn" id="kb">Keep heating to burn off the excess now</button><button class="btn" id="tb">Set it on the bench top to cool</button></div>` : ''}`;
+  else if (R.st === 'cool1') ctl = `<div class="panel"><h3>⏱️ Reacting on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${R.cool1} min</b>. ${R.cool1 >= 4 ? 'The sulfur has set into a yellow-brown crust over the coil.' : 'The melted sulfur is setting into a crust; it is reacting with the copper underneath.'}</p>
+    <div class="btnrow"><button class="btn ${R.cool1 < 4 ? 'go' : ''}" id="c5">Wait 5 minutes</button><button class="btn" id="c1">Wait 1 minute</button></div>
+    <div class="btnrow"><button class="btn ${R.cool1 >= 4 ? 'go' : ''}" id="sb">With tongs, back on the triangle: heat to burn off the excess sulfur</button></div></div>`;
+  else if (R.st === 'burn') ctl = `<div class="panel"><p style="margin:0">Heating for <b>${mmss(R.tBurn)}</b>. Inside the crucible you see ${burnLook()}.</p></div>
+    <div class="btnrow"><button class="btn ${R.left > 0 ? 'go' : ''}" id="b1">Heat 1 more minute</button><button class="btn" id="b05">Heat 30 seconds</button></div>
+    <div class="btnrow"><button class="btn ${R.left > 0 ? '' : 'go'}" id="bs">Stop: turn off the burner and move it to the wire mesh with tongs</button></div>`;
+  else if (R.st === 'cool2') ctl = coolCtl();
+  else if (R.st === 'weigh'){ BAL.label = 'D: crucible + compound'; BAL.onRecord = raw => { const p = recordParts(); R.D = raw; R.Dparts = p; R.st = 'done'; C.pos = 'mesh'; C.cool = Math.max(C.cool, 99); offPan();
+      L.say(`Recorded <b>${raw} g</b>.` + warmNote(p, 'Crucible + compound (D)'), p.T > 24.2 ? 'warn' : 'ok'); save(); rer(); }; ctl = L.balanceHTML(BAL); }
+  el.innerHTML = `<h2>🔥 Heat and react</h2><p class="tip">Melt the sulfur, let it react with the copper, then burn off the extra sulfur. You decide when the excess is gone: watch the inside of the crucible.</p>
+   <div class="bench ${R.st === 'weigh' ? 'kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${doneHeat() ? fb('✅ D recorded.', 'good') + L.nextBtn('obs', 'Observe and clean up') : ''}`;
+  if (R.st === 'weigh') L.wireBalance(BAL, rer);
+  on('pl', () => { if (C.sash !== 'mark'){ C.sash = 'mark'; stop('Before anyone heats sulfur, the sash goes down to the marked height: burning sulfur makes toxic sulfur dioxide. (Done: the sash is at the mark now.)', 'Instructor stop: the sash was raised too high for heating sulfur.'); save(); rer(); return; }
+    if (C.flame !== 'blue'){ C.flame = 'blue'; stop('Use a blue flame (air vent open). A yellow flame is cooler and sooty. (Done: the flame is blue now.)', 'Instructor stop: tried to heat with a yellow flame.'); save(); rer(); return; }
+    R.heated = true; C.pos = 'tri'; C.burner = true; R.st = 'melt'; L.say('On the clay triangle over a blue flame.', ''); save(); rer(); });
+  on('h15', () => { R.tMelt += 15; if (R.tMelt >= e.meltT + 30 && !R.overMelt){ R.overMelt = true; note('Kept heating after the sulfur melted, so some sulfur burned before it could react.'); L.say(meltLook(), 'warn'); } else L.say(meltLook(), R.tMelt >= e.meltT ? 'ok' : ''); save(); rer(); });
+  on('m1', () => { C.burner = false; C.pos = 'mesh'; C.cool = 0; R.st = 'cool1'; R.cool1 = 0; L.say('On the wire mesh. The melted sulfur reacts with the copper as it cools.', ''); save(); rer(); });
+  on('kb', () => { R.cool1 = 0; startBurn(); L.say('You keep heating without the cooling step.', 'warn'); save(); rer(); });
+  on('tb', () => { stop('A hot crucible scorches the counter and can set paper on fire. Hot crucibles go on the wire mesh only.', 'Instructor stop: started to set the hot crucible on the bench top.'); save(); rer(); });
+  on('c5', () => { R.cool1 += 5; C.cool += 5; save(); rer(); }); on('c1', () => { R.cool1 += 1; C.cool += 1; save(); rer(); });
+  on('sb', () => { startBurn(); L.say('Back on the triangle over the blue flame. Keep the sash at the mark.', ''); save(); rer(); });
+  on('b1', () => { heatBurn(1); L.say(`Inside the crucible: ${burnLook()}.`, ''); save(); rer(); });
+  on('b05', () => { heatBurn(0.5); L.say(`Inside the crucible: ${burnLook()}.`, ''); save(); rer(); });
+  on('bs', () => { if (R.left > 0.0005) note(`Stopped burning off the excess with sulfur still in the crucible (${burnLook()}).`);
+    if (R.tOver > 3) note(`Kept heating ${R.tOver.toFixed(1)} min after the crucible looked dry and clean.`);
+    C.burner = false; C.pos = 'mesh'; C.cool = 0; R.st = 'cool2'; L.say('Burner off. On the wire mesh to cool to room temperature (about 5 min).', ''); save(); rer(); });
+  wireCool(() => { R.st = 'weigh'; }); }
+
+/* ======================= Station 4: observe the product, clean up ======================= */
+const CLEAN = [
+  {k: 'w', q: 'The copper-sulfur compound goes…', o: [['down the sink with water', 'Solids never go down the drain, and this one does not dissolve.'], ['in the solids waste container', ''], ['in the regular trash can', 'Lab chemicals never go in the regular trash.']]},
+  {k: 'c', q: 'The crucible…', o: [['rinse it with water', 'Keep porcelain crucibles dry: water left in the porcelain can crack it the next time it is heated.'], ['leave it as it is', 'Wipe it out so the next group starts with a clean crucible.'], ['wipe the inside with a dry paper towel', '']]},
+  {k: 'g', q: 'The watch glass…', o: [['wash it with soapy water', ''], ['wipe it with a dry paper towel only', 'Glassware gets washed with soap and water.'], ['put it away as it is', 'Wash it first so no copper sulfide dust is left for the next class.']]},
+  {k: 'e', q: 'The burner, iron ring, clay triangle and other equipment…', o: [['leave them in the hood for the next class', 'Put them back where they belong so the hood is clear.'], ['put them back where they belong', '']]}];
+const cleanDone = () => CLEAN.every(c => S().O.clean[c.k]);
+const doneObs = () => S().O.ck.ok && cleanDone();
+function renderObs(el){ const s = S(), O = s.O, R = s.R, c = O.ck;
+  const steps = [[O.st !== 'slide', 'Slide the compound out of the crucible onto a watch glass.'], [O.bent, 'Observe the color. Holding it over the watch glass, try to bend it back into a straight line.'], [c.ok, 'Mark your observations on the report sheet.'], [cleanDone(), 'Clean up: waste, crucible, watch glass and equipment.']];
+  let ctl = '';
+  if (O.st === 'slide') ctl = `<div class="btnrow"><button class="btn go" id="sl">Tip the crucible over the watch glass: slide the compound out</button></div>`;
+  else if (O.st === 'bend') ctl = `<div class="btnrow"><button class="btn go" id="bd">Hold it over the watch glass and try to bend it straight</button></div>`;
+  else if (O.st === 'obs') ctl = `<div class="lab2">The compound feels</div>${chipsHTML('after', 'feel', FEEL, O.ob.feel, false, c.ok)}
+    <div class="lab2">The color of the compound is (mark all that fit)</div>${chipsHTML('after', 'col', COLS, O.ob.col, true, c.ok)}
+    <div class="btnrow"><button class="btn primary" id="ra">Record my observations</button><button class="btn hint" id="rh">💡 Hint</button>${c.t >= SHOW && !c.ok ? '<button class="btn show" id="rs">👀 Show answer</button>' : ''}</div><div aria-live="polite">${c.fb}</div>`;
+  else { const nxt = CLEAN.findIndex(q => !O.clean[q.k]);
+    ctl = CLEAN.map((q, i) => nxt >= 0 && i > nxt ? '' : `<div class="qbox"><b>${i + 1}. ${esc(q.q)}</b><div class="chips">${q.o.map(([l, why], j) => { const ok = !why, done = O.clean[q.k];
+      return `<button class="btn ${done && ok ? 'sel' : ''}" data-cl="${i}_${j}" ${done ? 'disabled' : ''}>${done && ok ? '✓ ' : ''}${esc(l)}</button>`; }).join('')}</div><div aria-live="polite">${O.cfb[q.k] || ''}</div></div>`).join(''); }
+  el.innerHTML = `<h2>🔍 Observe the product and clean up</h2><p class="tip">Compare what you see now with your notes on the copper wire before the reaction.</p>
+   <div class="bench"><div class="scene">${O.st === 'slide' ? sceneSVG() : `<div class="closeup" style="margin:0;border:0">${closeSVG('after')}</div>`}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${doneObs() ? fb('✅ Observations recorded and the bench is clean.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
+  wireChips(el);
+  on('sl', () => { O.st = 'bend'; L.say('The coil slides out easily onto the watch glass. It is dark gray with a dull, blue-black sheen.', ''); save(); rer(); });
+  on('bd', () => { O.bent = true; O.st = 'obs'; L.say(R.f < 0.93 ? 'It does not bend. The dark outer layer cracks and flakes off over the watch glass. Inside the cracks you can see a thin, shiny copper-colored core.' : 'It does not bend. It cracks and snaps into pieces over the watch glass. The broken ends are dark gray all the way through.', ''); save(); rer(); });
+  on('ra', () => { const ob = O.ob; if (!ob.feel || !ob.col.length){ c.fb = fb('Mark how it feels and at least one color first.', 'warn'); save(); rer(); return; }
+    const p = afterProbs(ob); if (!p.length){ c.ok = true; O.st = 'clean'; c.fb = fb('✅ Recorded.', 'good'); L.say('Observations recorded. Now clean up.', 'ok'); }
+    else { c.t++; c.fb = fb(p.join(' ') + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+    save(); rer(); });
+  on('rh', () => { const H = ['Look at the close-up picture and at what happened when you tried to bend it.', 'Flexible means it bends without breaking. Brittle means it cracks or snaps.']; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; save(); rer(); });
+  on('rs', () => { O.ob = {feel: 'brittle', col: ['dark gray']}; c.ok = true; c.as = true; s.calc.as.after = true; O.st = 'clean'; c.fb = fb('👀 brittle; dark gray (marked as Show Answer in your report).', 'info'); save(); rer(); });
+  el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.cl.split('_').map(Number), q = CLEAN[i], why = q.o[j][1];
+    if (!why){ O.clean[q.k] = q.o[j][0]; O.cfb[q.k] = fb('✅ ' + esc(q.o[j][0]) + '.', 'good'); } else O.cfb[q.k] = fb(why, 'bad'); save(); rer(); }); }
+
+/* ======================= calculations ======================= */
+const KEYS = ['cu', 's0', 'comp', 'cuR', 'sR', 'sX', 'ratio', 'avg', 'pd'];
+const calcDone = () => L.calcAll(KEYS);
+let TESTM = null;
+function M(){ if (TESTM) return TESTM; const s = S(); return {A: s.A.rec, B: s.W.B, C: s.W.C, D: s.R.D}; }
+const sfStr = str => L.sigFigs(L.readNum(str));
+const v4 = (k, v) => L.cdone(k) && S().calc.v[k] ? S().calc.v[k] : v.toFixed(4);
+const near = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.004, 0.00006);
+function DV(){ const m = M(), A = +m.A, B = +m.B, C = +m.C, D = +m.D, u = L.use;
+  const cu = B - A, s0 = C - B, comp = D - A; const sR = u('comp', comp) - u('cuR', cu); const sX = u('s0', s0) - u('sR', sR); const ratio = u('cuR', cu) / u('sR', sR);
+  const cls = classRows().map(r => +r.ratio), sum = cls.reduce((a, b) => a + b, 0), avg = sum / cls.length, own = u('ratio', ratio), av = u('avg', avg);
+  return {A, B, C, D, cu, s0, comp, sR, sX, ratio, sum, avg, own, av, pd: (own - av) / av * 100}; }
+const rsf = () => { const d = DV(); return Math.min(sfStr(v4('cuR', d.cu)), sfStr(v4('sR', d.sR))); };
+const g4 = (k, v) => esc(v4(k, v));
+const CALC = {
+  cu: {lab: 'Copper wire, initially (g) [B − A]', want: () => DV().cu, dec: 4, sci: false, hints: () => [`Copper = B − A = ${esc(M().B)} g − ${esc(M().A)} g.`, 'Subtraction: keep the decimal places (4, from the analytical balance).'],
+    wrong: v => near(v, -DV().cu) ? 'Subtract in the other order: (crucible + copper) − (empty crucible).' : null},
+  s0: {lab: 'Sulfur, initially (g) [C − B]', want: () => DV().s0, dec: 4, sci: false, hints: () => [`Sulfur added = C − B = ${esc(M().C)} g − ${esc(M().B)} g.`],
+    wrong: v => { const d = DV(); return near(v, -d.s0) ? 'Subtract in the other order: C − B.' : near(v, d.C - d.A) ? 'That includes the copper. Use C − B.' : null; }},
+  comp: {lab: 'Copper and sulfur compound (g) [D − A]', want: () => DV().comp, dec: 4, sci: false, hints: () => [`Compound = D − A = ${esc(M().D)} g − ${esc(M().A)} g.`, 'D is the crucible + compound after heating.'],
+    wrong: v => { const d = DV(); return near(v, d.C - d.A) ? 'That uses C, the mass before heating. The compound is what is left after the excess sulfur burned off: use D.' : near(v, -d.comp) ? 'Subtract in the other order: D − A.' : near(v, d.D - d.B) ? 'That is D − B (the sulfur that reacted). The compound is D − A.' : null; }},
+  cuR: {lab: 'Copper reacted (g) [B − A]', want: () => DV().cu, dec: 4, sci: false, hints: () => ['The manual assumes all of the copper reacted, so copper reacted = copper initially (B − A).']},
+  sR: {lab: 'Sulfur reacted (g)', want: () => DV().sR, dec: 4, sci: false, hints: () => { const d = DV(); return ['Conservation of mass: compound = copper reacted + sulfur reacted.', `Sulfur reacted = (D − A) − (B − A) = ${g4('comp', d.comp)} g − ${g4('cuR', d.cu)} g.`]; },
+    wrong: v => { const d = DV(); return near(v, d.s0) ? 'That is all of the sulfur you added. Only part of it reacted; the rest burned off. Use (D − A) − (B − A).' : near(v, d.comp) ? 'That is the whole compound. Subtract the copper that reacted.' : near(v, -d.sR) ? 'Subtract in the other order: compound − copper.' : null; }},
+  sX: {lab: 'Excess sulfur (g)', want: () => DV().sX, dec: 4, sci: false, hints: () => { const d = DV(); return ['Excess sulfur = sulfur initially − sulfur reacted.', `= ${g4('s0', d.s0)} g − ${g4('sR', d.sR)} g.`]; },
+    wrong: v => { const d = DV(); return near(v, -d.sX) ? 'Subtract in the other order: sulfur initially − sulfur reacted.' : near(v, d.s0) ? 'Subtract the sulfur that reacted.' : null; }},
+  ratio: {lab: 'Mass ratio: copper ÷ sulfur reacted', want: () => DV().ratio, sf: () => [rsf()], sci: false,
+    hints: () => { const d = DV(); return [`Ratio = copper reacted ÷ sulfur reacted = ${g4('cuR', d.cu)} g ÷ ${g4('sR', d.sR)} g.`, `Division: keep the fewest significant figures. Your copper has ${sfStr(v4('cuR', d.cu))} and your sulfur reacted has ${sfStr(v4('sR', d.sR))}.`]; },
+    wrong: v => { const d = DV(), cu = L.use('cuR', d.cu), sr = L.use('sR', d.sR); return near(v, sr / cu) ? 'That is sulfur ÷ copper. The manual asks for copper ÷ sulfur.' : near(v, cu / L.use('s0', d.s0)) ? 'Use the sulfur that reacted, not all of the sulfur you added.' : near(v, cu / L.use('comp', d.comp)) ? 'Divide by the sulfur that reacted, not the whole compound.' : null; }},
+  avg: {lab: 'Average mass ratio of the class, excluding yours', want: () => DV().avg, dec: 2, sci: false, hints: () => ['Add the 13 ratios from Groups A to M and divide by 13.', 'Leave your own ratio out of the average.'],
+    wrong: v => { const d = DV(), n2 = (a, b) => Math.abs(a - b) <= 0.006; return n2(v, (d.sum + d.own) / 14) ? 'That average includes your own ratio. Use only the 13 other groups.' : n2(v, d.sum / 14) || n2(v, d.sum / 12) ? 'There are 13 other groups: divide by 13.' : null; }},
+  pd: {lab: '% difference from the class average', want: () => DV().pd, tolAbs: 0.15, sci: false,
+    hints: () => { const d = DV(); return ['% difference = (your ratio − class average) ÷ class average × 100.', `= (${esc(S().calc.v.ratio || '')} − ${esc(S().calc.v.avg || '')}) ÷ ${esc(S().calc.v.avg || '')} × 100. A negative answer means yours is below the average.`]; },
+    wrong: v => { const d = DV(); return Math.abs(d.pd) > 0.2 && Math.abs(v + d.pd) < 0.15 ? 'Subtract the class average from your ratio (yours − average), and keep the sign.' : Math.abs(v - (d.own - d.av) / d.own * 100) < 0.05 ? 'Divide by the class average, not by your own ratio.' : Math.abs(d.pd) > 0.2 && Math.abs(v - d.pd / 100) < 0.0015 ? 'Multiply by 100 to make it a percent.' : null; }}};
+function classTableHTML(withYou){ const R = classRows(), half = [R.slice(0, 7), R.slice(7)];
+  return half.map((h, i) => { const cells = h.concat(i && withYou ? [{g: 'N (you)', size: S().W.size ? S().W.size[0].toUpperCase() : '', ratio: S().calc.v.ratio || ''}] : []);
+    return `<div class="tablewrap" tabindex="0" role="region" aria-label="Mass ratios of other groups, part ${i + 1}"><table class="t ctab"><tr><th>Group</th>${cells.map(c => `<th>${esc(c.g)}</th>`).join('')}</tr><tr><th>Mass ratio</th>${cells.map(c => `<td>${esc(c.ratio)}</td>`).join('')}</tr><tr><th>Cu size (S, M, L)</th>${cells.map(c => `<td>${esc(c.size)}</td>`).join('')}</tr></table></div>`; }).join(''); }
+function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
+  const g = (title, keys, extra) => `<div class="calcsec"><h3>${title}</h3>${extra || ''}<div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
+  const m = L.calcAll(['cu', 's0', 'comp']), r = m && L.calcAll(['cuR', 'sR', 'sX']), q = r && L.cdone('ratio');
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Show your work and keep track of significant figures. Subtraction keeps decimal places; division keeps the fewest significant figures. <span class="pill">${n}/${KEYS.length}</span></p>
+   <div class="fb info">Your data: A = <b>${esc(S().A.rec)} g</b>, B = <b>${esc(S().W.B)} g</b>, C = <b>${esc(S().W.C)} g</b>, D = <b>${esc(S().R.D)} g</b>.</div>
+   ${g('Masses from your data', ['cu', 's0', 'comp'])}
+   ${m ? g('What reacted', ['cuR', 'sR', 'sX']) : fb('Finish the masses first.', 'info')}
+   ${r ? g('Mass ratio', ['ratio']) : ''}
+   ${q ? `<div class="calcsec"><h3>Mass ratios of other groups</h3>${classTableHTML(false)}<div class="cgrid">${L.cInput('avg')}${L.cdone('avg') ? L.cInput('pd') : ''}</div></div>` : ''}
+   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('qs', 'Questions') : ''}`;
+  L.wireCalc(el); }
+
+/* ======================= questions ======================= */
+const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
+const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+const QH = [['A thick wire keeps a core of copper that never reacted', ''],
+  ['Some excess sulfur is still in the crucible when you weigh D', 'Leftover sulfur makes D too big, so the “sulfur reacted” comes out too big and the ratio comes out low.'],
+  ['You scoop 4 g of sulfur instead of 2 g', 'The excess burns off as SO₂ and is not part of D, so the amount you add does not change the ratio (as long as it covers the coil).'],
+  ['A little sulfur spills on the bench before you weigh C', 'C is weighed after the spill, so only the excess changes. Sulfur reacted comes from D − B, which does not change.']];
+function qhiHTML(){ const c = CK('qhi'), opts = S().env.qOrder.map(i => QH[i][0]);
+  return `<div class="qbox"><b>Which of these mistakes makes the copper ÷ sulfur ratio come out HIGH?</b><div class="chips" role="group" aria-label="Choices">${opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
+    return `<button class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-qv="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>
+   ${c.ok ? '' : `<div class="btnrow"><button class="btn hint" id="qhh">💡 Hint</button>${c.t >= SHOW ? '<button class="btn show" id="qhs">👀 Show answer</button>' : ''}</div>`}<div aria-live="polite">${c.fb}</div></div>`; }
+function wireQhi(root){ const c = CK('qhi');
+  root.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => { const v = b.dataset.qv, row = QH.find(x => x[0] === v); c.v = v;
+    if (!row[1]){ c.ok = true; c.fb = fb('✅ Unreacted copper is counted as “copper reacted” but took up no sulfur, so the ratio comes out high.', 'good'); }
+    else { if (!c.wrong.includes(v)) c.wrong.push(v); c.t++; c.fb = fb(row[1] + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+    save(); rer(); });
+  on('qhh', () => { const H = ['Ratio = copper ÷ sulfur reacted. A high ratio means the sulfur reacted came out too small, or the copper counted too big.', 'Sulfur reacted = D − B. Which mistake counts copper that took up no sulfur?']; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; save(); rer(); });
+  on('qhs', () => { c.v = QH[0][0]; c.ok = true; c.as = true; S().calc.as.qhi = true; c.fb = fb('👀 ' + esc(c.v) + ' (marked as Show Answer in your report).', 'info'); save(); rer(); }); }
+function sizeAvgs(){ const R = classRows(), o = {}; ['S', 'M', 'L'].forEach(z => { const a = R.filter(r => r.size === z).map(r => +r.ratio); o[z] = a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '—'; }); return o; }
+function QUESTIONS(){ const s = S(), b = s.W.ob, a = s.O.ob, sa = sizeAvgs(); return [
+  {t: 'Before and after', q: 'Compare the physical properties of the wire you observed before and after heating. How are they similar? How are they different?',
+   hint: `Use your report sheet: before, you marked “${esc(b.feel)}” and “${esc(b.col.join(', '))}”; after, “${esc(a.feel)}” and “${esc(a.col.join(', '))}”. What stayed the same (shape, size, state)? What changed?`,
+   ideas: [['Similar: same coil shape and size, still a solid', /(same|similar|still|both|kept|stayed)[^.]*(shape|coil|spiral|size|solid)|(shape|coil|spiral|solid)[^.]*(same|similar|stayed|kept|still)/i],
+     ['Different: color (shiny copper to dark gray)', /(gr[ae]y|black|dark)/i], ['Different: flexible to brittle', /brittle|crumbl|crack|snap|broke|rigid/i]],
+   sample: `They are similar because the product kept the same coiled shape and about the same size as the wire, and it is still a solid. They are different because the wire was ${b.feel || 'flexible'} and ${b.col.join(' and ') || 'shiny copper colored'}, while the product is ${a.feel || 'brittle'} and ${a.col.join(' and ') || 'dark gray'}. It cracked instead of bending, so it is a new substance with new properties.`},
+  {t: 'Trend in the class data', q: 'Analyze the table of mass ratios from other groups. Is there a clear trend between the size of copper wire used and the mass ratio obtained? According to the Law of Constant Composition, should there be a trend? Explain using complete sentences.',
+   hint: `Average the ratios for each wire size in the table (small ${sa.S}, medium ${sa.M}, large ${sa.L}). Then think about what the law says, and about what happens inside a thick wire.`,
+   ideas: [['Describe the trend in the table (or say there is none)', /(trend|pattern|larger|bigger|thicker|large|higher|increase|no clear)/i], ['Law: there should be no trend; the ratio should be the same', /(should not|shouldn'?t|no trend|same ratio|constant|fixed|definite|always the same|should be the same)/i],
+     ['Why: thick wires did not react all the way (unreacted copper core), or leftover sulfur', /(not (all|completely|fully)|incomplete|unreacted|core|leftover|left over|excess sulfur|did not react|didn'?t react)/i],
+     ['A compound has a fixed composition by mass', /(proportion|composition|by mass|Cu2S|Cu₂S|same compound)/i]],
+   sample: `In our class table the larger wires tend to give higher ratios: small wires averaged about ${sa.S}, medium ${sa.M} and large ${sa.L}. According to the Law of Constant Composition there should be no trend, because every sample of the same compound has the same proportion of copper and sulfur by mass. The trend comes from technique: a thick wire does not react all the way through, so an unreacted copper core is counted as copper reacted even though it took up no sulfur, which makes the ratio too high. Leftover sulfur in a few crucibles pushes some ratios low.`}]; }
+const qsDone = () => CK('qhi').ok && L.discDone(QUESTIONS());
+function renderQs(el){ const Q = QUESTIONS();
+  el.innerHTML = `<h2>📝 Questions</h2><p class="tip">Answer in your own words, using your own data and the class table.</p>
+   <div class="calcsec"><h3>Mass ratios of all groups</h3>${classTableHTML(true)}</div>
+   ${qhiHTML()}<h3>Written questions</h3>${L.discHTML(Q)}<div id="qsNext">${qsDone() ? fb('✅ Questions done.', 'good') + L.nextBtn('det', 'See what really happened') : ''}</div>`;
+  wireQhi(el); L.wireDisc(el, Q, () => { const b = $('qsNext'); if (b && qsDone() && !b.innerHTML){ b.innerHTML = fb('✅ Questions done.', 'good') + L.nextBtn('det', 'See what really happened'); L.wireGo(b); } }); }
+
+/* ======================= lab detective ======================= */
+function trueP(){ const s = S(), A = s.A, W = s.W, R = s.R, e = s.env;
+  return {cu: W.cu, f: R.f, ox: R.ox, left: R.left, res: A.glowed ? 0 : e.res + (A.wet ? e.wet : 0), wA: A.parts ? A.parts.warm : 0, wB: W.Bparts ? W.Bparts.warm : 0, wD: R.Dparts ? R.Dparts.warm : 0, cru: e.cru, exact: true}; }
+function detHTML(){ const s = S(), W = s.W, R = s.R, p = trueP(), all = ratioOf(p), w = o => ratioOf(Object.assign({}, p, o)), fx = d => Math.abs(d) < 0.005 ? 'none' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(2) + (d > 0 ? ' (high)' : ' (low)');
+  const mg = v => (v < -5e-5 ? '−' : '') + Math.abs(v * 1000).toFixed(1) + ' mg', perfect = w({wA: 0, wB: 0, wD: 0});
+  const rows = [['Copper wire you used (true)', `${W.cu.toFixed(4)} g (${W.size})`, ''],
+    ['Copper converted to compound', `${(R.f * 100).toFixed(1)} %; ${mg(W.cu * (1 - R.f))} of copper never reacted${W.drop ? ' (part of the coil was not covered)' : ''}`, fx(all - w({f: 1}))],
+    ['Excess sulfur still in the crucible at D', R.left > 0 ? mg(R.left) : 'none', fx(all - w({left: 0}))],
+    ['Compound oxidized by heating after it was dry', `${(R.ox * 100).toFixed(1)} % (heated ${R.tOver.toFixed(1)} min after the last sulfur was gone)`, fx(all - w({ox: 0}))],
+    ['Moisture or film in the empty crucible that burned off later', p.res ? mg(p.res) : 'none (heated until it glowed)', fx(all - w({res: 0}))],
+    ['Warm-crucible effect on A and D', `A ${mg(p.wA)}, D ${mg(p.wD)}`, fx(all - perfect)]];
+  return `<div class="tablewrap" tabindex="0" role="region" aria-label="Lab detective table"><table class="t"><tr><th>What really happened</th><th>Value</th><th>Effect on your ratio</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
+   <tr><td>Ratio from perfect weighings of what was really in your crucible</td><td>${perfect.toFixed(3)}</td><td></td></tr><tr><td>Your ratio</td><td>${esc(s.calc.v.ratio || '')}</td><td></td></tr>
+   <tr><td>Theoretical ratio for copper(I) sulfide, Cu₂S: 2(63.55) ÷ 32.06</td><td>${THEO.toFixed(2)}</td><td></td></tr></table></div>
+   <p class="tip">The compound is Cu₂S, so a perfect experiment gives ${THEO.toFixed(2)} every time, whatever the wire size. (CuS would give 1.98.) Unreacted copper, oxidation, a crucible that was not heated clean, and warm weighings push the ratio high; leftover sulfur pushes it low.</p>`; }
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done, so here is what was really in your crucible and how each part moved your ratio.</p>${detHTML()}${L.nextBtn('report', 'Make my report')}`; }
+
+/* ======================= report ======================= */
+const cv = L.cv, SA = L.SA;
+const boxes = (opts, sel) => opts.map(o => `${(Array.isArray(sel) ? sel.includes(o) : sel === o) ? '☒' : '☐'} ${esc(o)}`).join(' &nbsp; ');
+function dataHTML(){ const s = S(), A = s.A, W = s.W, R = s.R, O = s.O;
+  return L.reportHeader('Data') + `<section><h2>After Cleaning, Before Reaction</h2><p><b>Description of wire before reaction</b><br>Size of copper wire obtained: ${boxes(['small', 'medium', 'large'], W.ob.size)}<br>The wire feels: ${boxes(FEEL, W.ob.feel)}<br>The color of the wire is: ${boxes(COLS, W.ob.col)}</p>
+   <table><tr><th>Label</th><th>Mass of…</th><th>Mass (g)</th></tr><tr><td>A</td><td>Crucible (empty)</td><td>${esc(A.rec)}</td></tr><tr><td>B</td><td>Crucible + copper</td><td>${esc(W.B)}</td></tr><tr><td>C</td><td>Crucible + copper + sulfur</td><td>${esc(W.C)}</td></tr></table></section>
+  <section><h2>After Reaction</h2><table><tr><th>Label</th><th>Mass of…</th><th>Mass (g)</th></tr><tr><td>D</td><td>Crucible + copper and sulfur compound</td><td>${esc(R.D)}</td></tr></table>
+   <p><b>Description of wire after reaction</b>${O.ck.as ? ' <i>(SA)</i>' : ''}<br>The wire feels: ${boxes(FEEL, O.ob.feel)}<br>The color of the wire is: ${boxes(COLS, O.ob.col)}</p>
+   <p><b>Heating:</b> sulfur melted after ${R.tMelt} s; ${R.cool1} min on the mesh to react; ${R.tBurn.toFixed(1)} min burning off the excess.</p>
+   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
+function calcHTML(){ const s = S(), A = s.A, W = s.W, R = s.R;
+  return L.reportHeader('Calculations, Results & Questions') + `<section><h2>CALCULATIONS</h2><table><tr><th>How</th><th>Mass of…</th><th>Mass (g)</th></tr>
+   <tr><td>[B − A]</td><td>Copper wire (initially)</td><td>${cv('cu')}${SA('cu')}</td></tr><tr><td>[C − B]</td><td>Sulfur (initially)</td><td>${cv('s0')}${SA('s0')}</td></tr>
+   <tr><td>[D − A]</td><td>Copper and sulfur compound</td><td>${cv('comp')}${SA('comp')}</td></tr><tr><td>[B − A]</td><td>Copper reacted</td><td>${cv('cuR')}${SA('cuR')}</td></tr>
+   <tr><td>[(D − A) − (B − A)]</td><td>Sulfur reacted</td><td>${cv('sR')}${SA('sR')}</td></tr><tr><td>[(C − B) − sulfur reacted]</td><td>Excess sulfur</td><td>${cv('sX')}${SA('sX')}</td></tr></table>
+   <p>Copper: ${esc(W.B)} g − ${esc(A.rec)} g = <b>${cv('cu')} g</b>${SA('cu')}<br>Sulfur reacted: ${cv('comp')} g − ${cv('cuR')} g = <b>${cv('sR')} g</b>${SA('sR')}<br>
+   Mass ratio of copper / sulfur reacted: ${cv('cuR')} g ÷ ${cv('sR')} g = <b>${cv('ratio')}</b>${SA('ratio')}</p></section>
+  <section><h2>Mass Ratios of Other Groups</h2>${classTableHTML(true)}
+   <p>Average mass ratio of class (excluding your data): <b>${cv('avg')}</b>${SA('avg')}<br>Percentage difference of your ratio compared to the class average: (${cv('ratio')} − ${cv('avg')}) ÷ ${cv('avg')} × 100 = <b>${cv('pd')} %</b>${SA('pd')}</p></section>
+  <section><h2>Check question</h2><p>Mistake that makes the ratio come out high: <b>${esc(CK('qhi').v || '—')}</b>${SAk('qhi')}</p></section>`
+  + L.answersHTML(QUESTIONS()) + (calcDone() && qsDone() ? `<section><h2>Lab detective</h2>${detHTML()}</section>` : ''); }
+
+/* ======================= start ======================= */
+L.setCalc(CALC);
+L.start({id: '4a', code: 'Exp 4a', title: 'Law of Constant Composition', key: 'chem3a.4a.v1', source: 'CHEM 3A Lab Manual (department edition)',
+  blurb: 'Heat copper wire with sulfur in a crucible, weigh it before and after, find your copper to sulfur mass ratio, and compare it with the rest of the class.', fresh,
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'The law, the reaction', done: () => !!S().introSeen, open: () => true, render: renderIntro},
+    {id: 'setup', title: 'Set up & clean', short: 'Empty crucible (A)', done: doneSetup, open: () => !!S().introSeen, render: renderSetup},
+    {id: 'cu', title: 'Copper and sulfur', short: 'Weigh B and C', done: doneCu, open: doneSetup, render: renderCu},
+    {id: 'heat', title: 'Heat and react', short: 'Burn off, weigh D', done: doneHeat, open: doneCu, render: renderHeat},
+    {id: 'obs', title: 'Observe & clean up', short: 'After the reaction', done: doneObs, open: doneHeat, render: renderObs},
+    {id: 'calc', title: 'Calculations', short: 'Mass ratio, class data', done: calcDone, open: doneObs, render: renderCalc},
+    {id: 'qs', title: 'Questions', short: 'Properties, trend', done: qsDone, open: calcDone, render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => !!S().detSeen && calcDone() && qsDone(), open: () => calcDone() && qsDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => doneObs() && calcDone() && qsDone(), render: el => L.reportStation(el)}],
+  report: {data: dataHTML, calc: calcHTML, summary: () => `${S().W.size} wire; Cu/S ${S().calc.v.ratio || ''}; class avg ${S().calc.v.avg || ''}; ${S().calc.v.pd || ''} %`,
+    payload: () => ({env: S().env, A: S().A, W: S().W, R: S().R, O: S().O, calc: S().calc.v, as: S().calc.as, ck: S().ck, ans: S().ans, ansAssist: S().ansAssist, notes: S().notes})},
+  refs: `<div class="ref"><b>From your masses</b><br>Copper (initially) = B − A<br>Sulfur (initially) = C − B<br>Compound = D − A<br>Copper reacted = B − A (all of it is assumed to react)<br>Sulfur reacted = (D − A) − (B − A)<br>Excess sulfur = (C − B) − sulfur reacted</div>
+   <div class="ref"><b>Mass ratio</b><br>ratio = copper reacted ÷ sulfur reacted<br>% difference = (yours − class average) ÷ class average × 100</div>
+   <div class="ref"><b>Significant figures</b><br>Adding or subtracting: keep the fewest decimal places.<br>Multiplying or dividing: keep the fewest significant figures.</div>
+   <div class="ref"><b>Yellow sheet</b><table><tr><td>Cu</td><td>63.55 g/mol</td></tr><tr><td>S</td><td>32.06 g/mol</td></tr><tr><td>O</td><td>16.00 g/mol</td></tr></table></div>`,
+  sources: '<p>Procedure, report sheet and questions follow Exp 4a in the FCC CHEM 3A Lab Manual (department edition, Fall 2026). The crucible’s contents follow real chemistry: copper reacts with sulfur, a thick wire can keep an unreacted copper core, the extra sulfur burns off over several minutes, and heating long after it is dry slowly oxidizes the product. Warm crucibles read light on an analytical balance. The other groups’ ratios come from the same model with typical technique, so they differ the way real class data do.</p>',
+  videos: [{id: 'oy7dm7qZiXY', title: 'The Law of Conservation of Mass (Dr. Dan)'}, {id: 'c3m2L5Ni3wk', title: 'Significant figures (Dr. Dan)'}, {id: 'FEl475fUSqY', title: 'Percents you will see in chemistry (Dr. Dan)'}]});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  if (Math.abs(THEO - 3.9645) > 0.001) bad('theoretical ratio ' + THEO);
+  if (Math.abs(prod(1, 1, 0) - 1.2522) > 0.0005 || Math.abs(LOSS - 0.1009) > 0.0005) bad('Cu2S / Cu2O masses');
+  /* careful small wire, fully converted, stopped within a minute of dry, cooled 5 min: within 2 % of 3.96 */
+  for (const cu of [0.45, 0.55, 0.65]) for (const over of [0, 0.5, 1]){ const r = ratioOf({cu, f: 1, ox: 1 - Math.exp(-KOX * over), wA: warmOff(Tof(5)), wD: warmOff(Tof(5)), cru: rnd(13.9, 16.9)}); if (Math.abs(r / THEO - 1) > 0.02) bad(`careful small ${cu} g: ${r.toFixed(3)}`); }
+  for (let i = 0; i < 50; i++){ const r = ratioOf({cu: rnd(0.45, 0.65), f: rnd(0.97, 1), cru: 15}); if (r < THEO * 0.985 || r > THEO * 1.045) bad('careful small range ' + r.toFixed(3)); }
+  const mc = k => { const z = SIZES[k]; let t = 0; for (let i = 0; i < 300; i++) t += ratioOf({cu: rnd(...z.m), f: rnd(...z.f), cru: 15}); return t / 300; };
+  const ms = mc('small'), mm = mc('medium'), ml = mc('large'); if (!(ml > mm + 0.05 && mm > ms + 0.03)) bad(`size trend ${ms.toFixed(2)} ${mm.toFixed(2)} ${ml.toFixed(2)}`);
+  const base = {cu: 0.55, f: 0.99, cru: 15, exact: true}, r0 = ratioOf(base), w = o => ratioOf(Object.assign({}, base, o));
+  if (!(w({left: 0.01}) < r0 - 0.1)) bad('leftover sulfur should lower the ratio');
+  if (!(w({ox: 1 - Math.exp(-KOX * 10)}) > r0 + 0.1)) bad('overheating should raise the ratio');
+  if (!(w({res: 0.015}) > r0 + 0.1)) bad('skipped cleaning should raise the ratio');
+  if (!(w({wA: warmOff(Tof(2.5))}) > r0 + 0.02)) bad('warm A should raise the ratio');
+  if (!(w({wD: warmOff(Tof(2.5))}) > r0 + 0.1)) bad('warm D should raise the ratio');
+  if (!(w({f: 0.89}) > r0 + 0.3)) bad('uncovered copper should raise the ratio');
+  { const a = warmOff(Tof(2)), b = warmOff(Tof(3)), c = warmOff(Tof(5)); if (!(a < -0.005 && a > -0.031 && b < -0.003 && Math.abs(c) < 0.0005 && Tof(1) > 100)) bad('warm offsets / cooling'); }
+  for (const m0 of [1.6, 2.5, 3.9]){ const te = tEnd(m0); if (te < 5 || te > 11) bad('burn-off time ' + te.toFixed(1)); if (Math.abs(burnLeft(m0, 0) - m0) > 1e-9 || burnLeft(m0, te) !== 0) bad('burn ends');
+    let p = m0; for (let t = 0.5; t <= te + 1; t += 0.5){ const q = burnLeft(m0, t); if (q > p) bad('burn not monotonic'); p = q; } if (!(burnLeft(m0, te - 1) > 0.003)) bad('traces visible a minute before dry'); }
+  /* class table: stable per seed, 13 other groups, mixed sizes */
+  const sd = 424242, t1 = JSON.stringify(classTable(sd)); if (t1 !== JSON.stringify(classTable(sd))) bad('class table not stable'); if (t1 === JSON.stringify(classTable(sd + 1))) bad('class table ignores seed');
+  const T = classTable(sd); if (T.length !== 13 || T.some(r => !/^[A-M]$/.test(r.g))) bad('class table groups'); ['S', 'M', 'L'].forEach(z => { if (T.filter(r => r.size === z).length < 4) bad('class sizes'); });
+  if (T.some(r => +r.ratio < 3 || +r.ratio > 5.5)) bad('class ratio range');
+  /* calc checker with test masses (real CALC defs under probe keys) */
+  const bak = JSON.stringify(S().calc);
+  try { S().calc = {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}; TESTM = {A: '15.2345', B: '15.7890', C: '18.4321', D: '15.9290'};
+    const probe = (k, val) => { const pk = 'zz' + k; CALC[pk] = CALC[k]; const box = document.createElement('div'); box.hidden = true; box.innerHTML = L.cInput(pk); document.body.appendChild(box); L.wireCalc(box);
+      box.querySelector('#c_' + pk).value = val; box.querySelector(`[data-ck="${pk}"]`).click(); const ok = !!S().calc.ok[pk]; box.remove(); ['v', 'ok', 'as', 'tried', 'fb', 'h', 'tries'].forEach(f => delete S().calc[f][pk]); delete CALC[pk]; return ok; };
+    KEYS.forEach(k => { if (!probe(k, L.answerFor(k))) bad(`${k} rejects its own answer ${L.answerFor(k)}`); });
+    const d = DV(); if (probe('ratio', (d.sR / d.cu).toFixed(4))) bad('accepts inverted ratio'); if (!/sulfur ÷ copper/.test(CALC.ratio.wrong(+(d.sR / d.cu).toFixed(4)) || '')) bad('no message for inverted ratio');
+    if (probe('comp', (d.C - d.A).toFixed(4))) bad('accepts C for D'); if (!/use D/.test(CALC.comp.wrong(+(d.C - d.A).toFixed(4)) || '')) bad('no message for C for D');
+    if (probe('sR', d.s0.toFixed(4))) bad('accepts all sulfur as sulfur reacted'); if (probe('cu', (-d.cu).toFixed(4))) bad('accepts reversed subtraction');
+    if (probe('ratio', d.ratio.toPrecision(rsf() + 1))) bad('accepts extra sig figs on the ratio');
+    const rows = classRows().map(r => +r.ratio), mean = rows.reduce((a, b) => a + b, 0) / 13; if (Math.abs(CALC.avg.want() - mean) > 1e-12 || rows.length !== 13) bad('average must be the 13 other groups');
+    const withOwn = ((mean * 13 + d.ratio) / 14).toFixed(2); if (Math.abs(+withOwn - mean) > 0.006 && probe('avg', withOwn)) bad('accepts an average that includes your own ratio');
+    if (probe('pd', (-d.pd).toFixed(2)) && Math.abs(d.pd) > 0.2) bad('accepts reversed % difference'); }
+  finally { TESTM = null; S().calc = JSON.parse(bak); L.save(); L.render(); }
+  return out.length ? [...new Set(out)] : 'OK'; };
+</script>
+</body></html>
