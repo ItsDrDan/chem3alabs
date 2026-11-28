@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 11a Synthesis of Alum · CHEM 3A Virtual Lab Hub</title>
+<meta name="description" content="Virtual Exp 11a: dissolve aluminum foil in KOH, convert it to alum with sulfuric acid, crystallize it in an ice bath, collect it by vacuum filtration, and find your percent yield.">
+<link rel="stylesheet" href="../../shared/lab.css?v=6">
+<!-- Exp 11a Synthesis of Alum (FCC CHEM 3A Lab Manual, department edition, Fall 2026).
+     2 Al + 2 KOH + 6 H2O -> 2 K[Al(OH)4] + 3 H2;  2 K[Al(OH)4] + H2SO4 -> 2 Al(OH)3 + K2SO4 + 2 H2O;
+     2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O;  K2SO4 + Al2(SO4)3 + 24 H2O -> 2 KAl(SO4)2·12H2O.
+     Overall 2 Al + 2 KOH + 4 H2SO4 + 22 H2O -> 2 KAl(SO4)2·12H2O + 3 H2 (1 mol Al : 1 mol alum). Al 26.98, alum 474.4 g/mol.
+     Physics: the foil reacts at a rate that rises with temperature (the beaker warms itself; some benches are sluggish and need a brief
+     warm-up); foil left when the acid goes in is lost. 7.5 mL of 6.0 M H2SO4 first neutralizes the extra KOH, then turns Al(OH)3 into
+     Al3+; acid added without stirring (or dumped) makes lumps that dissolve slowly and spatters. Boiling spatters solution (less with a
+     watch glass). Alum solubility in the cold mother liquor follows s = s0·e^(0.042 T) g/mL; crystals need a nucleus (some solutions stay
+     supersaturated until the wall is scratched) and grow toward equilibrium in about 2 min. Rinses carry crystals out of the beaker and
+     dissolve some product (cold 50 % alcohol dissolves the least). Crystals hold liquid that leaves with time under vacuum and in air.
+     Calibrated to FA26/SU26 class data (26 students): Al 0.41-0.52 g, careful yield about 80-92 %. Pure functions are tested by selfTest(). -->
+<style>
+.hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold[aria-pressed="true"]{background:#d9f2ee;box-shadow:inset 0 0 0 3px var(--teal)}
+.tog[aria-pressed="true"]{background:#e8f6ee;border-color:var(--ok)}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
+.gauges .g{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.gauges small{display:block;font-size:12px;color:var(--muted);font-weight:700}.gauges b{font-size:15px}
+.live{font-weight:700;margin:6px 0 0}
+.ledger td:nth-child(2){text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+@media(max-width:900px){.bench.kb .ctl{order:-1}}
+</style>
+</head><body>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=5"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
+const S = () => L.S; const save = () => L.save();
+const env = () => S().env, B = () => S().P;
+const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
+const log = t => { S().log.push(t); };
+
+/* ================= physics (pure: E = this bench's hidden values, P = the batch) ================= */
+const MM_AL = 26.98, MM_ALUM = 474.4, MM_AOH = 78.00, MM_ANH = 258.2, M_KOH = 1.5, M_ACID = 6.0, ACID_ML = 7.5, ROOM = 22;
+const relax = (x, tgt, dt, tau) => tgt + (x - tgt) * Math.exp(-dt / tau);
+const solM = (E, T) => E.s0 * Math.exp(0.042 * T);   /* alum (hydrate) in the K2SO4-rich mother liquor, g/mL */
+const solW = T => 0.05 * Math.exp(0.042 * T);         /* alum in pure water, g/mL (about 0.13 g/mL at 22 °C) */
+const solA = T => 0.25 * solW(T);                     /* alum in 50 % ethanol, g/mL */
+const nAl = P => P.al / MM_AL;
+function newBatch(){ return {al: 0, koh: 0,
+  rx: {t: 0, left: 1, T: ROOM, spat: 0, boil: 0, warm: 0, hot: 0, leftEnd: null},
+  ac: {pumped: false, added: 0, unstir: 0, dumped: false, stir: false, spat: 0, lumps: 0, cover: null, t: 0, T: 30, solid: 1, floor: 0, boil: 0, spat2: 0, evap: 0, hiT: 0, addDone: false},
+  cr: {T: 30, bench: 0, ice: 0, iceMade: false, inIce: false, alc: '', alcT: ROOM, alcIce: 0, scratch: 0, onset: null, supT: 0, C: 0, swirled: false, unsw: 0, crust: false, A: 0, V: 0, gunk: 0, spatG: 0},
+  fl: {paper: false, damp: null, vac: false, dumped: false, slow: 0, left: 0, onF: 0, thru: 0, rinse: [], rLoss: 0, last: 'ml', tv: 0, off: '', C0: 0},
+  pm: {xfer: '', paperLoss: 0, onWG: 0, air: 0, gunk: 0}}; }
+/* KOH reaction: the rate rises with temperature, and the reacting foil warms the beaker */
+const rxK = (E, T) => Math.exp(0.035 * (T - 30)) / E.tau;
+const rxFloor = P => P.koh > 0 && nAl(P) > 0 ? Math.max(0, 1 - (M_KOH * P.koh / 1000) / nAl(P)) : 0;
+const rxAct = (E, P) => rxK(E, P.rx.T) * Math.max(0, P.rx.left - rxFloor(P));
+function rxStep(E, P, dt, heat){ const r = P.rx, fl = rxFloor(P), k = rxK(E, r.T), act = k * (r.left - fl);
+  const tgt = heat === 'high' ? 112 : heat === 'low' ? 68 : ROOM + Math.min(20, 90 * act);
+  r.T = Math.min(101, relax(r.T, tgt, dt, heat ? 1.6 : 2.2)); r.left = fl + (r.left - fl) * Math.exp(-k * dt); r.t += dt;
+  if (heat) r.hot += dt; if (heat === 'low') r.warm += dt;
+  if (r.T >= 100){ r.boil += dt; r.spat = 1 - (1 - r.spat) * Math.exp(-0.03 * dt); } }
+const pieces = left => left > 0.004 ? Math.max(1, Math.round(12 * Math.pow(left, 0.6))) : 0;
+/* acid: neutralization heat; acid that is not stirred in makes lumps of Al(OH)3. H2SO4 neutralizes the extra KOH first, then dissolves the Al(OH)3. */
+function acidAdd(E, P, dv, stir){ const a = P.ac; dv = Math.min(dv, ACID_ML - a.added); if (dv <= 0) return 0; a.added += dv; a.T = Math.min(98, a.T + 2.9 * dv);
+  if (!stir) a.unstir += dv; a.lumps = Math.max(a.lumps, Math.min(1, a.unstir / 4)); return dv; }
+function acidFloor(P){ const nA = nAl(P) * (1 - P.rx.left), nH = M_ACID * P.ac.added / 1000, nK = M_KOH * P.koh / 1000;
+  return nA > 0 ? clamp(1 - Math.max(0, nH - 0.5 * nK) / (1.5 * nA), 0, 1) : 0; }
+function dissStep(E, P, dt, heat){ const a = P.ac; a.floor = acidFloor(P);
+  const tgt = heat === 'high' ? 115 : heat === 'med' ? 88 : ROOM; a.T = Math.min(101, relax(a.T, tgt, dt, 2.5)); a.t += dt; a.hiT = Math.max(a.hiT, a.T);
+  const k = a.T > 55 ? 0.62 * Math.exp(0.05 * (a.T - 88)) * (1 - 0.5 * a.lumps) : 0.01;
+  a.solid = a.floor + Math.max(0, a.solid - a.floor) * Math.exp(-k * dt);
+  if (a.T >= 100){ a.boil += dt; a.spat2 = 1 - (1 - a.spat2) * Math.exp(-(a.cover ? 0.01 : 0.032) * dt); a.evap += dt * (a.cover ? 0.35 : 0.9); }
+  else if (a.T > 70) a.evap += dt * (a.cover ? 0.04 : 0.15); }
+/* what is in the beaker when it comes off the hot plate */
+function seal(E, P){ const c = P.cr, a = P.ac, r = P.rx, keep = (1 - r.spat) * (1 - a.spat) * (1 - a.spat2), nR = nAl(P) * (1 - r.left);
+  c.A = nR * keep * (1 - E.misc) * (1 - a.solid) * MM_ALUM; c.gunk = nR * keep * a.solid * MM_AOH; c.spatG = nR * (1 - keep) * MM_ALUM;
+  c.V = Math.max(12, P.koh + a.added - a.evap - r.boil * 0.9); c.T = a.T; r.leftEnd = r.left; }
+const superR = (E, c) => c.A / Math.max(1e-6, solM(E, c.T) * c.V);
+function crStep(E, P, dt, where){ const c = P.cr;
+  c.T = where === 'ice' ? relax(c.T, 1.5, dt, 3.0) : relax(c.T, ROOM, dt, 8);
+  if (where === 'ice') c.ice += dt; else c.bench += dt;
+  if (c.alc === 'ice'){ c.alcT = relax(c.alcT, 1.5, dt, 4); c.alcIce += dt; }
+  const s = superR(E, c);
+  if (c.onset == null && s > 1.3){ c.supT += dt; if (c.supT >= (E.scratch ? E.delay2 : E.delay)) c.onset = c.ice + c.bench; }
+  if (c.onset != null){ const eq = Math.max(0, c.A - solM(E, c.T) * c.V); c.C += (eq - c.C) * (1 - Math.exp(-dt / 2)); if (!c.swirled){ c.unsw += dt; if (c.unsw > 3) c.crust = true; } } }
+function scratch(E, P){ const c = P.cr; c.scratch++; if (c.onset == null && superR(E, c) > 1.05){ c.onset = c.ice + c.bench; return true; } return false; }
+/* filtration */
+function dump(E, P){ const c = P.cr, f = P.fl; f.dumped = true; f.vac0 = f.vac; f.C0 = c.C; f.left = c.C * E.leftF * (c.crust ? 2.2 : 1); f.onF = c.C - f.left;
+  if (!f.damp){ f.thru = f.onF * E.thru; f.onF -= f.thru; } if (!f.vac){ f.slow = f.onF * 0.015; f.onF -= f.slow; } }
+function rinse(E, P, kind){ const f = P.fl, T = kind === 'alc' ? P.cr.alcT : ROOM, sol = kind === 'alc' ? solA(T) : solW(T);
+  const moved = f.left * 0.75; f.left -= moved; f.onF += moved; const loss = Math.min(f.onF * 0.5, 0.35 * 10 * sol); f.onF -= loss; f.rLoss += loss; f.rinse.push(kind); f.last = kind; return loss; }
+/* liquid still held by the crystals, g per g of crystals */
+function wetR(P){ const f = P.fl, r0 = f.last === 'water' ? 0.36 : f.last === 'alc' ? 0.28 : 0.32, tau = f.last === 'water' ? 30 : 10;
+  const rv = 0.03 + r0 * Math.exp(-f.tv / 1.4); return 0.004 + (rv - 0.004) * Math.exp(-P.pm.air / tau); }
+function transfer(E, P, careful){ const f = P.fl, pm = P.pm; pm.xfer = careful ? 'careful' : 'quick'; const lf = careful ? E.paperF : E.quickF;
+  pm.paperLoss = f.onF * lf; pm.onWG = f.onF - pm.paperLoss; pm.gunk = P.cr.gunk * (1 - lf); }
+const onWatch = P => P.pm.xfer ? P.pm.onWG * (1 + wetR(P)) + P.pm.gunk : 0;
+const wetWord = r => r > 0.12 ? 'wet and shiny, clumped together' : r > 0.05 ? 'damp, sticking in clumps' : r > 0.015 ? 'somewhat dry, a little damp' : 'dry, white and crumbly';
+const feel = T => T >= 99.5 ? 'boiling' : T > 70 ? 'very hot' : T > 45 ? 'hot' : T > 30 ? 'warm' : T > 18 ? 'about room temperature' : T > 6 ? 'cool' : 'ice-cold';
+
+/* ================= bench values ================= */
+const BEAKER = {150: [82, 92], 200: [90, 102], 250: [100, 111]};
+const fresh = () => { const sz = L.pick([150, 200, 250]), r = BEAKER[sz];
+  return {env: {sz, beaker: +rnd(r[0], r[1]).toFixed(4), wg: +rnd(28, 50).toFixed(4), tau: Math.random() < 0.3 ? +rnd(5.5, 7.5).toFixed(2) : +rnd(2.6, 3.4).toFixed(2),
+      s0: +rnd(0.024, 0.031).toFixed(4), scratch: Math.random() < 0.4, delay: +rnd(1, 4).toFixed(2), delay2: +rnd(10, 14).toFixed(2), leftF: +rnd(0.10, 0.16).toFixed(3),
+      thru: +rnd(0.03, 0.07).toFixed(3), paperF: +rnd(0.005, 0.012).toFixed(4), quickF: +rnd(0.04, 0.08).toFixed(3), misc: +rnd(0, 0.02).toFixed(4), cyl0: +rnd(15.6, 24.4).toFixed(2)},
+    w: {ph: 'b', recB: '', recBA: '', doorsB: '', doorsBA: '', label: false},
+    koh: {hood: null, cyl: 0, read: '', reads: [], poured: false},
+    m: {ph: 'wg', recWG: '', recWGA: '', doorsWG: '', doorsWGA: '', clean: ''},
+    P: newBatch(), log: [], rxDone: false, dissDone: false, crDone: false, flDone: false, detSeen: false}; };
+
+/* ================= press-and-hold (transfer pipet), from Exp 12b ================= */
+let HOLD = null;
+function stopHold(){ if (!HOLD) return; const H0 = HOLD, {btn, h, id} = H0; HOLD = null; clearInterval(id); const dt = Math.min(0.2, (performance.now() - H0.last) / 1000); if (dt > 0) h.tick(dt); btn.setAttribute('aria-pressed', 'false'); h.stop(); }
+function wireHold(btn, h){ if (!btn) return;
+  const start = () => { if (HOLD) return; btn.setAttribute('aria-pressed', 'true'); if (h.start) h.start();
+    const H0 = HOLD = {btn, h, last: performance.now(), id: 0}; H0.id = setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - H0.last) / 1000); H0.last = t; h.tick(dt); }, 50); };
+  btn.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); /* stops the iOS long-press gesture, which otherwise eats the next tap */
+  btn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} start(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
+  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
+  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
+  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault()); btn.onclick = e => e.preventDefault(); }
+window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
+
+/* ================= sped-up lab clock (0.5 lab min per 110 ms) ================= */
+let RUN = null, RUNID = 0;
+const mmss = m => { const t = Math.round(m * 60); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const RUNLAB = {rx: 'Letting the foil react', rxw: 'Warming briefly on the hot plate (low)', rxh: 'Heating on high', diss: 'Warming on the hot plate (medium)', dissh: 'Heating on high',
+  bench: 'Cooling on the bench', ice: 'Cooling in the ice bath', vac: 'Drawing air through the crystals', air: 'Air drying on the watch glass'};
+function stepFor(kind, dt){ const E = env(), P = B();
+  if (kind === 'rx') rxStep(E, P, dt, ''); else if (kind === 'rxw') rxStep(E, P, dt, 'low'); else if (kind === 'rxh') rxStep(E, P, dt, 'high');
+  else if (kind === 'diss') dissStep(E, P, dt, 'med'); else if (kind === 'dissh') dissStep(E, P, dt, 'high');
+  else if (kind === 'bench' || kind === 'ice'){ const was = P.cr.onset; crStep(E, P, dt, kind); if (was == null && P.cr.onset != null) RUN.onset = true; }
+  else if (kind === 'vac') P.fl.tv += dt; else if (kind === 'air') P.pm.air += dt; }
+function startRun(kind, min){ if (RUN) return; RUN = {kind, left: min, done: 0, total: min}; save(); clearInterval(RUNID); RUNID = setInterval(tick, 110); rer(); }
+function tick(){ if (!RUN){ clearInterval(RUNID); return; } const dt = Math.min(0.5, RUN.left); stepFor(RUN.kind, dt); RUN.left -= dt; RUN.done += dt; save();
+  if (RUN.left <= 1e-9) return endRun(false);
+  redraw(); const t = $('runTxt'); if (t) t.innerHTML = runText(); liveGauges(); }
+function endRun(early){ clearInterval(RUNID); const r = RUN; RUN = null; if (!r) return; finishRun(r, early); save(); rer(); }
+const runText = () => RUN ? `${RUNLAB[RUN.kind]}: <b>${mmss(RUN.done)}</b> of ${mmss(RUN.total)}` : '';
+const runCtl = () => `<div class="panel"><p id="runTxt" role="status" style="margin:0">${runText()}</p><div class="btnrow"><button class="btn" id="stopRun">Stop the clock now</button></div></div>`;
+function finishRun(r, early){ const P = B(), E = env();
+  if (['rx', 'rxw', 'rxh'].includes(r.kind)){ /* KOH reaction */
+    const n = pieces(P.rx.left); if (r.kind === 'rxh') note('Heated the KOH reaction on high: it boiled and spattered.');
+    L.say(`${mmss(P.rx.t)} since the KOH went in. ${n ? `About ${n} small piece${n > 1 ? 's' : ''} of foil left${rxAct(E, P) < 0.02 ? ', and the bubbling has slowed down a lot' : ''}.` : 'No foil left. The solution is black and the bubbling has stopped.'}${P.rx.T >= 99.5 ? ' It is boiling and spitting droplets.' : ''}`, n ? '' : 'ok'); }
+  else if (r.kind === 'diss' || r.kind === 'dissh') L.say(`Heating: ${mmss(P.ac.t)}. ${solidWord(P.ac.solid)}.${P.ac.T >= 99.5 ? ' The solution is boiling' + (P.ac.cover ? ' under the watch glass.' : ' and spattering.') : ''}`, P.ac.T >= 99.5 ? 'warn' : P.ac.solid < 0.008 ? 'ok' : '');
+  else if (r.kind === 'bench') L.say(`The beaker sat on the bench for ${mmss(P.cr.bench)}. It feels ${feel(P.cr.T)}.`, '');
+  else if (r.kind === 'ice') L.say(`${mmss(P.cr.ice)} in the ice bath. The beaker feels ${feel(P.cr.T)}. ${xtalWord(P)}.${r.onset ? ' Crystals started to form: swirl the beaker.' : ''}`, r.onset ? 'ok' : '');
+  else if (r.kind === 'vac') L.say(`Vacuum on for ${mmss(P.fl.tv)}. The crystals look ${wetWord(wetR(P))}.`, '');
+  else if (r.kind === 'air') L.say(`Air dried ${Math.round(P.pm.air)} min. The crystals look ${wetWord(wetR(P))}.`, ''); }
+
+/* ================= art (glassware drawn in the Art kit style) ================= */
+let K = null;
+const GL = '#5b7184';
+const hs = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
+function beakerArt(cx, yb, w, h, o = {}){ const x0 = cx - w / 2, x1 = cx + w / 2, top = yb - h;
+  const P = `M${x0 - 4} ${top - 3} L${x0} ${top + 1} V${yb - 4} Q${x0} ${yb} ${x0 + 4} ${yb} H${x1 - 4} Q${x1} ${yb} ${x1} ${yb - 4} V${top + 1} L${x1 + 4} ${top - 3}`;
+  const cl = K.clip(`M${x0} ${top - 6} V${yb - 4} Q${x0} ${yb} ${x0 + 4} ${yb} H${x1 - 4} Q${x1} ${yb} ${x1} ${yb - 4} V${top - 6} Z`);
+  let s = o.shadow === false ? '' : K.shadow(cx, yb + 1, w * .6, 2.5);
+  if (o.lv > 0.3) s += K.liquid({xL: x0, xR: x1, y: yb - o.lv, yb: yb + 1, c: o.c || '#dbe7f2', op: o.op == null ? .8 : o.op, d: 1.3, clip: cl});
+  if (o.inner) s += `<g clip-path="${cl}">${o.inner}</g>`;
+  s += K.glass(P, {sw: 1.5}) + K.hl(x0 + 3.5, top + 5, yb - 7, 2.4, .75);
+  if (o.marks !== false){ const n = 4, ys = [...Array(n)].map((_, i) => yb - 8 - (h - 16) * (i + 1) / (n + 1)); s += K.ticks(x1 - 10, ys, 6, {stroke: '#7b8a97', sw: .9}); }
+  if (o.tape) s += `<rect x="${cx - 13}" y="${top + h * .28}" width="26" height="9" rx="1.5" fill="#fff" stroke="#b9c6d2" stroke-width=".7"/><path d="M${cx - 9} ${top + h * .28 + 5.5} q3 -3 5 0 t5 0 t5 0" stroke="#1e293b" stroke-width="1" fill="none"/>`;
+  if (o.label) s += K.label(cx, yb + 13, o.label, {fs: 9});
+  return s; }
+function hotplate(cx, yb, w, heat){ const x = cx - w / 2;
+  let s = K.shadow(cx, yb + 1, w * .58, 3) + `<rect x="${x}" y="${yb - 20}" width="${w}" height="20" rx="3" fill="${K.enamel()}" stroke="#94a3b1"/><rect x="${x + 2}" y="${yb - 7}" width="${w - 4}" height="5" rx="2" fill="${K.navy()}" opacity=".85"/>`;
+  s += `<rect x="${x + 5}" y="${yb - 25.5}" width="${w - 10}" height="6" rx="1.6" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`;
+  if (heat) s += `<rect x="${x + 6}" y="${yb - 24.8}" width="${w - 12}" height="4.6" rx="1.4" fill="#f97316" opacity="${heat > 1 ? .75 : .38}"/>`;
+  const kx = x + 14, ky = yb - 13, ang = [-130, -10, 110][heat || 0] * Math.PI / 180;
+  s += `<circle cx="${kx}" cy="${ky}" r="5.6" fill="${K.metalV()}" stroke="#4d5864" stroke-width=".7"/><path d="M${kx} ${ky} l${(4.4 * Math.cos(ang)).toFixed(2)} ${(4.4 * Math.sin(ang)).toFixed(2)}" stroke="#12324a" stroke-width="1.6" stroke-linecap="round"/>`;
+  s += `<circle cx="${x + w - 11}" cy="${yb - 13}" r="2.6" fill="${heat ? '#ef4444' : '#7b8692'}" stroke="#334155" stroke-width=".5"/>`;
+  return s + K.label(cx, yb + 13, heat ? (heat > 1 ? 'hot plate: high' : 'hot plate: warm') : 'hot plate', {fs: 9}); }
+function watchGlass(cx, y, w, o = {}){ const a = cx - w / 2, b = cx + w / 2;
+  let s = `<path d="M${a} ${y} Q${cx} ${y + 9} ${b} ${y} Q${cx} ${y + 5.2} ${a} ${y} Z" fill="${K.glassFill()}" stroke="${GL}" stroke-width="1.2" stroke-linejoin="round"/><path d="M${a + w * .18} ${y + 2.6} Q${cx - w * .1} ${y + 4.6} ${cx + w * .05} ${y + 4.4}" stroke="#fff" stroke-width="1.1" fill="none" opacity=".8"/>`;
+  if (o.drops) for (let i = 0; i < 7; i++) s += `<circle cx="${(a + 8 + hs(i) * (w - 16)).toFixed(1)}" cy="${(y + 5 + hs(i + 9) * 2).toFixed(1)}" r="1.2" fill="#fff" stroke="#94a3b8" stroke-width=".4"/>`;
+  return s; }
+function xtal(x, y, r){ return `<path d="M${x.toFixed(1)} ${(y - r).toFixed(1)} L${(x + r * .8).toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${(y + r).toFixed(1)} L${(x - r * .8).toFixed(1)} ${y.toFixed(1)} Z" fill="#f8fbff" stroke="#8fa3b6" stroke-width=".6"/><path d="M${(x - r * .8).toFixed(1)} ${y.toFixed(1)} H${(x + r * .8).toFixed(1)}" stroke="#cbd5e1" stroke-width=".4"/>`; }
+function heap(cx, yb, w, n, seed = 0, r = 2.4){ let s = ''; for (let i = 0; i < n; i++){ const u = hs(i + seed), v = hs(i * 3 + seed + 7), row = Math.floor(i / 9);
+  s += xtal(cx + (u - .5) * w * (1 - row * .14), yb - r - row * r * 1.25 - v * r * .6, r * (.75 + hs(i + 31) * .45)); } return s; }
+function foilBits(cx, yb, w, n, seed = 0){ let s = ''; for (let i = 0; i < n; i++){ const x = cx + (hs(i + seed) - .5) * w, y = yb - 2 - hs(i * 5 + seed) * 6, z = 3 + hs(i + 17) * 2.5;
+  s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(z * .9).toFixed(1)} ${(-z * .5).toFixed(1)} l${(z * .6).toFixed(1)} ${(z * .7).toFixed(1)} l${(-z * .5).toFixed(1)} ${(z * .5).toFixed(1)} l${(-z * 1.1).toFixed(1)} ${(-z * .2).toFixed(1)} Z" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`; } return s; }
+function bubbles(cx, yb, w, h, n, seed = 0){ let s = ''; for (let i = 0; i < n; i++) s += `<circle cx="${(cx + (hs(i + seed) - .5) * w).toFixed(1)}" cy="${(yb - 3 - hs(i * 7 + seed) * h).toFixed(1)}" r="${(0.8 + hs(i + 3) * 1.1).toFixed(2)}" fill="none" stroke="#fff" stroke-width=".8" opacity=".9"/>`; return s; }
+function stirRod(x1, y1, x2, y2){ return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#8aa1b4" stroke-width="3.6" stroke-linecap="round"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="#eef5fa" stroke-width="1.4" stroke-linecap="round"/>`; }
+function cylinder100(cx, yb, V){ const x0 = cx - 11, x1 = cx + 11, y0 = yb - 12, px = 1.5, top = y0 - 100 * px - 14;
+  let s = K.shadow(cx, yb, 24, 2.5) + `<path d="M${cx - 21} ${yb} H${cx + 21} L${cx + 16} ${yb - 9} H${cx - 16} Z" fill="${K.plastic()}" stroke="${GL}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  const cl = K.clip(`M${x0} ${top} V${yb - 9} H${x1} V${top} Z`);
+  if (V > 0.2) s += K.liquid({xL: x0, xR: x1, y: y0 - V * px, yb: yb - 9, c: '#d7e6f5', op: .85, d: 1.6, clip: cl, stroke: '#3b5266'});
+  s += K.glass(`M${x0 - 3} ${top - 2} L${x0} ${top + 2} V${yb - 9} H${x1} V${top + 2} L${x1 + 2} ${top - 3}`, {sw: 1.4}) + K.hl(x0 + 2.5, top + 6, yb - 14, 2, .8);
+  for (let v = 0; v <= 100; v += 5){ const y = y0 - v * px; s += `<line x1="${x0}" x2="${x0 + (v % 10 ? 4 : 8)}" y1="${y}" y2="${y}" stroke="#22303c" stroke-width="${v % 10 ? .6 : .9}"/>`; if (v && v % 20 === 0) s += `<text x="${x0 + 10}" y="${y + 2.6}" font-size="7" font-weight="700" fill="#22303c">${v}</text>`; }
+  return s + K.label(cx, yb + 13, '100-mL cylinder', {fs: 9}); }
+function bottle(x, yb, w, h, l1, l2, band){ let s = K.shadow(x + w / 2, yb, w * .65, 2.4);
+  s += `<path d="M${x + w * .3} ${yb - h} h${w * .4} v-9 h-${w * .4} z" fill="${K.plastic()}" stroke="${GL}"/><rect x="${x + w * .26}" y="${yb - h - 15}" width="${w * .48}" height="7" rx="1.5" fill="${K.navy()}"/>`;
+  s += `<rect x="${x}" y="${yb - h}" width="${w}" height="${h}" rx="5" fill="${K.plastic()}" stroke="${GL}" stroke-width="1.3"/><rect x="${x + 1}" y="${yb - h + 10}" width="${w - 2}" height="${h - 14}" rx="3" fill="${K.liq('#dbe7f2', .7)}"/>` + K.hl(x + 3.5, yb - h + 4, yb - 6, 2.4, .9);
+  s += `<rect x="${x + 4}" y="${yb - h * .62}" width="${w - 8}" height="${h * .36}" rx="2" fill="#fff" stroke="#94a3b8"/><rect x="${x + 4}" y="${yb - h * .62}" width="${w - 8}" height="3.5" rx="1.5" fill="${band || '#b3261e'}"/>`;
+  return s + `<text x="${x + w / 2}" y="${yb - h * .62 + 13}" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">${esc(l1)}</text><text x="${x + w / 2}" y="${yb - h * .62 + 22}" font-size="7.5" text-anchor="middle" fill="#111">${esc(l2)}</text>`; }
+function pumpBottle(x, yb){ let s = bottle(x, yb, 48, 66, 'H₂SO₄', '6.0 M', '#7c3aed');
+  return s.replace(/<rect x="[^"]+" y="[^"]+" width="[^"]+" height="7" rx="1.5" fill="[^"]+"\/>/, '') + `<rect x="${x + 20}" y="${yb - 98}" width="8" height="24" fill="${K.metalV()}" stroke="#4d5864" stroke-width=".6"/><rect x="${x + 13}" y="${yb - 104}" width="22" height="8" rx="2" fill="${K.navy()}"/><path d="M${x + 35} ${yb - 100} h16 v5" stroke="#12324a" stroke-width="3" fill="none" stroke-linecap="round"/>` + K.label(x + 24, yb + 13, 'pump: 7.5 mL', {fs: 9}); }
+function pipetArt(x, yTip, squeeze, drop){ const yb = yTip - 44; let s = `<path d="M${x - 1.6} ${yTip} L${x - 2.6} ${yb} H${x + 2.6} L${x + 1.6} ${yTip} Z" fill="${K.plastic()}" stroke="#7b8a97" stroke-width=".8"/>`;
+  s += `<ellipse cx="${x}" cy="${yb - 11}" rx="${squeeze ? 4.2 : 6.5}" ry="12" fill="${K.plastic()}" stroke="#7b8a97" stroke-width="1"/>` + K.hl(x - 3, yb - 19, yb - 4, 1.4, .8);
+  if (drop) s += `<ellipse cx="${x}" cy="${yTip + 5}" rx="1.6" ry="2.4" fill="#e9e3f7" stroke="#7c3aed" stroke-width=".6"/>`; return s; }
+function clockArt(x, y, label, min, frac){ let s = `<rect x="${x}" y="${y}" width="92" height="46" rx="8" fill="${K.lcd()}" stroke="#05090c"/><text x="${x + 46}" y="${y + 16}" font-size="9" text-anchor="middle" fill="#cbd5e1">${esc(label)}</text><text x="${x + 46}" y="${y + 38}" font-family="ui-monospace,Menlo" font-size="19" font-weight="700" text-anchor="middle" fill="#7ef0b0">${mmss(min)}</text>`;
+  if (frac != null) s += `<rect x="${x + 8}" y="${y + 42}" width="${(76 * clamp(frac, 0, 1)).toFixed(1)}" height="2" fill="#7ef0b0"/>`; return s; }
+function hood(){ return `<rect x="6" y="8" width="244" height="254" fill="#e9eef2" stroke="#9aa8b5"/><rect x="6" y="8" width="244" height="16" fill="${K.iron()}"/><text x="128" y="20" font-size="9" font-weight="700" text-anchor="middle" fill="#e2e8f0" letter-spacing=".08em">FUME HOOD</text><rect x="12" y="24" width="232" height="6" fill="${K.glassFlat()}" stroke="#9aa8b5" stroke-width=".6"/>`; }
+function iceBath(cx, yb, inner){ const w = 132, h = 104, x0 = cx - w / 2, x1 = cx + w / 2, top = yb - h, wl = yb - 66;
+  const cl = K.clip(`M${x0} ${top} V${yb - 5} Q${x0} ${yb} ${x0 + 5} ${yb} H${x1 - 5} Q${x1} ${yb} ${x1} ${yb - 5} V${top} Z`);
+  const cube = (x, y, s, r, op) => `<g transform="rotate(${r} ${x + s / 2} ${y + s / 2})" opacity="${op}"><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="3" fill="#f2f9fd" stroke="#9fc3dc" stroke-width=".9"/><path d="M${x + 3} ${y + 3} h${s * .45}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  let back = K.liquid({xL: x0, xR: x1, y: wl, yb: yb + 1, c: '#cfe6f5', op: .6, d: 1.2, clip: cl}), front = '';
+  [[x0 + 4, wl - 6, 15, 12], [x1 - 22, wl - 5, 16, -14], [x0 + 10, yb - 24, 14, 20], [x1 - 20, yb - 30, 15, 8], [x0 + 6, wl + 12, 13, -9]].forEach(([x, y, s, r]) => back += cube(x, y, s, r, .95));
+  [[cx - 30, wl - 4, 12, 18], [cx + 22, wl - 3, 13, -22]].forEach(([x, y, s, r]) => front += cube(x, y, s, r, .75));
+  return K.shadow(cx, yb + 1, w * .6, 3) + `<g clip-path="${cl}">${back}</g>` + (inner || '') + `<g clip-path="${cl}">${front}</g>` + K.glass(`M${x0 - 5} ${top - 3} L${x0} ${top + 1} V${yb - 5} Q${x0} ${yb} ${x0 + 5} ${yb} H${x1 - 5} Q${x1} ${yb} ${x1} ${yb - 5} V${top + 1} L${x1 + 5} ${top - 3}`, {sw: 1.6}) + K.hl(x0 + 4, top + 6, yb - 8, 2.8, .7) + K.label(cx, yb + 13, 'ice bath (600-mL beaker)', {fs: 9}); }
+/* Büchner funnel on a side-arm flask, clamped to a stand, hose to the vacuum line */
+function filterRig(cx, yb, o){ const f = B().fl; let s = '';
+  s += K.rod(cx - 92, 40, yb - 6, 7) + K.base(cx - 126, yb - 8, 92, 8);
+  const FL = `M${cx - 10} ${yb - 112} V${yb - 82} L${cx - 42} ${yb - 7} Q${cx - 45} ${yb} ${cx - 37} ${yb} H${cx + 37} Q${cx + 45} ${yb} ${cx + 42} ${yb - 7} L${cx + 10} ${yb - 82} V${yb - 112}`;
+  s += K.shadow(cx, yb + 1, 50, 3);
+  if (o.filtrate > 0.5){ const lv = Math.min(60, 2 + o.filtrate * 0.55); s += K.liquid({xL: cx - 46, xR: cx + 46, y: yb - lv, yb: yb + 1, c: o.backflow ? '#cfe3f3' : '#eadfba', op: .75, d: 1, clip: K.clip(FL + 'Z')}); }
+  s += K.glass(FL, {sw: 1.6}) + K.glass(`M${cx + 10} ${yb - 105} L${cx + 34} ${yb - 101} V${yb - 95} L${cx + 10} ${yb - 98}`, {sw: 1.2}) + `<path d="M${cx - 30} ${yb - 30} L${cx - 20} ${yb - 60}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`;
+  s += K.bar(cx - 86, yb - 100, 70, 6) + K.boss(cx - 96, yb - 105, 15, 15) + K.jaw(cx, yb - 104, 22, 14);
+  /* hose */
+  s += o.hose ? K.hose(`M${cx + 34} ${yb - 98} C${cx + 80} ${yb - 96} ${cx + 110} ${yb - 160} 394 150`) : K.hose(`M${cx + 70} ${yb - 4} C${cx + 100} ${yb - 30} ${cx + 130} ${yb - 130} 394 150`);
+  s += `<rect x="388" y="136" width="26" height="28" rx="3" fill="${K.metalV()}" stroke="#4d5864" stroke-width=".7"/><rect x="${o.vac ? 397 : 386}" y="${o.vac ? 122 : 146}" width="${o.vac ? 8 : 30}" height="${o.vac ? 16 : 7}" rx="2.5" fill="${o.vac ? '#1f7a45' : '#b3261e'}"/>` + K.label(401, 178, o.vac ? 'vacuum on' : 'vacuum off', {fs: 9, fill: o.vac ? '#1f7a45' : '#7a2b24'});
+  /* rubber adapter and Büchner funnel */
+  s += `<path d="M${cx - 14} ${yb - 122} H${cx + 14} L${cx + 10} ${yb - 108} H${cx - 10} Z" fill="#3f4650" stroke="#1d242b" stroke-width=".6"/>`;
+  const top = yb - 196, BU = `M${cx - 38} ${top} V${top + 30} Q${cx - 38} ${top + 36} ${cx - 30} ${top + 39} L${cx - 7} ${top + 50} V${yb - 100} H${cx + 7} V${top + 50} L${cx + 30} ${top + 39} Q${cx + 38} ${top + 36} ${cx + 38} ${top + 30} V${top} Z`;
+  s += `<path d="${BU}" fill="${K.porcelain()}" stroke="#8a8478" stroke-width="1.2" stroke-linejoin="round"/><path d="M${cx - 31} ${top + 6} V${top + 30}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`;
+  s += `<ellipse cx="${cx}" cy="${top}" rx="38" ry="9" fill="#ede7db" stroke="#8a8478" stroke-width="1.2"/>`;
+  const inner = `<ellipse cx="${cx}" cy="${top + 1}" rx="33" ry="7" fill="${o.paper ? (o.damp ? '#eef1f4' : '#ffffff') : '#d9d2c4'}" stroke="${o.paper ? '#b6c0ca' : '#a59d8d'}" stroke-width=".8"/>`;
+  s += inner; if (!o.paper) for (let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; s += `<circle cx="${(cx + Math.cos(a) * 20 * (i % 2 ? .5 : 1)).toFixed(1)}" cy="${(top + 1 + Math.sin(a) * 4 * (i % 2 ? .5 : 1)).toFixed(1)}" r="1.1" fill="#6b6457"/>`; }
+  if (o.paper && !o.damp) s += `<path d="M${cx + 18} ${top + 6} q10 -3 14 -9" stroke="#b6c0ca" stroke-width="1.6" fill="#fff"/>`;
+  if (o.pool) s += `<ellipse cx="${cx}" cy="${top + 1}" rx="31" ry="6" fill="${K.liq('#eadfba', .7)}"/>`;
+  if (o.cake > 0) s += `<g clip-path="${K.clip(`M${cx - 32} ${top - 6} H${cx + 32} V${top + 8} H${cx - 32} Z`)}">${heap(cx, top + 6, 54, o.cake, 3, 2.2)}</g>`;
+  s += K.label(cx, top - 14, 'Büchner funnel', {fs: 9}) + K.label(cx, yb + 13, 'side-arm flask', {fs: 9});
+  return s; }
+
+/* the reaction beaker's look at each stage */
+const BK = () => { const sz = env().sz; return {w: sz === 150 ? 56 : sz === 200 ? 60 : 64, h: sz === 150 ? 66 : sz === 200 ? 74 : 82, sz}; };
+const lvPx = vol => { const b = BK(); return vol / b.sz * (b.h - 10) * 1.05; };
+function solidWord(x){ return x > 0.3 ? 'Many white chunks of solid' : x > 0.06 ? 'Some white chunks of solid' : x > 0.008 ? 'A few tiny white specks' : 'No solid left: clear, tan solution'; }
+function xtalWord(P){ const c = P.cr; if (c.onset == null) return 'No crystals yet'; const f = c.A ? c.C / c.A : 0; return f < 0.15 ? 'A few small crystals' : f < 0.5 ? 'Crystals growing on the bottom' : 'Lots of white crystals'; }
+function mixColor(P, st){ const r = P.rx, a = P.ac;
+  if (st === 'koh') return {c: Art.mix('#dfe8f0', '#2f3439', clamp((1 - r.left) * 1.3, 0, 1)), op: .88};
+  if (!a.added) return {c: '#2f3439', op: .9};
+  if (!a.addDone || a.t === 0){ return {c: Art.mix('#2f3439', '#d6d2ca', clamp(a.added / 2.5, 0, 1)), op: .95}; }
+  const d = clamp(1 - a.solid, 0, 1); return {c: Art.mix('#d6d2ca', '#e2cf9e', d), op: .95 - .4 * d}; }
+function reactionBeaker(cx, yb, st, o = {}){ const P = B(), b = BK(), E = env(); let inner = '', vol = 0, col = {c: '#dbe7f2', op: .8};
+  if (st === 'weigh') inner = foilBits(cx, yb, b.w - 14, Math.round(clamp(o.al / 0.035, 0, 16)));
+  else if (st === 'koh'){ vol = P.koh; col = mixColor(P, 'koh'); const n = pieces(P.rx.left); inner = foilBits(cx, yb, b.w - 14, P.koh ? n : Math.round(P.al / 0.035));
+    if (P.koh) inner += bubbles(cx, yb, b.w - 12, lvPx(vol) - 2, Math.round(clamp(rxAct(E, P) * 120, 0, 18)), 2); }
+  else if (st === 'acid'){ vol = P.koh + P.ac.added - P.ac.evap; col = mixColor(P, 'acid'); const sp = P.ac.addDone && P.ac.t ? Math.round(clamp(P.ac.solid * 26, 0, 22)) : 0;
+    for (let i = 0; i < sp; i++) inner += `<rect x="${(cx - b.w / 2 + 6 + hs(i) * (b.w - 12)).toFixed(1)}" y="${(yb - 4 - hs(i + 5) * Math.max(2, lvPx(vol) - 5)).toFixed(1)}" width="${(1.6 + hs(i + 9) * 2.2).toFixed(1)}" height="${(1.6 + hs(i + 2) * 1.8).toFixed(1)}" rx=".6" fill="#fbfaf7" stroke="#a8a294" stroke-width=".4"/>`;
+    if (P.ac.T >= 99.5) inner += bubbles(cx, yb, b.w - 12, lvPx(vol) - 2, 14, 5); }
+  else if (st === 'cryst' || st === 'filter'){ const c = P.cr; vol = st === 'filter' ? (P.fl.dumped ? 0 : c.V) : c.V; col = {c: '#e6d6a8', op: .5};
+    const g = st === 'filter' ? (P.fl.dumped ? P.fl.left : c.C) : c.C, n = Math.round(clamp(g / 0.25, 0, 30)); inner = heap(cx, yb, b.w - 12, n, 1, 2.3);
+    if (c.crust && g > 0.05) for (let i = 0; i < Math.min(10, n); i++) inner += xtal(cx + (i % 2 ? 1 : -1) * (b.w / 2 - 3), yb - 8 - hs(i) * (b.h * .4), 2);
+    if (st === 'filter' && P.fl.dumped && P.fl.rinse.length && P.fl.rinse.length < 3) vol = 2; }
+  return beakerArt(cx, yb, b.w, b.h, {lv: lvPx(vol), c: col.c, op: col.op, inner, tape: S().w.label, label: o.label === false ? '' : `${b.sz}-mL beaker`}); }
+
+function sceneSVG(){ const s = S(), st = s.station, E = env(), P = B(); K = Art.kit(); let o = K.room(420, 300, 262), desc = '';
+  const BAL = (txt, item) => K.balance({x: 168, y: 238, w: 200, h: 24, text: txt, lcd: {x: 290, y: 243, w: 70, h: 14, fs: 10}, shield: {x: 176, y: 96, w: 184, h: 142}, pan: {cx: 268, y: 226, w: 96}}) + item + K.label(268, 282, 'analytical balance', {fs: 9});
+  if (st === 'weigh'){ const on = BALON(); const W = s.w, al = P.al;
+    o += `<path d="M14 258 L86 253 L92 260 L20 264 Z" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".8"/><path d="M28 257 l14 -2 M50 255 l16 -1 M70 254 l10 -1" stroke="#fff" stroke-width=".8"/>` + K.label(52, 282, 'aluminum foil', {fs: 9});
+    const bk = reactionBeaker(0, 0, 'weigh', {al, label: false});
+    o += on ? BAL('g', `<g transform="translate(268 226)">${bk}</g>`) : BAL('0.0000', '') + `<g transform="translate(132 262)">${reactionBeaker(0, 0, 'weigh', {al})}</g>`;
+    desc = `Analytical balance with ${on ? 'the reaction beaker on the pan' : 'an empty pan'}. ${al ? 'Small pieces of aluminum foil are in the beaker.' : 'The beaker is empty.'}`; }
+  else if (st === 'koh'){ const r = P.rx, K2 = s.koh, heat = RUN && RUN.kind === 'rxw' ? 1 : RUN && RUN.kind === 'rxh' ? 2 : 0;
+    if (K2.hood !== false) o += hood();
+    const hx = K2.hood === false ? 300 : 120; o += hotplate(hx, 262, 104, heat) + `<g transform="translate(${hx} 236.5)">${reactionBeaker(0, 0, 'koh', {label: false})}</g>`;
+    if (r.T >= 99.5){ const top = 236.5 - BK().h; o += `<path d="M${hx - 12} ${top - 6} q-6 -14 4 -24 M${hx + 8} ${top - 6} q6 -14 -3 -26" stroke="#e5e7eb" stroke-width="6" fill="none" stroke-linecap="round" opacity=".85"/>` + [0, 1, 2, 3].map(i => `<circle cx="${hx - 30 + i * 20}" cy="${top - 4 - (i % 2) * 7}" r="1.6" fill="#64748b"/>`).join(''); }
+    o += bottle(K2.hood === false ? 30 : 262, 262, 44, 72, 'KOH', '1.5 M', '#1d4a6b');
+    if (!K2.poured) o += cylinder100(K2.hood === false ? 110 : 360, 262, K2.cyl);
+    if (K2.poured) o += clockArt(K2.hood === false ? 20 : 262, 16, 'KOH reaction', r.t, null);
+    desc = `${K2.hood === false ? 'On the open bench' : 'In the fume hood'}: the reaction beaker on a hot plate (${heat ? 'on' : 'off'}). ${K2.poured ? `KOH is in the beaker; ${pieces(r.left) ? `about ${pieces(r.left)} pieces of foil are left` : 'no foil is left and the solution is black'}.` : `The 100-mL graduated cylinder holds ${K2.cyl ? 'some KOH' : 'nothing yet'}.`}`; }
+  else if (st === 'acid'){ const a = P.ac, heat = RUN && RUN.kind === 'diss' ? 1 : RUN && RUN.kind === 'dissh' ? 2 : 0, hx = 120, yb = 236.5, top = yb - BK().h;
+    o += hood() + hotplate(hx, 262, 104, heat) + `<g transform="translate(${hx} ${yb})">${reactionBeaker(0, 0, 'acid', {label: false})}</g>`;
+    if (!a.addDone) o += stirRod(hx + 14, top - 24, hx - 4 + (a.stir ? (Math.round(performance.now() / 300) % 2 ? 10 : -10) : 0), yb - 4);
+    if (a.cover) o += watchGlass(hx, top - 4, BK().w + 22, {drops: a.T > 85});
+    if (a.T >= 99.5) o += a.cover ? '' : `<path d="M${hx - 10} ${top - 8} q-6 -14 4 -24" stroke="#e5e7eb" stroke-width="6" fill="none" stroke-linecap="round" opacity=".85"/>`;
+    const left = ACID_ML - a.added;
+    if (a.pumped && !a.addDone) o += `<g transform="translate(205 262)">${beakerArt(0, 0, 34, 40, {lv: left / 50 * 34, c: '#ece6f8', op: .85, label: '50-mL beaker'})}</g>`;
+    if (HOLD && !a.addDone) o += pipetArt(hx - 8, top + 6, true, true); else if (a.pumped && !a.addDone && a.added < ACID_ML) o += pipetArt(232, 216, false, false);
+    o += pumpBottle(300, 262);
+    if (a.addDone) o += clockArt(262, 16, 'on the hot plate', a.t, null);
+    desc = `Fume hood: the reaction beaker on a hot plate (${heat ? 'on' : 'off'})${a.cover ? ', covered with a watch glass' : ''}. ${a.addDone ? solidWord(a.solid) + '.' : `About ${about(a.added)} mL of the 7.5 mL of sulfuric acid added.`}`; }
+  else if (st === 'cryst'){ const c = P.cr, E2 = env(); const bk = reactionBeaker(0, 0, 'cryst', {label: false});
+    if (c.iceMade){ o += iceBath(150, 262, (c.inIce ? `<g transform="translate(132 254)">${bk}</g>` : '') + (c.alc === 'ice' ? `<g transform="translate(182 254)">${beakerArt(0, 0, 30, 40, {lv: 22, c: '#eef3fa', op: .7, shadow: false})}</g>` : '')); }
+    if (!c.inIce) o += `<g transform="translate(${c.iceMade ? 300 : 150} 262)">${reactionBeaker(0, 0, 'cryst')}</g>`;
+    if (c.alc === 'bench') o += `<g transform="translate(370 262)">${beakerArt(0, 0, 30, 40, {lv: 22, c: '#eef3fa', op: .7, label: '50 % alcohol'})}</g>`;
+    else if (!c.alc) o += bottle(350, 262, 40, 62, 'Ethanol', '50 %', '#1f7a45');
+    if (RUN_SCRATCH) o += stirRod(c.inIce ? 152 : 312, 150, c.inIce ? 112 : 274, 246);
+    o += clockArt(20, 16, c.inIce ? 'in the ice bath' : 'on the bench', c.inIce ? c.ice : c.bench, c.inIce ? c.ice / 15 : null);
+    desc = `The reaction beaker is ${c.inIce ? 'in an ice bath' : 'on the bench'}. It feels ${feel(c.T)}. ${xtalWord(P)}.`; void E2; }
+  else if (st === 'filter'){ const f = P.fl, c = P.cr; const filt = (f.dumped ? c.V : 0) + f.rinse.length * 10 + (f.off === 'vac' ? 25 : 0);
+    o += filterRig(200, 262, {paper: f.paper, damp: f.damp, vac: f.vac && !f.off, hose: f.off !== 'hose', filtrate: filt, backflow: f.off === 'vac', pool: POUR > 0, cake: f.dumped ? Math.round(clamp(f.onF / 0.22, 1, 34)) : 0});
+    o += `<g transform="translate(330 262)">${reactionBeaker(0, 0, 'filter')}</g>`;
+    if (c.alc && f.rinse.filter(x => x === 'alc').length < 3) o += `<g transform="translate(388 262)">${beakerArt(0, 0, 26, 36, {lv: (30 - 10 * f.rinse.filter(x => x === 'alc').length) / 30 * 18, c: '#eef3fa', op: .7, shadow: true})}</g>`;
+    o += K.washBottle(18, 178, .9);
+    if (f.dumped) o += clockArt(20, 16, 'vacuum on', f.tv, null);
+    desc = `Vacuum filtration: Büchner funnel on a side-arm flask, clamped to a stand, hose to the vacuum line (${f.vac && !f.off ? 'on' : 'off'}). ${f.paper ? 'Filter paper is in the funnel' + (f.damp ? ', dampened' : '') + '.' : 'No filter paper yet.'} ${f.dumped ? 'Crystals are on the paper.' : ''}`; }
+  else if (st === 'mass'){ const on = BALON(), m = s.m, pm = P.pm, n = Math.round(clamp(pm.onWG / 0.22, 1, 34));
+    const wg = `${watchGlass(0, -7, 84)}${pm.xfer ? heap(0, -3, 44, n, 5, 2.4) : ''}`;
+    o += on ? BAL('g', `<g transform="translate(268 226)">${wg}</g>`) : BAL('0.0000', '') + `<g transform="translate(${pm.xfer ? 110 : 120} 258)">${wg}</g>`;
+    if (!pm.xfer) o += `<ellipse cx="66" cy="254" rx="34" ry="6" fill="#fff" stroke="#b6c0ca"/>` + `<g clip-path="${K.clip('M32 230 H100 V258 H32 Z')}">${heap(66, 256, 40, Math.round(clamp(P.fl.onF / 0.22, 1, 34)), 3, 2.2)}</g>` + K.label(66, 282, 'crystals on filter paper', {fs: 9});
+    if (m.clean) o += K.label(330, 40, 'Cleaned up', {fs: 10, fill: '#1f7a45'});
+    desc = `Analytical balance with ${on ? 'the watch glass on the pan' : 'an empty pan'}. ${pm.xfer ? `Alum crystals are on the watch glass; they look ${wetWord(wetR(P))}.` : 'The crystals are still on the filter paper.'}`; }
+  const svg = `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; K = null; return svg; }
+let RUN_SCRATCH = false, POUR = 0;
+const redraw = () => { const sc = $('scn'); if (sc) sc.innerHTML = sceneSVG(); };
+function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>`; }
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const about = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
+const gauges = list => `<div class="gauges">${list.map(([l, v, id]) => `<div class="g"><small>${l}</small><b${id ? ` id="${id}"` : ''}>${v}</b></div>`).join('')}</div>`;
+function liveGauges(){ const P = B(), E = env(), set = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+  set('gFoil', foilTxt()); set('gBub', bubTxt()); set('gT', feel(S().station === 'koh' ? P.rx.T : S().station === 'acid' ? P.ac.T : P.cr.T)); set('gSol', P.ac.addDone ? solidWord(P.ac.solid) : '');
+  set('gX', xtalWord(P)); set('gAc', `about ${about(P.ac.added)} of 7.5 mL`); set('gDry', wetWord(wetR(P))); void E; }
+const foilTxt = () => { const n = pieces(B().rx.left); return n > 6 ? 'many small pieces' : n > 2 ? 'a few pieces' : n ? '1 or 2 small pieces' : 'none'; };
+const bubTxt = () => { const a = rxAct(env(), B()); return a > 0.08 ? 'fast, lots of fizzing' : a > 0.025 ? 'steady' : a > 0.003 ? 'slow, a few bubbles' : 'stopped'; };
+
+/* ================= balance ================= */
+let PAN = false;
+const BALON = () => { const b = L.balanceState('ana'); return !!(b && b.on); };
+function offPan(){ const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; b.tare = 0; b.doors = 'open'; } }
+const BALW = {id: 'ana', type: 'ana', label: 'Mass of the reaction beaker', onLabel: 'Beaker on the pan', putLabel: 'Put the beaker on the pan',
+  item: () => S().station === 'mass' ? env().wg + onWatch(B()) : env().beaker + B().al, onRecord: null};
+/* the next balance button gets the highlight: put it on, close the doors, record */
+function balHi(ready){ const b = L.balanceState('ana'), hi = (sel, x) => { const e = document.querySelector(sel); if (e) e.classList.toggle('go', !!x); };
+  hi('[data-bp="ana"]', ready && !b.on); hi('[data-bd="ana"]', ready && b.on && b.doors === 'open'); hi('[data-br="ana"]', ready && b.on && b.doors === 'closed'); hi('[data-bz="ana"]', false); }
+const balMsg = (m, k) => { const el = $('bf_ana'); if (el) el.innerHTML = fb(m, k); };
+
+/* ================= station: reference values ================= */
+const preDone = () => L.calcAll(['mmAl', 'mmAlum', 'ratio']);
+function renderPre(el){
+  el.innerHTML = `<h2>📋 Reference values</h2><p class="tip">These go in the “Reference Values from pre-lab Quiz” box of your report. Use the atomic masses in 📋 References.</p>
+  <div class="panel"><h3>The reactions</h3><p style="margin:0">2 Al + 2 KOH + 6 H₂O → 2 K[Al(OH)₄] + 3 H₂<br>2 K[Al(OH)₄] + H₂SO₄ → 2 Al(OH)₃ + K₂SO₄ + 2 H₂O<br>2 Al(OH)₃ + 3 H₂SO₄ → Al₂(SO₄)₃ + 6 H₂O<br>K₂SO₄ + Al₂(SO₄)₃ + 24 H₂O → 2 KAl(SO₄)₂·12H₂O</p>
+   <p style="margin:8px 0 0"><b>Overall:</b> 2 Al + 2 KOH + 4 H₂SO₄ + 22 H₂O → 2 KAl(SO₄)₂·12H₂O + 3 H₂</p></div>
+  <div class="calcsec"><h3>Reference values</h3><div class="cgrid">${L.cInput('mmAl')}${L.cInput('mmAlum')}${L.cInput('ratio')}</div></div>
+  ${preDone() ? fb('✅ Reference values done.', 'good') + L.nextBtn('weigh', 'Weigh the aluminum') : ''}`;
+  L.wireCalc(el); }
+
+/* ================= station: weigh the aluminum ================= */
+const weighDone = () => !!S().w.recBA && S().w.label;
+function renderWeigh(el){ const s = S(), W = s.w, P = B();
+  const steps = [[!!W.recB, 'Weigh the clean, dry reaction beaker and record its mass.'], [!!W.recBA || P.al >= 0.35, 'Tear about 0.4 g of foil into small pieces (pencil-eraser size) and add them to the beaker.'],
+    [!!W.recBA, 'Record the mass of the beaker + aluminum.'], [W.label, 'Label the beaker with your name (permanent marker).']];
+  let ctl = '', kb = false;
+  if (W.ph === 'b' || W.ph === 'ba'){ kb = true; BALW.label = W.ph === 'b' ? 'Mass of the reaction beaker' : 'Mass of the beaker + aluminum'; BALW.putLabel = 'Put the beaker on the pan'; BALW.onLabel = 'Beaker on the pan';
+    BALW.onRecord = (raw, v, info) => {
+      if (W.ph === 'b'){ if (v < 50) return balMsg('That is much too light for a glass beaker. Was the balance tared with the beaker on it? Take it off, tare the empty pan, and weigh it again.', 'bad');
+        W.recB = raw; W.doorsB = info.doors; if (info.doors !== 'closed') note('Weighed the empty beaker with the balance doors open.'); W.ph = 'ba'; L.say(`Recorded <b>${esc(raw)} g</b> for the beaker. Leave it on the pan and add the foil.`, 'ok'); save(); rer(); return; }
+      const al = v - +W.recB; if (v < 50) return balMsg('Record the beaker and the aluminum together. The balance was tared with the beaker on it, so it now shows only the foil. Take the beaker off, tare the empty pan, and put it back on.', 'bad');
+      if (al < 0.3) return balMsg('That is less aluminum than the procedure asks for (about 0.4 g). Add a few more pieces.', 'warn');
+      if (al > 0.6) return balMsg('That is a lot more than about 0.4 g. Take a piece off.', 'warn');
+      W.recBA = raw; W.doorsBA = info.doors; if (info.doors !== 'closed') note('Weighed the beaker + aluminum with the balance doors open.');
+      W.ph = 'done'; offPan(); log(`Foil: about ${Math.round(P.al / 0.035)} small pieces.`); L.say(`Recorded <b>${esc(raw)} g</b> for the beaker + aluminum.`, 'ok'); save(); rer(); };
+    ctl = L.balanceHTML(BALW);
+    if (W.ph === 'ba') ctl += `<div class="grp">Aluminum foil</div><div class="btnrow"><button class="btn" id="fBig">Tear off a few pieces and drop them in</button><button class="btn" id="fSm">Add one small piece</button><button class="btn" id="fOut">Take a piece out</button></div>`; }
+  else if (!W.label) ctl = `<div class="btnrow"><button class="btn go" id="lab">Write your name on the beaker</button></div>`;
+  el.innerHTML = `<h2>⚖️ Weigh the aluminum</h2><p class="tip">Weigh in the order the procedure gives: the empty beaker first, then the beaker with the foil in it.</p>
+   <div class="bench${kb ? ' kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${weighDone() ? fb('✅ Aluminum weighed.', 'good') + L.nextBtn('koh', 'Go to the fume hood: add KOH') : ''}`;
+  if (kb){ L.wireBalance(BALW, rer); foilHi(); }
+  const add = (d, msg) => { const b = L.balanceState('ana'); if (!b.on){ L.say('Put the beaker on the pan first, so you can watch the mass as you add foil.', 'warn'); return; }
+    if (b.doors === 'closed'){ b.doors = 'open'; } P.al = +Math.max(0, P.al + d).toFixed(4); b.recent = []; L.say(msg + ' Close the doors before you read the display.', ''); save(); rer(); };
+  on('fBig', () => add(rnd(0.07, 0.15), 'You tore off a strip of foil, cut it into small pieces and dropped them into the beaker.'));
+  on('fSm', () => add(rnd(0.01, 0.03), 'One small piece went in.'));
+  on('fOut', () => { if (P.al < 0.03) return; add(-Math.min(P.al, rnd(0.01, 0.03)), 'You took one small piece back out.'); });
+  on('lab', () => { W.label = true; L.say('Your name is on the beaker in permanent marker.', 'ok'); save(); rer(); }); }
+function foilHi(){ const W = S().w, al = B().al, b = L.balanceState('ana'), hi = (id, x) => { const e = $(id); if (e) e.classList.toggle('go', !!x); };
+  if (W.ph === 'b') return balHi(true);
+  const need = al < 0.34 ? 'big' : al < 0.40 ? 'small' : al > 0.55 ? 'out' : '';
+  hi('fBig', b.on && need === 'big'); hi('fSm', b.on && need === 'small'); hi('fOut', b.on && need === 'out'); balHi(!need); }
+
+/* ================= station: KOH ================= */
+const kohDone = () => S().rxDone;
+function renderKOH(el){ const s = S(), K2 = s.koh, P = B(), E = env(), r = P.rx;
+  const steps = [[K2.hood != null, 'Take the beaker to the fume hood (hydrogen gas and KOH mist).'], [K2.cyl > 0 || K2.poured, 'Pour about 20 mL of 1.5 M KOH into the 100-mL graduated cylinder.'],
+    [K2.poured || okRead(), 'Read the cylinder at eye level and adjust it to 20 mL.'], [K2.poured, 'Pour the KOH into the reaction beaker.'],
+    [s.rxDone, 'Let it react (about 20 min) until no foil is left and the solution is black. If it slows, warm it briefly. Do not boil.']];
+  let ctl = '';
+  if (RUN) ctl = runCtl() + gaugesKOH();
+  else if (K2.hood == null) ctl = `<div class="btnrow"><button class="btn go" id="hood">Carry the beaker to the fume hood</button><button class="btn" id="bench">Do it at my bench</button></div>`;
+  else if (!K2.cyl) ctl = `<div class="btnrow"><button class="btn go" id="cyl">Pour about 20 mL of KOH into the graduated cylinder</button></div>`;
+  else if (!K2.poured){ const rd = K2.read !== '' ? +K2.read : null, ok = okRead();
+    ctl = `<p class="tip">${rd == null ? 'Read the cylinder before you pour.' : `Your last reading: <b>${esc(K2.read)} mL</b>.`}</p><div class="btnrow"><button class="btn ${rd == null ? 'go' : ''}" id="rdC">🔍 Read the cylinder</button></div>
+     <div class="btnrow"><button class="btn ${rd != null && rd < 19.5 ? 'go' : ''}" id="cUp">Add a little more KOH</button><button class="btn ${rd != null && rd > 20.5 ? 'go' : ''}" id="cDn">Pour a little into the waste beaker</button></div>
+     <div class="btnrow"><button class="btn ${ok ? 'go' : ''}" id="pour" ${rd == null ? 'disabled' : ''}>Pour the KOH into the reaction beaker</button></div>`; }
+  else if (!s.rxDone){ const n = pieces(r.left), slow = rxAct(E, P) < 0.02 && n > 0 && r.t >= 15;
+    ctl = gaugesKOH() + `<div class="btnrow"><button class="btn ${n && !slow ? 'go' : ''}" id="w5">Wait 5 min and watch</button><button class="btn ${slow ? 'go' : ''}" id="warm">Warm it briefly on the hot plate (2 min, low)</button></div>
+     <div class="btnrow"><button class="btn" id="high">Heat it on high (3 min)</button></div>
+     <div class="btnrow"><button class="btn ${!n ? 'go' : ''}" id="done">The foil is all gone: go on to the acid →</button></div>`; }
+  el.innerHTML = `<h2>🧪 Dissolve the aluminum in KOH</h2><p class="tip">2 Al + 2 KOH + 6 H₂O → 2 K[Al(OH)₄] + 3 H₂. Keep flames away: hydrogen gas is flammable.</p>
+   <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${K2.poured && !RUN ? waitCalc() : ''}${notebook()}${kohDone() ? fb('✅ The aluminum has reacted.', 'good') + L.nextBtn('acid', 'Add the sulfuric acid') : ''}`;
+  on('stopRun', () => endRun(true));
+  on('hood', () => { K2.hood = true; L.say('The beaker is in the fume hood, on a hot plate that is turned off.', ''); save(); rer(); });
+  on('bench', () => { K2.hood = false; note('Ran the KOH reaction at the open bench instead of the fume hood.'); L.say('You stayed at your bench. The hydrogen and the fine KOH mist from this reaction will go into the room.', 'warn'); save(); rer(); });
+  on('cyl', () => { K2.cyl = E.cyl0; L.say('You poured KOH from the bottle into the 100-mL graduated cylinder. Now read it.', ''); save(); rer(); });
+  on('rdC', () => L.readScale({title: '100-mL graduated cylinder: 1.5 M KOH', value: K2.cyl, unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1, tint: '#d7e6f5'}, (raw, v, info) => {
+    K2.read = raw; K2.reads.push(raw); if (info.parallax) note('Read the KOH cylinder with the eye not level with the liquid.');
+    const ok = Math.abs(+raw - 20) <= 0.5; L.say(`Reading: <b>${esc(raw)} mL</b>. ${ok ? 'Close enough to 20 mL.' : +raw < 20 ? 'A little short of 20 mL.' : 'A little over 20 mL.'}`, ok ? 'ok' : ''); save(); rer(); }));
+  const adj = up => { const want = 20 - K2.cyl, near = Math.abs(want) <= 2.4 && (want > 0) === up; K2.cyl = +clamp(near ? 20 + rnd(-0.4, 0.4) : K2.cyl + rnd(0.6, 2.4) * (up ? 1 : -1), 1, 99).toFixed(2); K2.read = '';
+    L.say(up ? 'You added a little more KOH. Read it again.' : 'You poured a little into the waste beaker. Read it again.', ''); save(); rer(); };
+  on('cUp', () => adj(true)); on('cDn', () => adj(false));
+  on('pour', () => { if (!okRead()) note(`Poured ${K2.read} mL of KOH (the procedure says 20 mL).`); P.koh = +(K2.cyl - 0.2).toFixed(2); K2.poured = true; log(`KOH: ${K2.read} mL read on the 100-mL cylinder.`);
+    L.say('The KOH went in. Fizzing starts on the foil as hydrogen forms. While it reacts, calculate your theoretical yield below.', 'ok'); save(); rer(); });
+  on('w5', () => startRun('rx', 5)); on('warm', () => startRun('rxw', 2)); on('high', () => startRun('rxh', 3));
+  on('done', () => { const n = pieces(r.left); if (n) note(`Went on to the acid with about ${n} piece${n > 1 ? 's' : ''} of foil still unreacted.`);
+    if (r.warm > 0) log(`KOH reaction: warmed briefly (${Math.round(r.warm)} min) to finish.`); log(`KOH reaction: ${Math.round(r.t)} min; ${n ? n + ' foil pieces left' : 'black solution, no foil left'}.`);
+    s.rxDone = true; P.ac.T = r.T; L.say('On to the acid.', ''); save(); L.render(); });
+  L.wireCalc(el); }
+const okRead = () => S().koh.read !== '' && Math.abs(+S().koh.read - 20) <= 0.5;
+const gaugesKOH = () => gauges([['Foil left', foilTxt(), 'gFoil'], ['Bubbling', bubTxt(), 'gBub'], ['Beaker feels', feel(B().rx.T), 'gT'], ['Time', mmss(B().rx.t), '']]);
+function waitCalc(){ return `<div class="calcsec"><h3>While you wait: theoretical yield</h3><p class="tip">Use your recorded masses. You can also do these later at the Calculations station.</p><div class="cgrid">${L.cInput('mAl')}${L.cdone('mAl') ? L.cInput('theo') : ''}</div></div>`; }
+
+/* ================= station: acid + dissolve ================= */
+function renderAcid(el){ const s = S(), P = B(), a = P.ac;
+  const steps = [[a.pumped, 'Get 7.5 mL of 6.0 M H₂SO₄ in a 50-mL beaker (one full pump).'], [a.addDone || a.stir, 'Stir the reaction mixture with a glass rod.'], [a.addDone, 'Add the acid dropwise with a transfer pipet while you stir.'],
+    [a.cover != null, 'Cover the beaker with a watch glass.'], [s.dissDone, 'Warm on the hot plate until all the solid dissolves (clear tan, no chunks). Do not boil.']];
+  let ctl = '';
+  if (RUN) ctl = runCtl() + gaugesAcid();
+  else if (!a.pumped) ctl = `<div class="btnrow"><button class="btn go" id="pump">Press the pump once into a 50-mL beaker</button></div>`;
+  else if (!a.addDone){ ctl = gauges([['Acid added', `about ${about(a.added)} of 7.5 mL`, 'gAc'], ['Mixture', a.added ? (a.lumps > 0.3 ? 'gray-white with lumps' : 'gray-white, thick') : 'black', 'gMx']]) +
+      `<div class="btnrow"><button class="btn tog ${a.stir ? '' : 'go'}" id="stir" aria-pressed="${a.stir}">${a.stir ? '🥢 Stirring with the glass rod: on' : '🥢 Start stirring with the glass rod'}</button></div>
+      <div class="grp">Transfer pipet (press and hold)</div><div class="btnrow"><button class="btn hold ${a.stir && a.added < 7.45 ? 'go' : ''}" id="hA" aria-pressed="false">Hold: add acid drop by drop</button></div>
+      <div class="btnrow"><button class="btn" id="dumpA" ${a.added >= 7.45 ? 'disabled' : ''}>Pour the rest in all at once</button><button class="btn ${a.added >= 7.45 ? 'go' : ''}" id="aDone" ${a.added > 0.5 ? '' : 'disabled'}>Done adding acid →</button></div>
+      <p class="tip">Keyboard: focus the Hold button and hold Space.</p>`; }
+  else if (a.cover == null) ctl = `<div class="btnrow"><button class="btn go" id="cov">Cover the beaker with a watch glass</button><button class="btn" id="nocov">Heat it without a cover</button></div>`;
+  else if (!s.dissDone) ctl = gaugesAcid() + `<div class="btnrow"><button class="btn ${a.solid >= 0.008 ? 'go' : ''}" id="hM">Warm 3 min on the hot plate (medium)</button><button class="btn" id="hH">Heat 3 min on high</button></div>
+     <div class="btnrow"><button class="btn ${a.solid < 0.008 ? 'go' : ''}" id="off" ${a.t > 0 ? '' : 'disabled'}>All the solid has dissolved: take it off the heat →</button></div>`;
+  el.innerHTML = `<h2>🧴 Add the sulfuric acid and dissolve</h2><p class="tip">The acid turns K[Al(OH)₄] into Al(OH)₃ (a white solid), then dissolves it. Hot sulfuric acid is very corrosive.</p>
+   <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${s.dissDone ? fb('✅ The solid is dissolved.', 'good') + L.nextBtn('cryst', 'Cool and crystallize') : ''}`;
+  on('stopRun', () => endRun(true));
+  on('pump', () => { a.pumped = true; L.say('One full pump: 7.5 mL of 6.0 M H₂SO₄ is in your 50-mL beaker.', ''); save(); rer(); });
+  on('stir', () => { a.stir = !a.stir; save(); rer(); });
+  const live = () => { const g = $('gAc'); if (g) g.textContent = `about ${about(a.added)} of 7.5 mL`; const m = $('gMx'); if (m) m.textContent = a.lumps > 0.3 ? 'gray-white with lumps' : 'gray-white, thick';
+    const h = $('hA'); if (h) h.classList.toggle('go', a.stir && a.added < 7.45); const d = $('aDone'); if (d){ d.disabled = a.added <= 0.5; d.classList.toggle('go', a.added >= 7.45); } redraw(); };
+  wireHold($('hA'), {tick: dt => { acidAdd(env(), P, 0.45 * dt, a.stir); live(); }, stop: () => { save(); if (a.unstir > 0.5) note('Added acid without stirring.'); L.say(a.added >= 7.45 ? 'All the acid is in. The mixture is grayish white.' : a.stir ? 'Drops of acid went in while you stirred. A white solid forms where they land.' : 'Acid went in without stirring: white lumps formed where it landed.', a.stir ? '' : 'warn'); rer(); }});
+  on('dumpA', () => { const d = acidAdd(env(), P, ACID_ML, false); if (!d) return; a.dumped = true; a.lumps = 1; a.spat = +rnd(0.02, 0.04).toFixed(4); note('Poured the acid in all at once instead of dropwise: it spattered and formed lumps.');
+    L.say('The acid went in all at once. The mixture hissed and spattered some drops out of the beaker, and big white lumps formed.', 'bad'); save(); rer(); });
+  on('aDone', () => { if (a.added < 7.45) note(`Added only about ${about(a.added)} mL of the 7.5 mL of acid.`); a.addDone = true; log(`After the acid: ${a.lumps > 0.3 ? 'gray-white with lumps' : 'grayish white'}.`); L.say('Now cover it and warm it to dissolve the white solid.', ''); save(); rer(); });
+  on('cov', () => { a.cover = true; L.say('A watch glass is on the beaker.', ''); save(); rer(); });
+  on('nocov', () => { a.cover = false; note('Heated the acid solution without a watch glass cover.'); L.say('No cover. Heat with care.', 'warn'); save(); rer(); });
+  on('hM', () => startRun('diss', 3)); on('hH', () => startRun('dissh', 3));
+  on('off', () => { if (a.solid >= 0.008) note(`Took the solution off the heat with solid still in it (${solidWord(a.solid).toLowerCase()}).`); if (a.boil > 0) note(`The acid solution boiled for about ${Math.max(1, Math.round(a.boil))} min.`);
+    seal(env(), P); s.dissDone = true; log(`Heating: ${Math.round(a.t)} min; ${solidWord(a.solid).toLowerCase()}.`); L.say('The beaker is off the hot plate.', ''); save(); L.render(); }); }
+const gaugesAcid = () => gauges([['Solid in the beaker', solidWord(B().ac.solid), 'gSol'], ['Solution feels', feel(B().ac.T), 'gT']]);
+
+/* ================= station: crystallize ================= */
+function renderCryst(el){ const s = S(), P = B(), c = P.cr, E = env();
+  const steps = [[c.bench >= 2.5 || c.inIce, 'Set the beaker aside for a few minutes to cool.'], [c.iceMade, 'Make an ice bath: ice and water in the 600-mL beaker.'], [c.inIce, 'Put the beaker in the ice bath for 15 minutes.'],
+    [!!c.alc, 'Pour 30 mL of 50 % alcohol into a small beaker and chill it in the ice bath.'], [c.onset != null && c.swirled, 'No crystals after 5 min? Scratch the inside wall with the glass rod. Swirl when crystals start.'], [s.crDone, 'After 15 min in the ice, take the beaker and the alcohol to the vacuum filter.']];
+  let ctl = '';
+  if (RUN) ctl = runCtl() + gaugesCr();
+  else if (s.crDone) ctl = gaugesCr();
+  else { const nx = c.bench < 2.5 && !c.inIce ? 'bench' : !c.iceMade ? 'ice' : !c.inIce ? 'in' : !c.alc ? 'alc' : c.onset != null && !c.swirled ? 'swirl' : c.onset == null && c.ice >= 5 ? 'scr' : c.ice < 15 ? 'wait' : 'go';
+    ctl = gaugesCr() + `<div class="btnrow">${!c.inIce ? `<button class="btn ${nx === 'bench' ? 'go' : ''}" id="bch">Let it cool on the bench (3 min)</button>` : ''}${!c.iceMade ? `<button class="btn ${nx === 'ice' ? 'go' : ''}" id="mk">Make an ice bath</button>` : ''}${c.iceMade && !c.inIce ? `<button class="btn ${nx === 'in' ? 'go' : ''}" id="inI">Put the beaker in the ice bath</button>` : ''}</div>
+     ${!c.alc ? `<div class="btnrow"><button class="btn ${nx === 'alc' ? 'go' : ''}" id="alc" ${c.iceMade ? '' : 'disabled'}>Pour 30 mL of 50 % alcohol and set it in the ice bath</button></div>` : ''}
+     ${c.inIce ? `<div class="btnrow"><button class="btn ${nx === 'wait' ? 'go' : ''}" id="w5">Wait 5 min in the ice</button><button class="btn ${nx === 'scr' ? 'go' : ''}" id="scr">Scratch the inside wall with the glass rod</button><button class="btn ${nx === 'swirl' ? 'go' : ''}" id="sw" ${c.onset != null && !c.swirled ? '' : 'disabled'}>Swirl the beaker</button></div>` : ''}
+     <div class="btnrow"><button class="btn ${nx === 'go' ? 'go' : ''}" id="toF" ${c.inIce || c.bench >= 2.5 ? '' : 'disabled'}>Take it to the vacuum filter →</button></div>`; }
+  el.innerHTML = `<h2>❄️ Cool and crystallize</h2><p class="tip">Alum is much less soluble in cold water than in hot water. As the solution cools, alum crystals come out of the solution.</p>
+   <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${s.crDone ? fb('✅ Crystals ready to filter.', 'good') + L.nextBtn('filter', 'Go to the vacuum filter') : ''}`;
+  on('stopRun', () => endRun(true));
+  on('bch', () => startRun('bench', 3));
+  on('mk', () => { c.iceMade = true; L.say('Ice and water are in the 600-mL beaker.', ''); save(); rer(); });
+  on('inI', () => { if (c.T > 80) note('Put the beaker in the ice bath while it was still very hot.'); c.inIce = true; L.say('The beaker sits in the ice water. Watch for crystals.', ''); save(); rer(); });
+  on('alc', () => { c.alc = 'ice'; c.alcT = ROOM; L.say('30 mL of 50 % alcohol is chilling in a small beaker in the ice bath. Keep it away from hot plates.', ''); save(); rer(); });
+  on('w5', () => startRun('ice', 5));
+  on('scr', () => { RUN_SCRATCH = true; redraw(); setTimeout(() => { RUN_SCRATCH = false; redraw(); }, 700); const got = scratch(E, P);
+    L.say(got ? 'You scratched the inside wall with the glass rod. Tiny crystals appear at the scratches and start to spread.' : c.onset != null ? 'Crystals are already forming.' : 'You scratched the wall, but the solution is still too warm for crystals.', got ? 'ok' : ''); save(); rer(); });
+  on('sw', () => { c.swirled = true; L.say('You swirled the beaker. The crystals stay loose on the bottom instead of crusting on the wall.', 'ok'); save(); rer(); });
+  on('toF', () => { if (s.crDone) return; if (c.ice < 14.75) note(`Filtered after ${mmss(c.ice)} in the ice bath (the procedure says 15 min).`); if (c.onset == null) note('Took the beaker to the filter before any crystals formed.');
+    if (c.crust) note('Crystals crusted on the beaker wall (not swirled when they started).'); log(`Crystals: ${c.onset == null ? 'none' : 'first seen at ' + mmss(c.onset) + (c.scratch ? ' (after scratching)' : '')}; ${mmss(c.ice)} in the ice bath.`);
+    s.crDone = true; L.say('You carried the beaker and the alcohol to the vacuum filter.', ''); save(); L.render(); }); }
+const gaugesCr = () => { const c = B().cr; return gauges([['Beaker feels', feel(c.T), 'gT'], ['Crystals', xtalWord(B()), 'gX'], ['In the ice', mmss(c.ice), ''], ['50 % alcohol', c.alc === 'ice' ? (c.alcT < 6 ? 'ice-cold' : 'chilling') : c.alc ? 'room temperature' : 'not poured yet', '']]); };
+
+/* ================= station: vacuum filtration ================= */
+function renderFilter(el){ const s = S(), P = B(), f = P.fl, c = P.cr, E = env(), nAlc = f.rinse.filter(x => x === 'alc').length;
+  const steps = [[f.paper, 'Set a filter paper in the Büchner funnel so it covers all the holes.'], [f.damp != null, 'Dampen the paper so it stays in place.'], [f.vac, 'Turn on the vacuum. Leave it on.'],
+    [f.dumped, 'Swirl the beaker and dump the crystals into the center of the paper.'], [nAlc >= 3 || f.tv > 0, 'Rinse: 10 mL of cold 50 % alcohol into the beaker, swirl, pour onto the crystals. Use all 30 mL.'],
+    [f.tv >= 3, 'Leave the vacuum on a few minutes until the crystals look somewhat dry.'], [s.flDone, 'Disconnect the hose from the flask, then turn off the vacuum.']];
+  let ctl = '';
+  if (RUN) ctl = runCtl() + gauges([['Crystals look', wetWord(wetR(P)), 'gDry']]);
+  else if (!f.paper) ctl = `<div class="btnrow"><button class="btn go" id="pap">Set the filter paper flat in the funnel</button></div>`;
+  else if (f.damp == null) ctl = `<div class="btnrow"><button class="btn go" id="dmp">Dampen it with a few drops of DI water</button><button class="btn" id="nod">Skip that: it looks fine</button></div>`;
+  else if (!f.dumped) ctl = `<div class="btnrow"><button class="btn ${!f.vac ? 'go' : ''}" id="vac" ${f.vac ? 'disabled' : ''}>${f.vac ? 'Vacuum is on' : 'Turn on the vacuum'}</button></div><div class="btnrow"><button class="btn ${f.vac ? 'go' : ''}" id="dmpC">Swirl and dump the crystals onto the paper</button></div>`;
+  else if (f.tv === 0) ctl = gauges([['Crystals left in the beaker', leftWord(), ''], ['Rinses', f.rinse.length ? f.rinse.map(x => x === 'alc' ? 'alcohol' : 'water').join(', ') : 'none yet', '']]) +
+     `<div class="btnrow">${c.alc ? `<button class="btn ${nAlc < 3 ? 'go' : ''}" id="rA" ${nAlc >= 3 ? 'disabled' : ''}>Rinse with 10 mL of the 50 % alcohol (${nAlc}/3)</button>` : `<button class="btn go" id="getA">Get 30 mL of 50 % alcohol</button>`}<button class="btn" id="rW">Rinse with DI water from the wash bottle</button></div>
+     <div class="btnrow"><button class="btn ${nAlc >= 3 ? 'go' : ''}" id="dry1">Leave the vacuum on 1 min</button></div>`;
+  else if (!s.flDone) ctl = gauges([['Vacuum time', mmss(f.tv), ''], ['Crystals look', f.poked ? wetWord(wetR(P)) : 'poke them to check', 'gDry']]) +
+     `<div class="btnrow"><button class="btn ${f.tv < 3 ? 'go' : ''}" id="dry1">Leave the vacuum on 1 more min</button><button class="btn" id="poke">Poke the crystals gently with the stir rod</button></div>
+     <div class="btnrow"><button class="btn ${f.tv >= 3 ? 'go' : ''}" id="hoseOff">Disconnect the hose, then turn off the vacuum</button><button class="btn" id="vacOff">Turn off the vacuum first</button></div>`;
+  el.innerHTML = `<h2>🌀 Vacuum filtration</h2><p class="tip">The vacuum pulls the liquid through the filter paper into the side-arm flask and leaves the crystals on the paper.</p>
+   <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${s.flDone ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your alum') : ''}`;
+  on('stopRun', () => endRun(true));
+  on('pap', () => { f.paper = true; L.say('The filter paper lies flat and covers every hole in the funnel.', ''); save(); rer(); });
+  on('dmp', () => { f.damp = true; L.say('A few drops of DI water: the paper sticks flat to the funnel plate.', ''); save(); rer(); });
+  on('nod', () => { f.damp = false; note('Did not dampen the filter paper.'); L.say('The dry paper sits loosely on the plate.', 'warn'); save(); rer(); });
+  on('vac', () => { f.vac = true; L.say('The vacuum is on. You can hear air rushing through the paper.', ''); save(); rer(); });
+  on('dmpC', () => { if (!f.vac) note('Dumped the crystals before turning on the vacuum.'); dump(E, P); POUR = 1; setTimeout(() => { POUR = 0; redraw(); }, 900);
+    L.say(`${!f.damp ? 'The dry paper lifted at one edge and some liquid and fine crystals ran under it. ' : ''}${!f.vac ? 'With no vacuum the liquid drains very slowly. ' : ''}The crystals landed on the paper. ${leftWord()} stay in the beaker.`, f.damp && f.vac ? '' : 'warn'); save(); rer(); });
+  on('getA', () => { c.alc = 'bench'; c.alcT = ROOM; note('The rinse alcohol was not chilled in the ice bath.'); L.say('You poured 30 mL of 50 % alcohol. It is at room temperature.', 'warn'); save(); rer(); });
+  on('rA', () => { if (nAlc >= 3) return; rinse(E, P, 'alc'); L.say(`You swirled 10 mL of ${c.alcT < 6 ? 'ice-cold' : c.alcT < 15 ? 'cool' : 'room-temperature'} 50 % alcohol in the beaker and poured it over the crystals. ${leftWord()} left in the beaker.`, ''); save(); rer(); });
+  on('rW', () => { rinse(E, P, 'water'); note('Rinsed the crystals with DI water.'); L.say(`You rinsed with DI water from the wash bottle. ${leftWord()} left in the beaker. The crystals on the paper look a little smaller.`, 'warn'); save(); rer(); });
+  on('dry1', () => { if (f.tv === 0){ if (nAlc < 3 && !f.rinse.includes('water')) note(`Used ${nAlc} of the 3 alcohol rinses.`); if (f.left > 0.05) note('Some crystals were left in the beaker.'); } startRun('vac', 1); });
+  on('poke', () => { f.poked = true; L.say(`You poke the crystals: they look ${wetWord(wetR(P))}.`, ''); save(); rer(); });
+  const end = first => { f.off = first; f.vac = false; if (first === 'vac') note('Turned off the vacuum before disconnecting the hose: water backed up into the side-arm flask.');
+    if (f.tv < 2.5) note(`Vacuum dried the crystals only ${mmss(f.tv)}.`); log(`Filtration: rinses ${f.rinse.map(x => x === 'alc' ? 'alcohol' : 'water').join(', ') || 'none'}; ${mmss(f.tv)} under vacuum; crystals ${wetWord(wetR(P))}.`);
+    s.flDone = true; L.say(first === 'vac' ? 'You turned off the vacuum with the hose still on. Water from the vacuum line ran back into the side-arm flask.' : 'Hose off, then vacuum off. Nothing backed up.', first === 'vac' ? 'warn' : 'ok'); save(); L.render(); };
+  on('hoseOff', () => end('hose')); on('vacOff', () => end('vac')); }
+const leftWord = () => { const f = B().fl, x = f.C0 ? f.left / f.C0 : 0; return x > 0.08 ? 'Lots of crystals' : x > 0.025 ? 'Some crystals' : x > 0.006 ? 'A few crystals' : 'Almost no crystals'; };
+
+/* ================= station: weigh the alum ================= */
+const massDone = () => !!S().m.recWGA && !!S().m.clean;
+function renderMass(el){ const s = S(), m = s.m, P = B(), pm = P.pm, dry = wetR(P) < 0.015;
+  const steps = [[!!m.recWG, 'Weigh a clean, dry watch glass and record its mass.'], [!!pm.xfer, 'Transfer the crystals from the filter paper to the watch glass.'], [dry || !!m.recWGA, 'Let the crystals air dry on the watch glass.'],
+    [!!m.recWGA, 'Weigh the watch glass + alum and record the mass.'], [!!m.clean, 'Clean up.']];
+  let ctl = '', kb = false;
+  if (RUN) ctl = runCtl() + gauges([['Crystals look', wetWord(wetR(P)), 'gDry']]);
+  else if (m.ph === 'wg' || m.ph === 'wga'){ kb = true; BALW.label = m.ph === 'wg' ? 'Mass of the watch glass' : 'Mass of the watch glass + alum'; BALW.putLabel = 'Put the watch glass on the pan'; BALW.onLabel = 'Watch glass on the pan';
+    BALW.onRecord = (raw, v, info) => {
+      if (v < 20) return balMsg('That is too light for a watch glass. Tare the empty pan, then put the watch glass on.', 'bad');
+      if (m.ph === 'wg'){ if (pm.xfer) return; m.recWG = raw; m.doorsWG = info.doors; if (info.doors !== 'closed') note('Weighed the watch glass with the balance doors open.'); offPan(); m.ph = 'xfer'; L.say(`Recorded <b>${esc(raw)} g</b> for the watch glass.`, 'ok'); save(); rer(); return; }
+      m.recWGA = raw; m.doorsWGA = info.doors; m.r = +wetR(P).toFixed(4); if (info.doors !== 'closed') note('Weighed the watch glass + alum with the balance doors open.'); if (m.r > 0.03) note(`Weighed the alum while it still looked ${wetWord(m.r)}.`);
+      log(`Weighed alum: crystals looked ${wetWord(m.r)}.`); offPan(); m.ph = 'clean'; L.say(`Recorded <b>${esc(raw)} g</b> for the watch glass + alum.`, 'ok'); save(); rer(); };
+    if (m.ph === 'wga' && !BALON() && !dry && !m.waitOK) ctl = gauges([['Crystals look', wetWord(wetR(P)), 'gDry'], ['Air drying', Math.round(pm.air) + ' min', '']]) + `<div class="btnrow"><button class="btn go" id="air">Let them air dry 10 min</button><button class="btn" id="now">Weigh them now</button></div>`;
+    else ctl = (m.ph === 'wga' ? gauges([['Crystals look', wetWord(wetR(P)), 'gDry'], ['Air drying', Math.round(pm.air) + ' min', '']]) : '') + L.balanceHTML(BALW); }
+  else if (m.ph === 'xfer') ctl = `<div class="btnrow"><button class="btn go" id="xC">Scrape the crystals onto the watch glass with the spatula</button><button class="btn" id="xQ">Tip the paper over the watch glass quickly</button></div>`;
+  else if (m.ph === 'clean' && !m.clean) ctl = `<div class="grp">Clean up</div><div class="btnrow"><button class="btn go" id="cl1">Alum to solids waste, filtrate to inorganic aqueous waste, paper and pipet to the trash</button></div><div class="btnrow"><button class="btn" id="cl2">Pour the filtrate down the sink</button></div>`;
+  el.innerHTML = `<h2>⚖️ Weigh your alum</h2><p class="tip">Weigh the empty watch glass first, then the watch glass with your alum on it.</p>
+   <div class="bench${kb ? ' kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   ${notebook()}${massDone() ? fb('✅ Product weighed.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
+  on('stopRun', () => endRun(true));
+  if (kb && $('bal_ana')){ L.wireBalance(BALW, rer); balHi(true); }
+  on('xC', () => { transfer(env(), P, true); m.ph = 'wga'; L.say('You scraped the crystals onto the watch glass. Only a light dusting stays on the paper.', 'ok'); save(); rer(); });
+  on('xQ', () => { transfer(env(), P, false); note('Tipped the crystals off the filter paper quickly: some stayed on the paper and a few fell on the bench.'); m.ph = 'wga'; L.say('Most of the crystals slid onto the watch glass. A layer stuck to the paper and a few bounced onto the bench.', 'warn'); save(); rer(); });
+  on('air', () => startRun('air', 10)); on('now', () => { m.waitOK = true; save(); rer(); });
+  on('cl1', () => { m.clean = 'ok'; L.say('Cleaned up: alum in the solids waste, the filtrate in the inorganic aqueous waste, filter paper and transfer pipet in the trash. Glassware washed.', 'ok'); save(); rer(); });
+  on('cl2', () => { note('Poured the filtrate down the sink instead of the inorganic aqueous waste.'); m.clean = 'sink'; L.say('The filtrate contains aluminum and potassium sulfates and acid: it belongs in the inorganic aqueous waste container.', 'warn'); save(); rer(); }); }
+
+/* ================= notebook ================= */
+function notebook(){ const s = S(), W = s.w, m = s.m, c = v => v ? esc(v) : '<i>—</i>';
+  return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table class="t mom">
+   <tr><td>1. Mass of the reaction beaker (g)</td><td>${c(W.recB)}</td></tr><tr><td>2. Mass of the beaker + aluminum (g)</td><td>${c(W.recBA)}</td></tr>
+   <tr><td>3. Mass of watch glass (g)</td><td>${c(m.recWG)}</td></tr><tr><td>4. Mass of watch glass + alum (g)</td><td>${c(m.recWGA)}</td></tr>
+   <tr><td>Volume of 1.5 M KOH (mL)</td><td>${c(s.koh.poured ? s.koh.read : '')}</td></tr></table></div>
+   ${s.log.length ? `<p class="tip" style="margin-bottom:0">${s.log.map(esc).join('<br>')}</p>` : ''}</div>`; }
+
+/* ================= calculations ================= */
+const W = () => S().w, M = () => S().m;
+const mAlRaw = () => +W().recBA - +W().recB, actRaw = () => +M().recWGA - +M().recWG;
+const cvv = k => esc(S().calc.v[k] || '…');
+const close = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.004;
+const theoOf = mAl => mAl / L.use('mmAl', MM_AL) * L.use('mmAlum', MM_ALUM);
+const CALC = {
+  mmAl: {lab: 'Molar mass of aluminum (g/mol)', want: () => MM_AL, dec: 2, tolAbs: 0.01, sci: false, hints: () => ['Look up Al on the periodic table in 📋 References.']},
+  mmAlum: {lab: 'Molar mass of alum, KAl(SO₄)₂·12H₂O (g/mol)', want: () => MM_ALUM, dec: 1, tolAbs: 0.15, sci: false,
+    hints: () => ['Count every atom: 1 K, 1 Al, 2 S, 8 O in the sulfates, plus 12 H₂O (24 H and 12 more O).', 'Molar mass = 39.10 + 26.98 + 2(32.07) + 20(16.00) + 24(1.008) g/mol.'],
+    wrong: v => Math.abs(v - MM_ANH) < 0.5 ? 'That is anhydrous KAl(SO₄)₂. Add the 12 waters of hydration.' : Math.abs(v - (MM_ANH + 18.02)) < 0.5 ? 'The formula has 12 waters, not 1.' : null},
+  ratio: {lab: 'Reaction ratio, mol Al : mol KAl(SO₄)₂·12H₂O', choice: ['2 mol Al : 1 mol alum', '1 mol Al : 1 mol alum', '1 mol Al : 2 mol alum', '2 mol Al : 3 mol alum'], want: () => '1 mol Al : 1 mol alum',
+    choiceHint: 'Not quite. Look at the overall equation: 2 Al on the left, and how many KAl(SO₄)₂·12H₂O on the right?', hints: () => ['Overall: 2 Al + 2 KOH + 4 H₂SO₄ + 22 H₂O → 2 KAl(SO₄)₂·12H₂O + 3 H₂. Simplify the coefficients of Al and alum.']},
+  mAl: {lab: 'Mass of aluminum (g)', want: mAlRaw, dec: 4, sci: false,
+    hints: () => ['Mass of aluminum = (mass of beaker + aluminum) − (mass of the empty beaker).', `${esc(W().recBA)} g − ${esc(W().recB)} g`],
+    wrong: v => close(v, +W().recBA) ? 'Subtract the mass of the empty beaker.' : close(v, -mAlRaw()) ? 'Beaker + aluminum minus the beaker, so the mass is positive.' : null},
+  theo: {lab: 'Theoretical yield of alum (g)', want: () => theoOf(L.use('mAl', mAlRaw())), sf: [3, 4], sci: false,
+    hints: () => ['g Al → mol Al (÷ molar mass of Al) → mol alum (1 : 1) → g alum (× molar mass of alum).', `${cvv('mAl')} g Al × (1 mol Al ÷ ${cvv('mmAl')} g Al) × (1 mol alum ÷ 1 mol Al) × (${cvv('mmAlum')} g alum ÷ 1 mol alum)`],
+    wrong: v => { const m = L.use('mAl', mAlRaw()); return close(v, m / MM_AL) ? 'That is moles of aluminum (and of alum). Multiply by the molar mass of alum to get grams.' : close(v, m / MM_AL * MM_ANH) ? 'Use the molar mass of the hydrate (474.4 g/mol): the 12 waters are part of the crystals you weigh.' : close(v, m / MM_AL * MM_ALUM / 2) || close(v, m / MM_AL * MM_ALUM * 2) ? 'The ratio is 1 mol Al : 1 mol alum.' : close(v, m * MM_AL / MM_ALUM) || close(v, m * MM_ALUM * MM_AL) ? 'Divide by the molar mass of aluminum, then multiply by the molar mass of alum.' : null; }},
+  act: {lab: 'Mass of alum, actual yield (g)', want: actRaw, dec: 4, sci: false,
+    hints: () => ['Actual yield = (mass of watch glass + alum) − (mass of the watch glass).', `${esc(M().recWGA)} g − ${esc(M().recWG)} g`],
+    wrong: v => close(v, +M().recWGA) ? 'Subtract the mass of the watch glass.' : null},
+  pct: {lab: 'Percent yield (%)', want: () => L.use('act', actRaw()) / L.use('theo', theoOf(mAlRaw())) * 100, sf: [3, 4], sci: false,
+    hints: () => ['Percent yield = actual yield ÷ theoretical yield × 100 %.', `${cvv('act')} g ÷ ${cvv('theo')} g × 100 %`],
+    wrong: v => { const w = CALC.pct.want(); return close(v, w / 100) ? 'Multiply by 100 to make it a percent.' : close(v, 1e4 / w) ? 'Actual (what you made) on top, theoretical on the bottom.' : null; }}};
+const KEYS = ['mAl', 'theo', 'act', 'pct'];
+const calcDone = () => massDone() && L.calcAll(KEYS);
+function renderCalc(el){ const s = S(), n = KEYS.filter(L.cdone).length;
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded data and keep track of significant figures. <span class="pill">${n}/4</span></p>
+   <div class="panel"><h3>Your data</h3><p style="margin:0">Beaker ${esc(W().recB)} g · beaker + Al ${esc(W().recBA)} g · watch glass ${esc(M().recWG)} g · watch glass + alum ${esc(M().recWGA)} g</p></div>
+   <div class="calcsec"><h3>1–2. Aluminum and theoretical yield</h3><div class="cgrid">${L.cInput('mAl')}${L.cdone('mAl') ? L.cInput('theo') : ''}</div></div>
+   ${L.cdone('theo') ? `<div class="calcsec"><h3>3–4. Actual and percent yield</h3><div class="cgrid">${L.cInput('act')}${L.cdone('act') ? L.cInput('pct') : ''}</div></div>` : ''}
+   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('disc', 'Discuss your percent yield') : ''}`;
+  L.wireCalc(el); void s; }
+
+/* ================= discussion ================= */
+function Qs(){ const p = S().calc.v.pct || '…', pv = +S().calc.v.pct || 0, over = pv > 100;
+  return [{t: 'Percent yield', q: `Discuss your percent yield of <b>${esc(p)} %</b>. Is this a reasonable value? Why or why not?`,
+    hint: 'A real synthesis almost never gives 100 %. Think about where alum could stay behind or be lost (and whether anything could add extra mass). Name the steps from your own lab.',
+    ideas: [['Says whether it is reasonable (compared with 100 %)', /(reasonable|makes sense|expected|realistic|unrealistic|impossible|less than 100|below 100|under 100|over 100|above 100|more than 100|greater than 100)/i],
+      over ? ['Explains a yield over 100 % (wet crystals, extra mass)', /(wet|water|moist|damp|dry|alcohol|impur|extra mass|solid)/i] : ['Names where product was lost', /(dissolv|solub|left (in|on|behind)|beaker|rinse|wash|spatter|splash|filter|paper|transfer|unreacted|not (all|completely))/i],
+      ['Names a specific step that could be done better', /(cool|ice|longer|scratch|cold|rinse|swirl|boil|dry|transfer|scrape|stir|dropwise|wait)/i]],
+    sample: over ? `My percent yield was ${p} %, which is not possible for pure, dry alum: a yield over 100 % means the product weighed more than the alum that could form. My crystals were still damp when I weighed them, so the mass included water and alcohol. Letting them dry longer under vacuum and in air would bring the yield below 100 %.`
+      : `My percent yield was ${p} %, which is reasonable because it is below 100 %. Some alum always stays dissolved in the cold solution and goes through the filter, a little dissolves in each rinse, and a few crystals stay in the beaker and on the filter paper. Cooling the full 15 minutes and rinsing only with ice-cold 50 % alcohol keeps those losses small.`},
+   {t: 'Cold 50 % alcohol', q: 'Why are the crystals rinsed with cold 50 % alcohol instead of DI water?',
+    hint: 'Think about how much alum dissolves in water compared with alcohol, and at room temperature compared with ice-cold. Also think about drying.',
+    ideas: [['Alum is less soluble in alcohol than in water', /(less|not( very)?|barely|hardly) soluble|insoluble|dissolves? (less|much less|very little)|(won.?t|doesn.?t|does not|do not|don.?t) dissolve/i], ['Cold lowers the solubility even more', /(cold|ice|low(er)? temp|cool)/i], ['Alcohol evaporates fast, so the crystals dry faster', /(evaporat|dry|volatil)/i]],
+    sample: 'Alum dissolves well in water, especially when it is warm, so a water rinse would wash part of the product through the filter. Alum is much less soluble in the alcohol solution, and keeping it ice-cold lowers the solubility even more, so the rinse removes the leftover solution without dissolving many crystals. Alcohol also evaporates quickly, which helps the crystals dry.'},
+   {t: 'Vacuum filtration', q: 'Name the parts of the vacuum filtration setup and what each one does.',
+    hint: 'There are four parts in Figure 1: the funnel with its paper, the flask under it, the hose, and what holds the flask in place.',
+    ideas: [['Büchner funnel + filter paper hold the crystals', /b(ü|u)chner|funnel|filter paper/i], ['Side-arm (filter) flask collects the liquid (filtrate)', /(side.?arm|filter flask|flask)[^.]*(collect|catch|hold|filtrate|liquid)|filtrate/i], ['Vacuum hose and line pull air and liquid through the paper', /(vacuum|hose|aspirator|suction)[^.]*(pull|draw|suck|through|faster)|(pull|draw|suck)s?[^.]*(vacuum|air|liquid)/i], ['Clamp and stand keep the flask from tipping', /(clamp|stand|ring stand)/i]],
+    sample: 'The Büchner funnel holds a flat filter paper that traps the crystals. The side-arm flask under it collects the liquid (the filtrate) that is pulled through. The vacuum hose connects the side arm to the vacuum line, which lowers the pressure in the flask so air and liquid are pulled through the paper quickly. The clamp and bench stand hold the flask so the setup cannot tip over.'}]; }
+const discDone = () => L.discDone(Qs());
+function renderDisc(el){ const Q = Qs();
+  el.innerHTML = `<h2>💬 Discussion</h2><p class="tip">Write in your own words and use your own results.</p>${L.discHTML(Q)}<div id="dNext">${discDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`;
+  L.wireDisc(el, Q, () => { const d = $('dNext'); if (d){ d.innerHTML = discDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(d); } }); }
+
+/* ================= lab detective ================= */
+function ledger(){ const P = B(), E = env(), c = P.cr, f = P.fl, pm = P.pm, theoT = P.al / MM_AL * MM_ALUM, nR = (1 - (P.rx.leftEnd ?? P.rx.left));
+  const liq = pm.onWG * (S().m.r != null ? S().m.r : wetR(P));
+  return {theoT, rows: [['Foil that never reacted with the KOH', -theoT * (1 - nR)], ['Spattered out while boiling or adding acid', -c.spatG], ['Al(OH)₃ left undissolved (not alum)', -nAl(P) * nR * (1 - P.rx.spat) * (1 - P.ac.spat) * (1 - P.ac.spat2) * P.ac.solid * MM_ALUM],
+    ['Small handling losses (drops on the stir rod, glass walls)', -nAl(P) * nR * (1 - P.rx.spat) * (1 - P.ac.spat) * (1 - P.ac.spat2) * (1 - P.ac.solid) * E.misc * MM_ALUM],
+    ['Stayed dissolved in the cold solution', -(c.A - f.C0)], ['Dissolved by the rinses', -f.rLoss], ['Left in the reaction beaker', -f.left], ['Ran under the paper or lost while draining', -(f.thru + f.slow)],
+    ['Left on the filter paper or spilled', -pm.paperLoss], ['Water and alcohol still in the crystals', +liq], ['Al(OH)₃ solid weighed with the crystals', +pm.gunk]],
+    weighed: pm.onWG + liq + pm.gunk}; }
+function causes(){ const P = B(), c = P.cr, f = P.fl, out = [], T = ledger().theoT, pc = g => (g / T * 100).toFixed(1) + ' %';
+  const left = P.rx.leftEnd ?? 0; if (left > 0.004) out.push(`<b>Unreacted foil:</b> ${pc(left * T)} of your theoretical yield was still foil when the acid went in.`);
+  if (c.spatG > 0.01) out.push(`<b>Spattering</b> (boiling or acid poured in at once) threw out about ${pc(c.spatG)} of the product.`);
+  if (P.ac.solid > 0.008) out.push('<b>Undissolved Al(OH)₃:</b> the white solid never became alum. It was weighed with your crystals, but it is much lighter than the alum it should have made.');
+  const dis = c.A - f.C0; out.push(`<b>Solubility:</b> about ${dis.toFixed(2)} g of alum (${pc(dis)}) stayed dissolved in the ${c.V.toFixed(0)} mL of solution at the filter. ${c.ice < 14.75 ? `After only ${mmss(c.ice)} in the ice, the solution was still ${feel(c.T)}; colder solution holds less alum.` : 'This is the main loss in every alum synthesis, even with perfect technique.'}`);
+  if (c.onset == null) out.push('<b>No crystals:</b> the solution was supersaturated, so nothing came out until a crystal started. Scratching the wall gives crystals a place to start.');
+  if (f.rinse.includes('water') && f.rLoss > 0.01) out.push(`<b>Water rinse:</b> alum dissolves well in water, so the water rinses washed about ${f.rLoss.toFixed(2)} g through the filter.`);
+  else if (c.alcT > 6 && f.rLoss > 0.01) out.push(`<b>Room-temperature alcohol:</b> warmer rinses dissolved about ${f.rLoss.toFixed(2)} g. Ice-cold alcohol dissolves less.`);
+  if (f.left > 0.05) out.push(`<b>Transfer:</b> about ${f.left.toFixed(2)} g of crystals stayed in the beaker. Each alcohol rinse carries most of what is left onto the filter.`);
+  if (f.thru > 0.01) out.push('<b>Dry filter paper:</b> it lifted at the edge and crystals ran under it.');
+  const r = S().m.r || 0; if (r > 0.03 && P.pm.onWG > 0.1) out.push(`<b>Wet crystals:</b> about ${(r * 100).toFixed(0)} % of the mass you weighed beyond the crystals themselves was liquid. That makes the yield read high${ledger().weighed > T ? ', even over 100 %' : ''}.`);
+  return out; }
+function detHTML(){ const Lg = ledger(), y = L.readNum(S().calc.v.pct).v, tp = Lg.weighed / Lg.theoT * 100;
+  return `<div class="tablewrap"><table class="t"><tr><th></th><th>Yours</th><th>True value</th></tr>
+   <tr><td>Mass of aluminum</td><td>${L.cv('mAl')} g</td><td>${B().al.toFixed(4)} g</td></tr><tr><td>Theoretical yield</td><td>${L.cv('theo')} g</td><td>${Lg.theoT.toFixed(3)} g</td></tr>
+   <tr><td>Percent yield</td><td>${isFinite(y) ? L.cv('pct') + ' %' : '—'}</td><td>${tp.toFixed(1)} %</td></tr></table></div>
+   <h3>Where your alum went</h3><p class="tip">Grams of alum, starting from the theoretical yield of your foil.</p>
+   <div class="tablewrap"><table class="t ledger"><tr><td><b>Theoretical yield (true)</b></td><td><b>${Lg.theoT.toFixed(3)} g</b></td></tr>${Lg.rows.filter(r => Math.abs(r[1]) >= 0.0005).map(([l, g]) => `<tr><td>${l}</td><td>${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(3)} g</td></tr>`).join('')}
+   <tr><td><b>What went on the balance</b></td><td><b>${Lg.weighed.toFixed(3)} g</b></td></tr></table></div>
+   <h3>What moved your yield</h3><ul>${causes().map(c => `<li>${c}</li>`).join('')}</ul>`; }
+function techList(){ const s = S(), P = B(), c = P.cr, f = P.fl, a = P.ac, L2 = [], chk = (ok, good, bad) => L2.push([!!ok, ok ? good : bad]);
+  chk(s.w.doorsB === 'closed' && s.w.doorsBA === 'closed' && s.m.doorsWG === 'closed' && s.m.doorsWGA === 'closed', 'Balance doors closed for all four weighings', 'Balance doors open for some weighings');
+  chk(okRead(), '20 mL of KOH measured in the graduated cylinder', `KOH volume ${s.koh.read} mL (procedure: 20 mL)`);
+  chk(s.koh.hood !== false, 'KOH reaction done in the fume hood', 'KOH reaction done at the open bench');
+  chk((P.rx.leftEnd ?? 1) <= 0.004, 'All the foil reacted before the acid went in', 'Foil still unreacted when the acid went in');
+  chk(!P.rx.boil && !a.boil, 'Never boiled the solution', 'The solution boiled');
+  chk(!a.dumped && a.unstir < 0.5, 'Acid added dropwise while stirring', a.dumped ? 'Acid poured in all at once' : 'Acid added without stirring');
+  chk(a.cover, 'Covered with a watch glass while heating', 'Heated without a watch glass');
+  chk(a.solid < 0.008, 'All solid dissolved before cooling', 'Solid still present when cooling started');
+  chk(c.ice >= 14.75, 'Cooled 15 min in the ice bath', `Cooled ${mmss(c.ice)} in the ice bath`);
+  chk(c.onset != null && !c.crust, 'Crystals started and were swirled loose', c.onset == null ? 'No crystals formed before filtering' : 'Crystals crusted on the wall');
+  chk(c.alc === 'ice' && c.alcT < 6, 'Rinse alcohol chilled in the ice bath', 'Rinse alcohol not ice-cold');
+  chk(f.rinse.filter(x => x === 'alc').length >= 3 && !f.rinse.includes('water'), 'Rinsed 3 times with cold 50 % alcohol', `Rinses: ${f.rinse.map(x => x === 'alc' ? 'alcohol' : 'water').join(', ') || 'none'}`);
+  chk(f.damp && f.vac0, 'Paper dampened and vacuum on before pouring', 'Paper not dampened or vacuum off when pouring');
+  chk(f.off === 'hose', 'Hose disconnected before the vacuum was turned off', 'Vacuum turned off with the hose still connected');
+  chk((s.m.r || 0) <= 0.03, 'Crystals dry when weighed', 'Crystals still wet when weighed');
+  chk(s.m.clean === 'ok', 'Waste in the right containers', 'Filtrate went down the sink');
+  return L2; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and discussion are done, so here are the hidden true values for your bench and where your alum went.</p>${detHTML()}
+   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+
+/* ================= report ================= */
+const cv = L.cv, SA = L.SA;
+function dataHTML(){ const s = S(), W2 = s.w, m = s.m;
+  return L.reportHeader('Data') + `<section><h2>Reference Values from pre-lab Quiz</h2><table><tr><td>Molar mass of aluminum</td><td>${cv('mmAl')} g/mol${SA('mmAl')}</td></tr><tr><td>Molar mass of alum</td><td>${cv('mmAlum')} g/mol${SA('mmAlum')}</td></tr><tr><td>Reaction ratio</td><td>${esc(s.calc.v.ratio || '')}${SA('ratio')} KAl(SO₄)₂·12H₂O</td></tr></table></section>
+  <section><h2>Data</h2><table><tr><td>1. Mass of the reaction beaker</td><td>${esc(W2.recB)} g</td></tr><tr><td>2. Mass of the beaker + aluminum</td><td>${esc(W2.recBA)} g</td></tr><tr><td>3. Mass of watch glass</td><td>${esc(m.recWG)} g</td></tr><tr><td>4. Mass of watch glass + alum</td><td>${esc(m.recWGA)} g</td></tr></table>
+  <p>Volume of 1.5 M KOH: ${esc(s.koh.read)} mL (100-mL graduated cylinder). Beaker: ${env().sz} mL.</p></section>
+  <section><h2>Notebook notes</h2><ul>${s.log.map(t => `<li>${esc(t)}</li>`).join('')}${s.notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`; }
+function calcHTML(){ const W2 = S().w, m = S().m;
+  return L.reportHeader('Calculations, Results & Discussion') + `<section><h2>Results</h2><table><tr><td>1. Mass of aluminum</td><td>${cv('mAl')} g${SA('mAl')}</td></tr><tr><td>2. Theoretical yield of alum</td><td>${cv('theo')} g${SA('theo')}</td></tr><tr><td>3. Mass of alum (actual yield)</td><td>${cv('act')} g${SA('act')}</td></tr><tr><td>4. Percent yield</td><td>${cv('pct')} %${SA('pct')}</td></tr></table>
+  <h2>Calculations</h2><p>Mass of aluminum: ${esc(W2.recBA)} g − ${esc(W2.recB)} g = <b>${cv('mAl')} g Al</b><br>
+  Theoretical yield: ${cv('mAl')} g Al × (1 mol Al ÷ ${cv('mmAl')} g Al) × (1 mol KAl(SO₄)₂·12H₂O ÷ 1 mol Al) × (${cv('mmAlum')} g ÷ 1 mol) = <b>${cv('theo')} g alum</b><br>
+  Actual yield: ${esc(m.recWGA)} g − ${esc(m.recWG)} g = <b>${cv('act')} g alum</b><br>Percent yield: ${cv('act')} g ÷ ${cv('theo')} g × 100 % = <b>${cv('pct')} %</b></p></section>
+  ${L.answersHTML(Qs())}<section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>`; }
+
+/* ================= start ================= */
+L.setCalc(CALC);
+L.start({id: '11a', code: 'Exp 11a', title: 'Synthesis of Alum', key: 'chem3a.11a.v1', source: 'CHEM 3A Lab Manual (department edition)',
+  blurb: 'Turn aluminum foil into crystals of alum, KAl(SO₄)₂·12H₂O, collect them by vacuum filtration, and find your percent yield.', fresh,
+  stations: [
+    {id: 'pre', title: 'Reference values', short: 'Molar masses, ratio', done: preDone, open: () => true, render: renderPre},
+    {id: 'weigh', title: 'Weigh Al', short: 'Beaker, foil', done: weighDone, open: preDone, render: renderWeigh},
+    {id: 'koh', title: 'KOH', short: '20 mL, react', done: kohDone, open: weighDone, render: renderKOH},
+    {id: 'acid', title: 'Acid + heat', short: 'Dropwise, dissolve', done: () => S().dissDone, open: kohDone, render: renderAcid},
+    {id: 'cryst', title: 'Crystallize', short: 'Ice bath', done: () => S().crDone, open: () => S().dissDone, render: renderCryst},
+    {id: 'filter', title: 'Filter', short: 'Vacuum, rinse', done: () => S().flDone, open: () => S().crDone, render: renderFilter},
+    {id: 'mass', title: 'Weigh alum', short: 'Watch glass', done: massDone, open: () => S().flDone, render: renderMass},
+    {id: 'calc', title: 'Calculations', short: 'Theoretical, % yield', done: calcDone, open: massDone, render: renderCalc},
+    {id: 'disc', title: 'Discussion', short: 'Your % yield', done: () => calcDone() && discDone(), open: calcDone, render: renderDisc},
+    {id: 'det', title: 'Lab detective', short: 'Where it went', done: () => discDone() && !!S().detSeen, open: () => calcDone() && discDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => calcDone() && discDone(), render: el => L.reportStation(el)}],
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Al ${S().calc.v.mAl} g; theoretical ${S().calc.v.theo} g; actual ${S().calc.v.act} g; ${S().calc.v.pct} %`,
+    payload: () => ({env: S().env, w: S().w, m: S().m, koh: S().koh, P: S().P, calc: S().calc.v, as: S().calc.as, notes: S().notes, technique: techList()})},
+  refs: `<div class="ref"><b>Atomic masses (g/mol)</b><table><tr><td>H</td><td>1.008</td></tr><tr><td>O</td><td>16.00</td></tr><tr><td>Al</td><td>26.98</td></tr><tr><td>S</td><td>32.07</td></tr><tr><td>K</td><td>39.10</td></tr></table></div>
+   <div class="ref"><b>Overall reaction</b><br>2 Al + 2 KOH + 4 H₂SO₄ + 22 H₂O → 2 KAl(SO₄)₂·12H₂O + 3 H₂</div>
+   <div class="ref"><b>Reagents</b><br>1.5 M KOH (20 mL) · 6.0 M H₂SO₄ (7.5 mL, one pump) · 50 % ethanol (30 mL, ice-cold) · about 0.4 g aluminum foil</div>
+   <div class="ref"><b>Analytical balance</b><br>Close the doors before you read it. Record all 4 decimal places.</div>
+   <div class="ref"><b>Percent yield</b><br>% yield = actual yield ÷ theoretical yield × 100 %</div>`,
+  sources: '<p>Procedure and report follow Exp 11a in the FCC CHEM 3A Lab Manual (department edition, Fall 2026). Each bench gets its own beaker, watch glass and solution behavior. The foil reacts faster when warm; the alum that stays dissolved follows its solubility at the temperature you filter at; rinses dissolve product depending on the liquid and its temperature; and crystals hold liquid until they dry. Calibrated to real class data (median yield about 82 %).</p>',
+  videos: [{id: 'EcT5aqQzaYA', title: 'Theoretical and percent yield (Dr. Dan)'}, {id: 'mvdjSfWFdaU', title: 'Molar mass of hydrates (Dr. Dan)'}]});
+
+/* ================= self test ================= */
+function simulate(E, o = {}){ const P = newBatch(); P.al = o.al || rnd(0.40, 0.50); P.koh = o.koh || 19.9;
+  let n = 0; while (pieces(P.rx.left) > 0 && n < 30){ if (o.rxMax && P.rx.t >= o.rxMax) break; const heat = o.rxHigh ? 'high' : (P.rx.t >= 20 ? 'low' : ''); const m = heat === 'low' ? 2 : heat === 'high' ? 3 : 5; for (let i = 0; i < m / 0.5; i++) rxStep(E, P, 0.5, heat); n++; }
+  P.ac.T = P.rx.T;
+  if (o.dump){ acidAdd(E, P, ACID_ML, false); P.ac.spat = 0.03; P.ac.lumps = 1; } else while (P.ac.added < ACID_ML - 1e-9) acidAdd(E, P, 0.2, true);
+  P.ac.addDone = true; P.ac.cover = o.cover !== false;
+  let t = 0; while (t < 45){ for (let i = 0; i < 6; i++) dissStep(E, P, 0.5, o.high ? 'high' : 'med'); t += 3; if (P.ac.solid < 0.008) break; }
+  seal(E, P); for (let i = 0; i < 6; i++) crStep(E, P, 0.5, 'bench'); P.cr.alc = 'ice'; P.cr.inIce = true;
+  const ice = o.ice ?? 15; for (let tt = 0; tt < ice - 1e-9; tt += 0.5){ crStep(E, P, 0.5, 'ice'); if (P.cr.ice >= 5 && P.cr.onset == null) scratch(E, P); if (P.cr.onset != null) P.cr.swirled = true; }
+  if (o.warmAlc) P.cr.alcT = ROOM;
+  P.fl.paper = true; P.fl.damp = o.damp !== false; P.fl.vac = true; dump(E, P);
+  for (let i = 0; i < (o.nr ?? 3); i++) rinse(E, P, o.rinse || 'alc');
+  P.fl.tv = o.tv ?? 3; transfer(E, P, true); P.pm.air = o.air ?? 20;
+  const theo = P.al / MM_AL * MM_ALUM; return {pct: onWatch(P) / theo * 100, theo, P}; }
+window.selfTest = () => { const out = [], q = (a, p) => { a = a.slice().sort((x, y) => x - y); return a[Math.floor(p * (a.length - 1))]; };
+  /* molar mass of alum from the reference atomic masses */
+  const mm = 39.10 + 26.98 + 2 * 32.07 + 20 * 16.00 + 24 * 1.008; if (Math.abs(mm - MM_ALUM) > 0.05) out.push('alum molar mass ' + mm.toFixed(2));
+  const care = [], als = [], theos = [];
+  for (let k = 0; k < 50; k++){ const st = fresh(), E = st.env;
+    if (E.beaker < 82 || E.beaker > 111 || E.wg < 28 || E.wg > 50) out.push('beaker / watch glass range');
+    /* foil the way the highlighted buttons add it */
+    let al = 0; while (al < 0.34) al += rnd(0.07, 0.15); while (al < 0.40) al += rnd(0.01, 0.03); als.push(al);
+    const base = simulate(E, {al}); care.push(base.pct); theos.push(base.theo);
+    if (base.pct < 80 || base.pct > 92) out.push('careful yield ' + base.pct.toFixed(1));
+    const same = o => simulate(E, Object.assign({al}, o)).pct;
+    if (!(same({tv: 0.5, air: 0}) > base.pct + 5)) out.push('wet product should weigh more');
+    if (!(same({rinse: 'water'}) < base.pct - 5)) out.push('water rinse should lose more');
+    if (!(same({warmAlc: true}) < base.pct)) out.push('warm alcohol should lose more than cold');
+    if (!(same({ice: 5}) < base.pct - 5)) out.push('5 min in ice should give less');
+    if (!(same({rxMax: 5}) < base.pct)) out.push('unreacted foil should give less');
+    if (!(same({high: true, cover: false}) < base.pct)) out.push('boiling uncovered should spatter');
+    if (!(same({nr: 0}) < base.pct)) out.push('no rinses should leave crystals behind');
+    if (!(same({damp: false}) < base.pct)) out.push('dry paper should lose crystals'); }
+  if (q(als, 0.5) < 0.40 || q(als, 0.5) > 0.47 || Math.max(...als) > 0.56) out.push('Al range ' + q(als, 0.5).toFixed(3));
+  if (q(theos, 0.1) < 6.9 || q(theos, 0.9) > 9.4) out.push('theoretical range');
+  if (q(care, 0.5) < 82 || q(care, 0.5) > 90) out.push('careful median ' + q(care, 0.5).toFixed(1));
+  /* calc chain: the class median 0.444 g Al gives 7.81 g */
+  if (Math.abs(0.444 / MM_AL * MM_ALUM - 7.807) > 0.005) out.push('theoretical chain');
+  /* KOH: 20 mL is plenty for 0.55 g Al; 7.5 mL acid is enough for 0.52 g */
+  const P0 = newBatch(); P0.al = 0.55; P0.koh = 20; if (rxFloor(P0) > 0) out.push('KOH should be in excess');
+  P0.al = 0.52; P0.rx.left = 0; P0.ac.added = 7.5; if (acidFloor(P0) > 0) out.push('acid should be enough');
+  return out.length ? [...new Set(out)] : 'OK'; };
+</script>
+</body></html>
