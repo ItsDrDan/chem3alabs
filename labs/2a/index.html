@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 2a Atomic Mass · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 2a: scoop a sample of the bead element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 2a Atomic Mass (FCC CHEM 3A Lab Manual, department edition). Model: a supply bin of "Fresnocitium" beads with three
      color isotopes. Each color has its own mean bead mass (about 0.04 to 0.13 g, shuffled among the colors per student) with
      2 to 4 % bead-to-bead variation, and a bin abundance of about 20 to 50 %. A full 100-mL beaker holds a number of beads set by
@@ -14,7 +14,8 @@
 .det td,.det th{font-size:14px}
 </style>
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -65,50 +66,49 @@ function tareCheck(what){ const b = L.balanceState('ana'); if (b && Math.abs(b.t
 /* ---------------- drawing ---------------- */
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function radius(c){ const e = S().env; const vmax = Math.max(...C.map(x => e.v[x])); return 2.6 + 2.8 * Math.cbrt(e.v[c] / vmax); }
-const bead = (x, y, c, extra = '') => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius(c).toFixed(2)}" fill="${FILL[c]}" stroke="${EDGE[c]}" stroke-width=".8">${extra}</circle>`;
+let KIT = null; /* art kit of the picture being drawn (glossy bead paint) */
+const bead = (x, y, c, extra = '') => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius(c).toFixed(2)}" fill="${KIT ? KIT.bead(FILL[c]) : FILL[c]}" stroke="${EDGE[c]}" stroke-width=".8">${extra}</circle>`;
 function binBeads(){ const s = S(), e = s.env, R = rng(e.seed + s.tr.filter(t => t.returned).length * 7 + (s.binMixed ? 3 : 0));
   const list = []; for (let i = 0; i < 70; i++){ const u = R(); list.push(u < e.a.r ? 'r' : u < e.a.r + e.a.k ? 'k' : 'w'); }
   if (!s.binMixed) list.sort((x, y) => e.v[x] - e.v[y]); /* settled: smallest at the bottom */
   let o = ''; list.forEach((c, i) => { const row = Math.floor(i / 10), col = i % 10; o += bead(24 + col * 10.6 + (row % 2) * 4 + (R() - 0.5) * 2, 218 - row * 10.5 + (R() - 0.5) * 2, c); });
   return o; }
 function beakerSVG(x, y, content){ /* x = center, y = bottom */
-  const w = 44, h = 58; let o = '';
+  const w = 44, h = 58, A = KIT; let o = A.shadow(x, y, w * .62, 2.5);
   const T = S().tr[CUR]; let list = [];
   if (content === 'mix'){ const R = rng(S().env.seed + CUR * 101 + 5); const all = []; C.forEach(c => T.beads[c].forEach(() => all.push(c))); T.lost && C.forEach(c => T.lost[c].forEach(() => all.push(c)));
     for (let i = all.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } list = all.slice(0, 40); }
   else if (C.includes(content)){ const n = T.beads[content].length, N = Math.max(1, beadN(T.beads)); list = Array(Math.max(1, Math.round(40 * n / N))).fill(content); }
   list.forEach((c, i) => { const row = Math.floor(i / 5), col = i % 5; o += bead(x - 16 + col * 8 + (row % 2) * 3, y - 6 - row * 7, c); });
-  o += `<path d="M${x - w / 2} ${y - h} v${h - 3} q0 3 3 3 h${w - 6} q3 0 3 -3 v${-h} M${x - w / 2 - 3} ${y - h} h6" fill="#ffffff44" stroke="#475569" stroke-width="1.6"/>`;
-  for (let k = 1; k <= 4; k++) o += `<line x1="${x + w / 2 - 10}" x2="${x + w / 2 - 2}" y1="${y - k * 11}" y2="${y - k * 11}" stroke="#64748b" stroke-width="1"/>`;
-  return o + `<text x="${x}" y="${y - h - 4}" font-size="8" text-anchor="middle" fill="#334155">100 mL</text>`; }
-function sceneSVG(){ const s = S(), T = s.tr[CUR];
-  let o = `<rect y="96" width="420" height="164" fill="#eef3f7"/><rect y="226" width="420" height="34" fill="#cfd8e1"/>`;
+  o += A.glass(`M${x - w / 2 - 3} ${y - h - 2} L${x - w / 2} ${y - h + 1} v${h - 4} q0 3 3 3 h${w - 6} q3 0 3 -3 v${-h + 1}`, {sw: 1.6}) + A.rim(x - w / 2 + .5, x + w / 2, y - h + .4, {sw: 2}) + A.hl(x - w / 2 + 3, y - h + 6, y - 5, 2.2, .8);
+  o += A.ticks(x + w / 2 - 10, [1, 2, 3, 4].map(k => y - k * 11), 8, {sw: 1});
+  return o + A.label(x, y - h - 5, '100 mL', {fs: 8}); }
+function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
+  let o = A.room(420, 164, 226, 96);
   /* supply bin */
-  o += `<rect x="14" y="128" width="120" height="98" rx="6" fill="#e6f0f7" fill-opacity=".55" stroke="#64748b" stroke-width="1.6"/>${binBeads()}<rect x="10" y="120" width="128" height="10" rx="3" fill="#94a3b8" stroke="#64748b"/>
-   <text x="74" y="244" font-size="10" text-anchor="middle" fill="#334155">Fresnocitium supply bin</text><text x="74" y="255" font-size="9" text-anchor="middle" fill="#475569">${s.binMixed ? 'shaken: evenly mixed' : 'settled: small beads at the bottom'}</text>`;
+  o += A.shadow(74, 226, 66, 3) + `<rect x="14" y="128" width="120" height="98" rx="6" fill="${A.glassFill()}" stroke="#64748b" stroke-width="1.6"/>${binBeads()}` + A.hl(19, 134, 220, 3, .55) + `<rect x="10" y="120" width="128" height="10" rx="3" fill="${A.metalV()}" stroke="#64748b"/>
+   ${A.label(74, 244, 'Fresnocitium supply bin')}<text x="74" y="255" font-size="9" text-anchor="middle" fill="#475569">${s.binMixed ? 'shaken: evenly mixed' : 'settled: small beads at the bottom'}</text>`;
   /* analytical balance with draft shield */
-  o += `<rect x="326" y="200" width="88" height="26" rx="4" fill="#e5e7eb" stroke="#94a3b8"/><rect x="334" y="207" width="50" height="13" rx="2" fill="#0d1b24"/>
-   <text x="380" y="217" font-family="ui-monospace,Menlo" font-size="9" text-anchor="end" fill="#7ef0b0">${PAN ? 'beaker' : '0.0000'}</text>
-   <rect x="330" y="108" width="80" height="92" fill="#f8fbff" fill-opacity=".35" stroke="#94a3b8"/><rect x="346" y="196" width="48" height="4" fill="#64748b"/><text x="370" y="244" font-size="10" text-anchor="middle" fill="#334155">analytical balance</text>`;
+  o += A.balance({x: 326, y: 200, w: 88, h: 26, text: PAN ? 'beaker' : '0.0000', lcd: {x: 334, y: 207, w: 50, h: 13, fs: 9}, shield: {x: 330, y: 108, w: 80, h: 92}, pan: {cx: 370, y: 195, w: 48}}) + A.label(370, 244, 'analytical balance');
   /* where the beaker is and what is in it */
   let content = null;
   if (T.scooped && !T.sorted) content = 'mix';
   else if (T.sorted && !T.returned){ const c = C.find(x => !T.rec[x]); if (c && PAN === c) content = c; }
   if (PAN) o += beakerSVG(370, 196, content); else o += beakerSVG(286, 226, content);
   /* tray */
-  o += `<rect x="150" y="216" width="104" height="10" rx="3" fill="#dbe4ec" stroke="#94a3b8"/><text x="202" y="250" font-size="10" text-anchor="middle" fill="#334155">sorting tray</text>`;
+  o += A.shadow(202, 226, 56, 2.5) + `<rect x="150" y="216" width="104" height="10" rx="3" fill="${A.plastic()}" stroke="#94a3b8"/>` + A.label(202, 250, 'sorting tray');
   if (T.sorted && !T.returned){ const anim = ANIM && !reduceMotion(); const R = rng(s.env.seed + CUR * 31);
     C.forEach((c, j) => { if (c === content) return; const px = 168 + j * 34; const n = Math.min(18, T.beads[c].length);
       for (let i = 0; i < n; i++){ const row = Math.floor(i / 6), col = i % 6; const x = px - 11 + col * 4.4 + (R() - 0.5), y = 212 - row * 5.5 - (col % 2) * 2;
         o += bead(x, y, c, anim ? `<animateTransform attributeName="transform" type="translate" from="${(202 - x + (R() - 0.5) * 50).toFixed(1)} ${(-6 + (R() - 0.5) * 10).toFixed(1)}" to="0 0" dur="${(0.5 + R() * 0.6).toFixed(2)}s" fill="freeze"/>` : ''); }
-      o += `<text x="${px}" y="236" font-size="8.5" text-anchor="middle" fill="#334155">${NAME[c]}</text>`; }); }
-  ANIM = false;
+      o += `<text x="${px}" y="236" font-size="8.5" font-weight="600" text-anchor="middle" fill="#334155">${NAME[c]}</text>`; }); }
+  ANIM = false; KIT = null;
   const what = content === 'mix' ? 'full of mixed beads' : content ? 'holding the ' + NAME[content] + ' atoms' : 'empty';
-  return `<svg viewBox="0 96 420 164" role="img" aria-label="Bench with the Fresnocitium supply bin (${s.binMixed ? 'shaken' : 'settled'}), a sorting tray, an analytical balance, and the 100-mL beaker ${PAN ? 'on the balance' : 'on the bench'}, ${what}.">${o}</svg>`; }
-function countSVG(c, n){ const sp = 26, cols = 10, rows = Math.ceil(n / cols), W = 20 + cols * sp + 12, H = 16 + rows * sp + (Math.floor((rows - 1) / 5)) * 10;
+  return `<svg viewBox="0 96 420 164" role="img" aria-label="Bench with the Fresnocitium supply bin (${s.binMixed ? 'shaken' : 'settled'}), a sorting tray, an analytical balance, and the 100-mL beaker ${PAN ? 'on the balance' : 'on the bench'}, ${what}.">${A.defs()}${o}</svg>`; }
+function countSVG(c, n){ const A = Art.kit(), sp = 26, cols = 10, rows = Math.ceil(n / cols), W = 20 + cols * sp + 12, H = 16 + rows * sp + (Math.floor((rows - 1) / 5)) * 10;
   let o = ''; for (let i = 0; i < n; i++){ const r = Math.floor(i / cols), k = i % cols; const x = 22 + k * sp + (k >= 5 ? 12 : 0), y = 20 + r * sp + Math.floor(r / 5) * 10;
-    o += `<circle cx="${x}" cy="${y}" r="9.5" fill="${FILL[c]}" stroke="${EDGE[c]}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c === 'k' ? '#555' : '#fff'}" opacity=".8"/>`; }
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The ${NAME[c]} atoms laid out in rows of ten, with a gap after the fifth bead in each row, so you can count them.">${o}</svg>`; }
+    o += `<circle cx="${x}" cy="${y}" r="9.5" fill="${A.bead(FILL[c])}" stroke="${EDGE[c]}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c === 'k' ? '#555' : '#fff'}" opacity=".8"/>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The ${NAME[c]} atoms laid out in rows of ten, with a gap after the fifth bead in each row, so you can count them.">${A.defs()}${o}</svg>`; }
 
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 

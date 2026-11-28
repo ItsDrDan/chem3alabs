@@ -218,17 +218,20 @@ function scaleSVG(o){ const span = o.minor * 12, lo = Math.floor((o.value - span
   const down = !!o.down; const y = v => down ? top + (v - lo) / o.minor * px : top + (hi - v) / o.minor * px;
   const ry = Math.abs(eye) * 5, off = eye * o.minor * 0.35 * (down ? 1 : -1); const yl = y(o.value + off);
   const ring = (yy, front) => { if (!ry) return front ? `M90 ${yy} H190` : ''; const sweep = (eye < 0) === front ? 0 : 1; return `M90 ${yy} A50 ${ry} 0 0 ${sweep} 190 ${yy}`; };
-  let s = `<svg class="zoom" viewBox="0 0 260 ${H}" role="img" aria-label="Close-up of the scale. Your eye is ${EYE[eye]}."><rect x="90" y="0" width="100" height="${H}" fill="#fbfdff" stroke="#94a3b8"/>`;
-  if (o.flat){ s += `<rect x="128" y="${yl}" width="24" height="${H - yl}" fill="${o.tint || '#dc2626'}"/><line x1="128" x2="152" y1="${yl}" y2="${yl}" stroke="#7f1d1d" stroke-width="2"/>`; }
-  else { s += `<path d="M90 ${yl - 9} Q140 ${yl + 9} 190 ${yl - 9} L190 ${H} L90 ${H} Z" fill="${o.tint || '#cfe8ff'}" opacity=".75"/>`;
-   if (o.blackBar) s += `<rect x="90" y="${yl + 6}" width="100" height="16" fill="#111" opacity=".85"/>`;
-   s += `<path d="M90 ${yl - 9} Q140 ${yl + 9} 190 ${yl - 9}" stroke="#1e293b" stroke-width="2.4" fill="none"/>`; }
+  const A = Art.kit(); let b = `<rect x="90" y="0" width="100" height="${H}" fill="${o.flat ? '#fbfaf7' : '#f6fafd'}"/>`;
+  if (o.flat){ const t = o.tint || '#dc2626'; b += `<rect x="124" y="0" width="32" height="${H}" fill="#fff" opacity=".9"/><rect x="128" y="${yl}" width="24" height="${H - yl}" fill="${A.liq(t)}"/><line x1="128" x2="152" y1="${yl}" y2="${yl}" stroke="${Art.dark(t, .45)}" stroke-width="2"/>`; }
+  else { const lt = o.tint || '#cfe8ff', pale = /^#[c-f][0-9a-f][c-f][0-9a-f][c-f][0-9a-f]$/i.test(lt); /* very pale water: deepen it a little so liquid and air read apart */
+   b += A.liquid({xL: 90, xR: 190, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#60a5fa', .35) : lt, d: 9, op: .8, stroke: '#1e293b', sw: 2.4});
+   if (o.blackBar) b += `<rect x="90" y="${yl + 6}" width="100" height="16" fill="#111" opacity=".85"/>`; }
+  b += `<rect x="90" y="-1" width="100" height="${H + 2}" fill="${A.glassFill()}" stroke="#7c93a6" stroke-width="1.2"/>` + A.hl(95, 2, H - 2, 5, .75) + A.hl(181, 6, H - 6, 2, .5);
+  if (!o.flat) b += `<path d="M90 ${yl - 9} Q140 ${yl + 9} 190 ${yl - 9}" stroke="#1e293b" stroke-width="2.4" fill="none"/>`;
+  let s = `<svg class="zoom" viewBox="0 0 260 ${H}" role="img" aria-label="Close-up of the scale. Your eye is ${EYE[eye]}.">${b}`;
   const n0 = Math.round(lo / o.minor), n1 = Math.round(hi / o.minor);
   for (let k = n0; k <= n1; k++){ const v = +(k * o.minor).toFixed(6), yy = y(v), major = Math.abs(v / o.every - Math.round(v / o.every)) < 1e-6, mid = !major && o.mid && Math.abs(v / o.mid - Math.round(v / o.mid)) < 1e-6;
     if (major) s += `<path d="${ring(yy, true)}" stroke="#111" stroke-width="2.2" fill="none"/>`;
     else s += `<line x1="90" x2="${mid ? 140 : 118}" y1="${yy}" y2="${yy}" stroke="#111" stroke-width="1.3"/>`;
     if (major && v >= (o.min ?? -1e9)) s += `<text x="80" y="${yy + 6}" text-anchor="end" font-size="18" font-weight="700" fill="#111">${+v.toFixed(4)}</text>`; }
-  return s + `<text x="198" y="16" font-size="13" fill="#475569">${esc(o.unit || '')}</text></svg>`; }
+  return s + `<text x="198" y="16" font-size="13" font-weight="600" fill="#475569">${esc(o.unit || '')}</text>${A.defs()}</svg>`; }
 function readScale(o, done){ eye = o.eye != null ? o.eye : pick([-2, -1, -1, 1, 0]);
   const row = () => `<button class="btn" id="eyeUp">▲ Raise eye</button><button class="btn" id="eyeDn">▼ Lower eye</button>${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}<span role="status">Your eye is <b>${EYE[eye]}</b>.</span>`;
   openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Read the scale')}</h3><p class="tip">${o.flat ? 'Get your eye <b>level with the top of the liquid column</b>. Read where the column ends.' : 'Get your eye <b>level with the liquid</b> (the ring lines look flat). Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line: record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
@@ -248,10 +251,14 @@ function readScale(o, done){ eye = o.eye != null ? o.eye : pick([-2, -1, -1, 1, 
 /* ---------------- volumetric neck (fill to the mark) ---------------- */
 /* level = mL above (+) or below (−) the etched line. Returns an SVG close-up. */
 function neckSVG(level, o = {}){ const H = 220, line = 120, px = o.px || 260, yl = clamp(line - level * px, 10, H - 6);
-  let s = `<svg class="zoom" style="max-width:220px" viewBox="0 0 200 ${H}" role="img" aria-label="Close-up of the flask neck and its etched line"><rect x="70" y="0" width="60" height="${H}" fill="#fbfdff" stroke="#94a3b8" stroke-width="1.5"/>`;
-  s += `<path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8} L130 ${H} L70 ${H} Z" fill="${o.tint || '#cfe8ff'}" opacity=".7"/><path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8}" stroke="#1e293b" stroke-width="2.2" fill="none"/>`;
-  s += `<ellipse cx="100" cy="${line}" rx="34" ry="4" fill="none" stroke="#b3261e" stroke-width="2"/><text x="140" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700">mark</text>`;
-  return s + `<text x="6" y="14" font-size="11" fill="#475569">${esc(o.label || 'neck')}</text></svg>`; }
+  const k = Art.kit(); let s = `<svg class="zoom" style="max-width:220px" viewBox="0 0 200 ${H}" role="img" aria-label="Close-up of the flask neck and its etched line"><rect x="70" y="0" width="60" height="${H}" fill="#f6fafd"/>`;
+  s += `<path d="M66 ${line} A34 4 0 0 1 134 ${line}" fill="none" stroke="#b3261e" stroke-width="1.4" opacity=".55"/>`;
+  const lt = o.tint || '#cfe8ff', pale = /^#[d-f][0-9a-f][d-f][0-9a-f][d-f][0-9a-f]$/i.test(lt);
+  s += k.liquid({xL: 70, xR: 130, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#64748b', .25) : lt, d: 8, op: .8, stroke: '#1e293b', sw: 2.2});
+  s += `<rect x="70" y="-1" width="60" height="${H + 2}" fill="${k.glassFill()}" stroke="#7c93a6" stroke-width="1.5"/>` + k.hl(74, 2, H - 2, 4, .75) + k.hl(122, 6, H - 6, 1.6, .5);
+  s += `<path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8}" stroke="#1e293b" stroke-width="2.2" fill="none"/>`;
+  s += `<path d="M66 ${line} A34 4 0 0 0 134 ${line}" fill="none" stroke="#b3261e" stroke-width="2.2"/><text x="140" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700">mark</text>`;
+  return s + `<text x="6" y="14" font-size="11" font-weight="600" fill="#475569">${esc(o.label || 'neck')}</text>${k.defs()}</svg>`; }
 
 /* ---------------- report station ---------------- */
 function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }

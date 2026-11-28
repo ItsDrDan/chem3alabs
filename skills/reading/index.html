@@ -2,11 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reading Analog Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Practice reading graduated cylinders, burets, thermometers and beakers to the correct decimal place.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <style>.trainer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:760px){.trainer{grid-template-columns:1fr}}
-.score{font-size:15px;font-weight:700}.inst{font-size:20px;font-weight:800;margin:0 0 4px}</style>
+.score{font-size:15px;font-weight:700}.inst{display:flex;align-items:center;gap:10px}.inst svg{flex:0 0 40px;width:40px;height:40px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;border-radius:10px;padding:3px}.inst{font-size:20px;font-weight:800;margin:0 0 4px}</style>
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -32,7 +33,7 @@ function renderLearn(el){
 function renderPractice(el){ const T = L.S.tr; if (!T.cur) T.cur = newItem(); const k = KINDS[T.cur.k];
  const o = Object.assign({value: T.cur.v}, k);
  el.innerHTML = `<h2>🎯 Practice</h2><p class="score">Score: ${T.right} / ${T.tried}${T.streak >= 3 ? ` · 🔥 ${T.streak} in a row` : ''}</p>
- <div class="trainer"><div><p class="inst">${esc(k.n)}</p><p class="tip">Smallest line: ${k.minor} ${esc(k.unit)}. Record ${k.dec} decimal place${k.dec === 1 ? '' : 's'}${k.dec === 0 ? ' (whole number)' : ''}.</p>
+ <div class="trainer"><div><p class="inst">${Art.icon(k.flat ? 'thermometer' : k.down ? 'buret' : /beaker/.test(k.n) ? 'beaker' : 'cylinder')}${esc(k.n)}</p><p class="tip">Smallest line: ${k.minor} ${esc(k.unit)}. Record ${k.dec} decimal place${k.dec === 1 ? '' : 's'}${k.dec === 0 ? ' (whole number)' : ''}.</p>
   <div class="inline"><div><label class="f" for="rd">Your reading (${esc(k.unit)})</label><input class="num" id="rd" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="chk" ${T.answered ? 'disabled' : ''}>Check</button></div>
   <div id="msg" aria-live="polite">${T.msg}</div><div class="btnrow"><button class="btn ${T.answered ? 'primary' : ''}" id="nx">${T.answered ? 'Next instrument →' : 'Skip this one'}</button></div></div>
   <div>${L.scaleSVG(o)}</div></div>

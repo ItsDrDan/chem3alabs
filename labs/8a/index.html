@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 8a Determination of the Gas Constant R · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 8a: react a weighed magnesium ribbon with hydrochloric acid in an inverted eudiometer, collect hydrogen over water, and find the gas constant R.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 8a Determination of the Gas Constant R (FCC CHEM 3A Lab Manual, Fall 2026).
      Mg(s) + 2 H+(aq) -> Mg2+(aq) + H2(g), 24.31 g/mol, R accepted 0.082058 L·atm/(mol·K), 760 mmHg = 1 atm.
      Physics: the ribbon (0.022-0.027 g/cm) carries an oxide coat unless it is cleaned (MgO uses acid but makes no H2). The H2 is
@@ -26,7 +26,8 @@
 @media(max-width:900px){.bench.kb .ctl{order:-1}}
 </style>
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -40,14 +41,14 @@ const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
 const freshMg = () => ({ph: 'cut', len: 0, clean: null, oxf: 0, mass: 0, onPaper: false, recs: [], rec: '', doors: '', tared: true, tied: false});
 const freshRx = () => ({ph: 'beaker', acid: 0, fast: false, gap: 0, air: 0, t0: 0, bonus: 0, D: 0, covered: true});
 const fresh = () => ({
-  env: {T: +rnd(20, 25).toFixed(2), P: +rnd(748, 760).toFixed(1), lin: +rnd(0.022, 0.027).toFixed(4), cal: +rnd(-0.03, 0.03).toFixed(3),
+  env: {T: +rnd(20.3, 23.2).toFixed(2), P: +rnd(744.5, 747.2).toFixed(1), lin: +rnd(0.018, 0.023).toFixed(4), loss: +rnd(0.008, 0.030).toFixed(4), cal: +rnd(-0.03, 0.03).toFixed(3),
         res: +rnd(0, 0.003).toFixed(4), oxD: +rnd(0.03, 0.06).toFixed(3), paper: +rnd(0.21, 0.34).toFixed(4), Ls: Math.round(rnd(45, 90)), Lf: Math.round(rnd(6, 15))},
   mg: freshMg(), rx: freshRx(), ms: {T: '', P: '', Pw: '', cite: '', V: '', at: null, early: false, Tpar: false, Vpar: false}, runs: 0, detSeen: false});
 
 /* ---------------- physics ---------------- */
 /* gas in the tube when a fraction f of the Mg metal has reacted */
 function gasState(E, M, X, f){ const nM = M.mass * (1 - M.oxf) / MG, Pw = vpAt(E.T), TK = E.T + 273.15; let V = 40, Pg = E.P, VH2 = 0, Vair = 0;
-  for (let i = 0; i < 8; i++){ Pg = E.P - (SURF - V) * 10 / 13.6; const PH = Pg - Pw; VH2 = f * nM * RACC * TK / (PH / MMHG) * 1000; Vair = X.air * E.P / PH; V = VH2 + Vair + E.cal; }
+  for (let i = 0; i < 8; i++){ Pg = E.P - (SURF - V) * 10 / 13.6; const PH = Pg - Pw; VH2 = f * nM * (1 - (E.loss || 0)) * RACC * TK / (PH / MMHG) * 1000; Vair = X.air * E.P / PH; V = VH2 + Vair + E.cal; }
   return {V, VH2, Vair, Pg, Pw, h: (SURF - V) * 10, nM, over: V > 50, escape: V > CAP}; }
 const lag = (E, X) => X.fast ? E.Lf : E.Ls;
 function fAt(E, X, t){ const x = clamp((t - lag(E, X)) / X.D, 0, 1); return x >= 1 ? 1 : 1 - Math.pow(1 - x, 1.5); }
@@ -59,40 +60,39 @@ function Rfrom(m, T, P, Pw, V){ return (P - Pw) / MMHG * (V / 1000) / (m / MG * 
 
 /* ---------------- scenes ---------------- */
 const yI = mL => 48 + mL * 6; /* inverted tube: 0 mL near the closed top */
-function mgSVG(){ const M = mg(), E = env(), X = 40, px = 90, len = M.len || 0, dull = M.clean !== true;
-  let o = `<rect width="360" height="200" fill="#eef3f7"/><rect y="176" width="360" height="24" fill="#cfd8e1"/>`;
-  o += `<rect x="28" y="120" width="306" height="34" rx="3" fill="#f5e6b8" stroke="#a08a4a"/>`;
+function mgSVG(){ const M = mg(), E = env(), X = 40, px = 90, len = M.len || 0, dull = M.clean !== true, K = Art.kit();
+  let o = K.room(360, 200, 176);
+  o += K.shadow(181, 155, 156, 3) + `<rect x="28" y="120" width="306" height="34" rx="3" fill="${K.rulerFill()}" stroke="#a08a4a"/>`;
   for (let mm = 0; mm <= 30; mm++){ const x = X + mm * px / 10; o += `<line x1="${x}" x2="${x}" y1="120" y2="${mm % 10 ? (mm % 5 ? 128 : 132) : 138}" stroke="#3b3b2a" stroke-width="${mm % 10 ? 0.9 : 1.6}"/>`; if (mm % 10 === 0) o += `<text x="${x}" y="150" font-size="12" text-anchor="middle" fill="#3b3b2a">${mm / 10}</text>`; }
   o += `<text x="317" y="150" font-size="11" fill="#3b3b2a">cm</text>`;
-  if (len){ const w = len * px; o += `<rect x="${X}" y="104" width="${w}" height="9" rx="1.5" fill="${dull ? '#8f948f' : '#d7dee6'}" stroke="#5b6470"/>`;
+  if (len){ const w = len * px; o += `<rect x="${X}" y="104" width="${w}" height="9" rx="1.5" fill="${dull ? '#8f948f' : K.metalV()}" stroke="#5b6470"/>`;
     if (!dull) o += `<line x1="${X + 3}" x2="${X + w - 3}" y1="106.5" y2="106.5" stroke="#fff" stroke-width="1.4" opacity=".9"/>`;
     if (M.tied) o += `<path d="M${X + 4} 108 C ${X - 20} 96, ${X - 10} 50, 60 30 S 140 18, 200 26" fill="none" stroke="#2563eb" stroke-width="1.3"/>`; }
   else o += `<text x="40" y="100" font-size="13" fill="#475569">Cut a piece from the roll</text>`;
-  o += `<g transform="translate(250 40)"><circle cx="30" cy="30" r="26" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/><circle cx="30" cy="30" r="8" fill="#eef3f7" stroke="#64748b"/><path d="M56 30 H96" stroke="#8f948f" stroke-width="7"/><text x="30" y="72" font-size="11" text-anchor="middle" fill="#334155">Mg ribbon roll</text></g>`;
+  o += `<g transform="translate(250 40)"><circle cx="30" cy="30" r="26" fill="${K.metalV()}" stroke="#64748b" stroke-width="2"/><circle cx="30" cy="30" r="20" fill="none" stroke="#8f948f" stroke-width=".8"/><circle cx="30" cy="30" r="14" fill="none" stroke="#8f948f" stroke-width=".8"/><circle cx="30" cy="30" r="8" fill="#f3f6f9" stroke="#64748b"/><path d="M56 30 H96" stroke="#8f948f" stroke-width="7"/><path d="M56 28.2 H96" stroke="#c9d0d6" stroke-width="1.4"/><text x="30" y="72" font-size="11" text-anchor="middle" fill="#334155">Mg ribbon roll</text></g>`;
   if (M.ph === 'clean' || M.clean != null) o += `<g transform="translate(150 38)"><path d="M0 22 q8 -22 26 -10 q14 -16 30 2 q14 -4 12 14 q6 14 -12 16 q-12 12 -28 2 q-22 6 -26 -10 q-10 -2 -2 -14z" fill="#b79f73" stroke="#7a6640"/><path d="M6 20 q12 -6 22 4 M20 12 q14 6 30 0 M10 30 q16 6 36 -2" stroke="#7a6640" fill="none"/><text x="34" y="62" font-size="11" text-anchor="middle" fill="#334155">steel wool</text></g>`;
   const d = len ? `A ${len.toFixed(1)} cm piece of magnesium ribbon on a ruler, ${dull ? (M.clean === false ? 'dull gray (not cleaned)' : 'dull gray') : 'shiny after steel wool'}${M.tied ? ', tied to fishing line' : ''}.` : 'A ruler and a roll of magnesium ribbon.';
-  return `<svg viewBox="0 0 360 200" role="img" aria-label="${esc(d)}">${o}</svg>`; }
+  return `<svg viewBox="0 0 360 200" role="img" aria-label="${esc(d)}">${K.defs()}${o}</svg>`; }
 
-function benchInner(){ const X = rx(), M = mg(), E = env(), st = S().station, inv = ['clamp', 'run'].includes(X.ph);
-  let o = `<rect width="360" height="440" fill="#eef3f7"/><rect y="416" width="360" height="24" fill="#cfd8e1"/>`;
-  o += `<rect x="296" y="408" width="56" height="9" rx="2" fill="#475569"/><rect x="320" y="20" width="7" height="390" fill="#9aa5b1" stroke="#64748b"/>`;
+function benchInner(){ const X = rx(), M = mg(), E = env(), st = S().station, inv = ['clamp', 'run'].includes(X.ph), K = Art.kit();
+  let o = K.room(360, 440, 416);
+  o += K.shadow(324, 416, 34, 2.5) + K.rod(320, 20, 410, 7) + K.base(296, 408, 56, 9) + K.shadow(190, 416, 84, 3.5);
   /* beaker + water */
   const filled = X.ph !== 'beaker';
-  if (filled) o += `<path d="M115 300 H265 V408 Q265 414 259 414 H121 Q115 414 115 408 Z" fill="#c7defa" opacity=".85"/><line x1="115" x2="265" y1="300" y2="300" stroke="#60a5fa" stroke-width="1.2"/>`;
-  o += `<path d="M110 246 L115 250 V408 Q115 414 121 414 H259 Q265 414 265 408 V250 L270 246" fill="#ffffff33" stroke="#475569" stroke-width="1.6"/>`;
-  for (let i = 1; i <= 5; i++){ const y = 414 - i * 28; o += `<line x1="117" x2="129" y1="${y}" y2="${y}" stroke="#64748b"/>`; }
-  o += `<text x="130" y="262" font-size="10" fill="#475569">600 mL</text>`;
+  if (filled) o += K.liquid({xL: 115, xR: 265, y: 300, yb: 414, c: '#c7defa', op: .85, d: 1.2, clip: K.clip('M115 250 V408 Q115 414 121 414 H259 Q265 414 265 408 V250 Z')});
+  const BEAK = `<path d="M110 246 L115 250 V408 Q115 414 121 414 H259 Q265 414 265 408 V250 L270 246" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1.6" stroke-linejoin="round"/>` + K.hl(119, 256, 406, 3.2, .7) + K.hl(256, 262, 400, 1.6, .45) + K.ticks(117, [1, 2, 3, 4, 5].map(i => 414 - i * 28), 12, {sw: 1}) + `<text x="130" y="262" font-size="10" font-weight="600" fill="#475569">600 mL</text>`;
+  if (!inv) o += BEAK;
   if (inv){ const g = gasNow(), f = fNow(), t = labT(), L0 = lag(E, X), Vd = clamp(g.V, 0, CAP);
     /* thermometer in the beaker */
-    o += `<rect x="242" y="150" width="9" height="252" rx="4.5" fill="#f8fafc" stroke="#64748b"/><circle cx="246.5" cy="402" r="6" fill="#dc2626"/><rect x="245" y="${402 - 120 - (E.T - 20) * 4}" width="3" height="${120 + (E.T - 20) * 4}" fill="#dc2626"/>`;
+    o += `<rect x="242" y="150" width="9" height="252" rx="4.5" fill="#fbfcfd"/><circle cx="246.5" cy="402" r="6" fill="${K.rubber()}"/><rect x="245" y="${402 - 120 - (E.T - 20) * 4}" width="3" height="${120 + (E.T - 20) * 4}" fill="${K.liq('#dc2626')}"/><rect x="242" y="150" width="9" height="252" rx="4.5" fill="${K.glassFill()}" stroke="#5b7184"/>` + K.hl(243.6, 156, 396, 1.4, .8);
     /* clamp */
-    o += `<rect x="212" y="146" width="110" height="7" fill="#9aa5b1" stroke="#64748b"/><rect x="183" y="140" width="34" height="19" rx="3" fill="#94a3b8" stroke="#475569"/>`;
+    o += K.bar(212, 146, 108, 7) + K.boss(315, 141, 17, 17) + K.jaw(200, 140, 26, 19);
     /* liquid in the tube */
-    const yg = yI(Vd), clip = `<clipPath id="tcl"><path d="M188 392 V52 Q188 40 200 40 Q212 40 212 52 V392 Z"/></clipPath>`;
-    o += clip + `<g clip-path="url(#tcl)"><rect x="186" y="38" width="28" height="356" fill="#b9d6f5"/>`;
+    const yg = yI(Vd), tcl = K.clip('M188 392 V52 Q188 40 200 40 Q212 40 212 52 V392 Z');
+    o += `<g clip-path="${tcl}"><rect x="186" y="38" width="28" height="356" fill="${K.liq('#b9d6f5')}"/>`;
     if (X.fast) o += `<rect x="186" y="38" width="28" height="356" fill="#fde68a" opacity="${t < L0 ? 0.3 : 0.22}"/>`;
     else { const p = clamp(t / L0, 0, 1), hgt = X.acid * 6, top = 42 + p * (352 - 42 - hgt * (1 - 0.6 * p)); if (p < 1) o += `<rect x="186" y="${top}" width="28" height="${hgt * (1 + 1.5 * p)}" fill="#fde68a" opacity="${0.6 - 0.35 * p}"/>`; else o += `<rect x="186" y="38" width="28" height="356" fill="#fde68a" opacity=".2"/>`; }
-    if (Vd > 0.02) o += `<rect x="186" y="38" width="28" height="${yg - 38}" fill="#ffffff"/><path d="M188 ${yg} q12 -5 24 0" fill="none" stroke="#1e293b" stroke-width="1.3"/>`;
+    if (Vd > 0.02) o += `<path d="M186 38 H214 V${yg - 2} L212 ${yg - 2} Q200 ${yg + 2} 188 ${yg - 2} L186 ${yg - 2} Z" fill="#fbfdff"/><path d="M188 ${yg - 2} Q200 ${yg + 2} 212 ${yg - 2}" fill="none" stroke="#1e293b" stroke-width="1.3"/>`; /* bottom of the meniscus = gas volume */
     /* ribbon + bubbles */
     const rl = 18 * (1 - f); o += `<line x1="200" y1="372" x2="200" y2="${370 - Math.max(rl, 2)}" stroke="#2563eb" stroke-width="1"/>`;
     if (rl > 0.6) o += `<rect x="197.5" y="${370 - rl}" width="5" height="${rl}" fill="${M.oxf > 0.01 ? '#8f948f' : '#c9d1da'}" stroke="#5b6470" stroke-width=".7"/>`;
@@ -100,25 +100,25 @@ function benchInner(){ const X = rx(), M = mg(), E = env(), st = S().station, in
     o += `</g>`;
     if (g.escape){ const now = performance.now() / 1000; for (let i = 0; i < 4; i++){ const ph = (now * 0.8 + i / 4) % 1; o += `<circle cx="${190 + i * 7}" cy="${396 - ph * 92}" r="2.4" fill="#fff" stroke="#64748b" stroke-width=".7"/>`; } }
     /* tube + scale + stopper */
-    o += `<path d="M188 392 V52 Q188 40 200 40 Q212 40 212 52 V392" fill="none" stroke="#475569" stroke-width="1.6"/>`;
+    o += K.glass('M188 392 V52 Q188 40 200 40 Q212 40 212 52 V392', {sw: 1.6}) + K.hl(190.6, 48, 368, 2.2, .8) + K.hl(208, 60, 360, 1.2, .45);
     for (let v = 0; v <= 50; v++){ const y = yI(v); o += `<line x1="188" x2="${v % 5 ? 193 : 198}" y1="${y}" y2="${y}" stroke="#334155" stroke-width=".7"/>`; if (v % 10 === 0) o += `<text x="184" y="${y + 3.5}" font-size="9" text-anchor="end" fill="#334155">${v}</text>`; }
-    o += `<rect x="187" y="372" width="26" height="20" rx="2" fill="#334155"/><rect x="198.5" y="372" width="3" height="20" fill="#dbeafe"/>`;
+    o += `<rect x="187" y="372" width="26" height="20" rx="2" fill="${K.iron()}"/><rect x="198.5" y="372" width="3" height="20" fill="#dbeafe"/>` + BEAK;
     if (st === 'meas') o += `<g transform="translate(14 18)"><rect width="86" height="46" rx="6" fill="#12324a"/><rect x="6" y="6" width="74" height="22" rx="3" fill="#0d1b24"/><text x="74" y="22" font-size="13" font-family="ui-monospace,Menlo,monospace" text-anchor="end" fill="#7ef0b0">${E.P.toFixed(1)}</text><text x="43" y="40" font-size="9" text-anchor="middle" fill="#dce8f2">barometer, mmHg</text></g>
       <g transform="translate(20 330)"><rect width="62" height="80" rx="3" fill="#7f1d1d"/><rect x="5" y="4" width="52" height="72" fill="#991b1b"/><text x="31" y="34" font-size="10" font-weight="700" text-anchor="middle" fill="#fde68a">CRC</text><text x="31" y="48" font-size="7" text-anchor="middle" fill="#fde68a">Handbook</text></g>`;
   } else { /* upright tube on the left while it is being filled */
     const show = !['beaker'].includes(X.ph), yU = u => 410 - u;
     if (show){ const acidU = X.acid ? 8 + X.acid * 6 : 0, fillU = X.ph === 'acid' ? 0 : X.ph === 'water' ? acidU : 344 - X.gap * 6;
-      o += `<clipPath id="ucl"><path d="M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66 Z"/></clipPath><g clip-path="url(#ucl)">`;
-      const top = Math.max(fillU, acidU); if (top) o += `<rect x="46" y="${yU(top)}" width="28" height="${top + 2}" fill="#b9d6f5"/><line x1="48" x2="72" y1="${yU(top)}" y2="${yU(top)}" stroke="#1e3a5f" stroke-width="1.2"/>`;
-      if (acidU) o += `<rect x="46" y="${X.fast ? yU(top) : yU(acidU)}" width="28" height="${X.fast ? top + 2 : acidU + 2}" fill="#fde68a" opacity="${X.fast ? 0.3 : 0.65}"/>`;
+      o += `<g clip-path="${K.clip('M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66 Z')}">`;
+      const top = Math.max(fillU, acidU); if (top) o += `<rect x="46" y="${yU(top)}" width="28" height="${top + 2}" fill="${K.liq('#b9d6f5')}"/><line x1="48" x2="72" y1="${yU(top)}" y2="${yU(top)}" stroke="#1e3a5f" stroke-width="1.2"/>`;
+      if (acidU) o += `<rect x="46" y="${X.fast ? yU(top) : yU(acidU)}" width="28" height="${X.fast ? top + 2 : acidU + 2}" fill="${K.liq('#fde68a', X.fast ? 0.3 : 0.7)}"/>`;
       if (X.ph === 'invert') o += `<rect x="57.5" y="86" width="5" height="18" fill="${M.oxf > 0.01 ? '#8f948f' : '#c9d1da'}" stroke="#5b6470" stroke-width=".7"/>`;
-      o += `</g><path d="M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66" fill="none" stroke="#475569" stroke-width="1.6"/>`;
+      o += `</g>` + K.glass('M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66', {sw: 1.6}) + K.rim(47, 73, 66, {sw: 2.2}) + K.hl(50.6, 72, 396, 2.2, .8);
       for (let v = 0; v <= 50; v += 1){ const y = yU(8 + v * 6); o += `<line x1="${v % 5 ? 67 : 62}" x2="72" y1="${y}" y2="${y}" stroke="#334155" stroke-width=".7"/>`; }
-      if (X.ph === 'invert') o += `<rect x="47" y="60" width="26" height="20" rx="2" fill="#334155"/><path d="M60 86 V62 Q60 54 76 56" fill="none" stroke="#2563eb" stroke-width="1"/>`;
+      if (X.ph === 'invert') o += `<rect x="47" y="60" width="26" height="20" rx="2" fill="${K.iron()}"/><path d="M60 86 V62 Q60 54 76 56" fill="none" stroke="#2563eb" stroke-width="1"/>`;
       if (acidU) o += `<text x="78" y="${yU(acidU / 2) + 3}" font-size="9" fill="#92400e">acid</text>`; }
-    if (X.ph === 'acid') o += `<g transform="translate(78 300)"><rect x="0" y="40" width="30" height="74" rx="4" fill="#f8fafc" stroke="#475569"/><rect x="11" y="22" width="8" height="18" fill="#94a3b8"/><path d="M15 22 V12 H-12" stroke="#475569" stroke-width="3" fill="none"/><text x="15" y="80" font-size="8" text-anchor="middle" fill="#111">6 M</text><text x="15" y="90" font-size="8" text-anchor="middle" fill="#111">HCl</text></g>`;
+    if (X.ph === 'acid') o += `<g transform="translate(78 300)"><rect x="0" y="40" width="30" height="74" rx="4" fill="${K.plastic()}" stroke="#5b7184"/><rect x="2" y="70" width="26" height="42" rx="3" fill="${K.liq('#fde68a', .7)}"/><rect x="11" y="22" width="8" height="18" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="M15 22 V12 H-12" stroke="#475569" stroke-width="3" fill="none"/><text x="15" y="80" font-size="8" text-anchor="middle" fill="#111">6 M</text><text x="15" y="90" font-size="8" text-anchor="middle" fill="#111">HCl</text></g>`;
   }
-  return o; }
+  return K.defs() + o; }
 function benchDesc(){ const X = rx(), inv = ['clamp', 'run'].includes(X.ph);
   if (!inv) return `Bench post, a 600-mL beaker${X.ph === 'beaker' ? ' (empty)' : ' half full of DI water'}, and the 50-mL gas collection tube standing upright${X.acid ? ' with acid in the bottom' : ''}${['insert', 'invert'].includes(X.ph) ? ', filled with water' : ''}${X.ph === 'invert' ? ', the Mg ribbon inside and the stopper in' : ''}. The acid is shown in yellow.`;
   return `The gas collection tube stands upside down in the beaker of water, clamped to the bench post, with a thermometer in the water. ${rxStatus().desc}`; }
@@ -169,7 +169,7 @@ function renderMg(el){ const M = mg(), E = env(), locked = rx().t0 > 0;
     [['tie', 'done'].includes(M.ph), 'If it is more than 0.040 g, trim some off and weigh it again.'], [M.tied, 'Tie the ribbon to one end of the fishing line (~15 cm).']];
   let ctl = '', kb = false;
   if (M.ph === 'cut') ctl = `<div class="btnrow"><button class="btn go" id="c16">Cut a 1.6 cm piece (on the ruler)</button><button class="btn" id="c14">Cut a 1.4 cm piece</button></div>
-    <div class="btnrow"><button class="btn" id="c18">Cut a 1.8 cm piece</button><button class="btn" id="c24">Cut a longer piece by eye (about 2.4 cm)</button></div>`;
+    <div class="btnrow"><button class="btn" id="c18">Cut a 1.8 cm piece</button><button class="btn" id="c24">Cut a longer piece by eye (about 3 cm)</button></div>`;
   else if (M.ph === 'clean') ctl = `<p class="tip">Magnesium slowly reacts with air. The dull gray film on old ribbon is magnesium oxide.</p><div class="btnrow"><button class="btn go" id="sw">Rub both sides with steel wool until shiny</button><button class="btn" id="noSw">Skip it: the ribbon looks fine</button></div>`;
   else if (M.ph === 'weigh'){ PAN = true; kb = true; BAL.onRecord = (raw, v, info) => {
       if (!M.onPaper) return say2('Put the ribbon on the weigh paper first.', 'bad');
@@ -187,7 +187,7 @@ function renderMg(el){ const M = mg(), E = env(), locked = rx().t0 > 0;
   if (locked) return;
   const cut = n => { M.len = +(n + gauss() * 0.03).toFixed(3); M.mass = +(M.len * E.lin).toFixed(5); M.ph = 'clean';
     if (n > 1.8) note(`Cut a ribbon about ${n} cm long by eye (the procedure asks for 1.4–1.8 cm).`); L.say(`You cut a piece about ${n.toFixed(1)} cm long.`, n > 1.8 ? 'warn' : ''); save(); L.render(); };
-  on('c16', () => cut(1.6)); on('c14', () => cut(1.4)); on('c18', () => cut(1.8)); on('c24', () => cut(2.4));
+  on('c16', () => cut(1.6)); on('c14', () => cut(1.4)); on('c18', () => cut(1.8)); on('c24', () => cut(3.0));
   on('sw', () => { M.clean = true; M.oxf = E.res; M.mass = +(M.mass * (1 - 0.02)).toFixed(5); M.ph = 'weigh'; L.say('The ribbon is bright and shiny now. The gray oxide film is gone.', 'ok'); save(); L.render(); });
   on('noSw', () => { M.clean = false; M.oxf = E.oxD; M.ph = 'weigh'; note('Did not clean the ribbon with steel wool (the dull gray oxide coat stayed on).'); L.say('You skipped the steel wool. The ribbon is still dull gray.', 'warn'); save(); L.render(); });
   if (PAN && M.ph === 'weigh'){ L.wireBalance(BAL, () => { rer(); }); weighHi();
@@ -372,6 +372,7 @@ function factors(){ const E = env(), M = mg(), D = dv(), at = ms().at || {f: 1, 
   const Pw = vpAt(E.T), nS = D.m / MG, nMetal = M.mass * (1 - M.oxf) / MG, nTrue = M.mass / MG;
   const F = [];
   F.push(['Oxide on the ribbon', nMetal / nTrue, M.oxf > 0.01 ? 'The balance weighed MgO along with the Mg, but MgO makes no hydrogen.' : 'A trace of oxide is always left after the steel wool.']);
+  F.push(['Hydrogen that never collected', 1 - (E.loss || 0), 'A little H₂ always dissolves in the water or clings to the glass as tiny bubbles, so it never reaches the gas space. This is why careful results usually come out 1–3 % low.']);
   F.push(['Balance reading', nTrue / nS, `Your recorded mass vs. what was really on the pan${M.doors !== 'closed' ? ' (the doors were open, so the last digits jumped around)' : ''}.`]);
   F.push(['Reaction not finished', at.f, at.f < 1 ? `Only ${(at.f * 100).toFixed(1)} % of the Mg had reacted when you read the volume.` : 'You waited until the ribbon was gone.']);
   const H = Math.max(at.VH2, 1e-6);
@@ -468,18 +469,18 @@ L.start({id: '8a', code: 'Exp 8a', title: 'Determination of the Gas Constant R',
 /* ---------------- self test ---------------- */
 window.selfTest = () => { const out = [];
   for (let k = 0; k < 50; k++){ const E = fresh().env, X0 = freshRx();
-    if (E.T < 20 || E.T > 25 || E.P < 748 || E.P > 760) out.push('env range');
+    if (E.T < 20.3 || E.T > 23.2 || E.P < 744.5 || E.P > 747.2) out.push('env range');
     /* careful student: 1.4-1.8 cm, cleaned, trimmed to <= 0.040 g */
     let len = rnd(1.4, 1.8), m = len * E.lin * 0.98; while (m > LIMIT) { len -= rnd(0.15, 0.35); m = len * E.lin * 0.98; }
     const M = {mass: m, oxf: E.res}, g = gasState(E, M, X0, 1);
     if (!(g.V < 50)) out.push('ribbon <= 0.040 g overflowed: ' + g.V.toFixed(2));
     const rec = +(m + rnd(-0.0001, 0.0001)).toFixed(4), T = +(E.T + rnd(-0.25, 0.25)).toFixed(1), Pw = VP[Math.round(T)], V = +(g.V + rnd(-0.02, 0.02)).toFixed(2);
-    const R = Rfrom(rec, T, E.P, Pw, V); if (Math.abs(R / RACC - 1) > 0.02) out.push('careful R off: ' + R.toFixed(5));
+    const R = Rfrom(rec, T, E.P, Pw, V); if (R / RACC - 1 > 0.012 || R / RACC - 1 < -0.035) out.push('careful R off: ' + R.toFixed(5));
     /* the 0.040 g limit itself, worst case (25 °C, 748 mmHg) */
-    const gL = gasState({...E, T: 25, P: 748}, {mass: LIMIT, oxf: 0}, X0, 1); if (!(gL.V < 50)) out.push('0.040 g at worst case overflowed');
-    /* heavy ribbon (0.050 g and up) overflows */
-    const gH = gasState({...E, T: 20, P: 760}, {mass: 0.050, oxf: E.res}, X0, 1); if (!gH.over) out.push('0.050 g did not overflow: ' + gH.V.toFixed(2));
-    if (!gasState(E, {mass: 2.4 * E.lin * 0.98, oxf: E.res}, X0, 1).over) out.push('2.4 cm did not overflow');
+    const gL = gasState({...E, T: 23.2, P: 744.5, loss: 0}, {mass: LIMIT, oxf: 0}, X0, 1); if (!(gL.V < 50)) out.push('0.040 g at worst case overflowed');
+    /* heavy ribbon (about 0.05 g and up) overflows */
+    const gH = gasState({...E, T: 20.3, P: 747.2}, {mass: 0.053, oxf: E.res}, X0, 1); if (!gH.over) out.push('0.053 g did not overflow: ' + gH.V.toFixed(2));
+    if (!gasState(E, {mass: 3.0 * E.lin * 0.98, oxf: E.res}, X0, 1).over) out.push('3 cm did not overflow');
     /* acid is in excess: 8 mL of 6 M has 0.048 mol H+, Mg needs 2 x mol Mg */
     if (2 * 0.06 / MG > 8.2e-3 * 6) out.push('acid not in excess');
     /* mistakes move R the right way */

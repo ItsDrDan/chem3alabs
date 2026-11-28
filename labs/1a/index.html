@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 1a Making Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 1a: measure the mass, dimensions and displacement volume of an unknown metal bar and of aluminum shot, then find densities and identify the metal.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 1a Making Measurements (FCC CHEM 3A Lab Manual, Fall 2026). Unknown bar: brass, cast iron, copper, lead, stainless steel, steel, tin, titanium
      (department density table) or aluminum (about 1 in 4); cast iron 7.2 and tin 7.3
-     (department values). Rectangular prism or cylinder, 5–10 cm long, 1–2.4 cm across, under 200 g. Edges are slightly rounded
+     (department values). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
      (real volume 0.2–1.2 % under l×w×h). Graduated cylinders: 50 mL (bore 2.13 cm, 3.57 mL/cm), 100 mL (bore 2.67 cm, 5.60 mL/cm),
      calibration within ±0.4 %. Technique errors modeled: ruler lined up with its end instead of the 0 line (readings short), bar dropped
      straight in (splash, final low), bubbles not removed (final high), water not covering the object (final low), weighing boat not tared
@@ -16,7 +16,8 @@
 .ruler svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0}
 </style>
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
@@ -47,11 +48,11 @@ function parseU(){ const u = (new URLSearchParams(location.search).get('u') || '
   const [a, b] = u.split(/[-_,]/); const alias = {aluminum: 'al', aluminium: 'al', stainlesssteel: 'stainless', ss: 'stainless', ti: 'titanium', cu: 'copper', pb: 'lead', iron: 'castiron', sn: 'tin'};
   const m = METALS[a] ? a : alias[a]; const s = /^(cyl|cylinder|rod)$/.test(b || '') ? 'cyl' : /^(rect|prism|box|bar)$/.test(b || '') ? 'rect' : null; return {m, s}; }
 function genBar(mk, shape){ const rho = METALS[mk].rho * (mk === 'al' ? 1 + rnd(-0.004, 0.004) : 1 + rnd(-0.012, 0.012));
-  for (let i = 0; i < 4000; i++){ const Lc = +rnd(5.2, 9.8).toFixed(3); let h = 0, w = 0, d = 0, Vg;
-    if (shape === 'rect'){ const a = rnd(1.0, 2.2), b = rnd(1.0, 2.2); h = +Math.max(a, b).toFixed(3); w = +Math.min(a, b).toFixed(3); if (Math.hypot(h, w) > 2.45 || h - w < 0.12) continue; Vg = Lc * h * w; }
-    else { d = +rnd(1.0, 2.4).toFixed(3); Vg = Math.PI * d * d / 4 * Lc; }
+  for (let i = 0; i < 4000; i++){ const Lc = +rnd(2.2, 4.6).toFixed(3); /* bar sizes from class data: ~2.5 x 1.9 x 1.3 cm, 4-10 cm3, 16-72 g (MOM FA26/SU26) */ let h = 0, w = 0, d = 0, Vg;
+    if (shape === 'rect'){ const a = rnd(1.15, 2.05), b = rnd(1.15, 2.05); h = +Math.max(a, b).toFixed(3); w = +Math.min(a, b).toFixed(3); if (Math.hypot(h, w) > 2.45 || h - w < 0.12) continue; Vg = Lc * h * w; }
+    else { d = +rnd(1.2, 1.95).toFixed(3); Vg = Math.PI * d * d / 4 * Lc; }
     const k = rnd(0.002, 0.012), V = Vg * (1 - k), mass = rho * V;
-    if (V < 10 || mass > 200 || mass < 25) continue;
+    if (V < 3.5 || V > 10.5 || mass > 90 || mass < 9) continue;
     return {L: Lc, h, w, d, round: +k.toFixed(4), V: +V.toFixed(4), mass: +mass.toFixed(4), rhoTrue: +rho.toFixed(4)}; }
   return genBar(mk, shape); }
 const freshDisp = () => ({cyl: 0, water: 0, wset: false, init: '', added: false, how: '', splash: 0, bubbles: 0, bub: false, rod: false, final: '', clean: false, problem: '', anyway: false});
@@ -83,7 +84,7 @@ const BALB = {id: 'bar', type: 'ana', label: 'Mass of the metal bar', item: () =
 const BALS = {id: 'shot', type: 'ana', label: 'Mass of the aluminum shot', item: () => S().env.boat + S().shot.g, putLabel: 'Put a weighing boat on the pan', onLabel: 'Boat on the pan', tareWarn: false, onRecord: null};
 
 /* ---------------- drawing ---------------- */
-const grad = (id, f, vert) => `<linearGradient id="${id}" x1="0" y1="0" x2="${vert ? 1 : 0}" y2="${vert ? 0 : 1}"><stop offset="0" stop-color="${f[0]}"/><stop offset=".45" stop-color="${f[0]}" stop-opacity=".9"/><stop offset="1" stop-color="${f[1]}"/></linearGradient>`;
+const grad = (id, f, vert) => `<linearGradient id="${id}" x1="0" y1="0" x2="${vert ? 1 : 0}" y2="${vert ? 0 : 1}"><stop offset="0" stop-color="${f[0]}"/><stop offset=".28" stop-color="${Art.light(f[0], .45)}"/><stop offset=".5" stop-color="${f[0]}" stop-opacity=".95"/><stop offset="1" stop-color="${f[1]}"/></linearGradient>`;
 /* bar lying on its side: x, bottom y, scale px/cm */
 function barSide(x, yb, k, gid, label){ const e = S().env;
   if (e.shape === 'rect'){ const len = e.L * k, hh = e.h * k, dp = e.w * k * 0.55;
@@ -102,58 +103,59 @@ function pellets(cx, yb, wid, hgt, n, r){ let o = ''; const per = Math.max(1, Ma
     const x = cx - wid / 2 + r + col * (wid - 2 * r) / Math.max(1, per - 1) + (hash(i + 7) - 0.5) * 2;
     o += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(r * (0.85 + hash(i + 3) * 0.3)).toFixed(1)}" ry="${(r * 0.8).toFixed(1)}" fill="#c9d0d6" stroke="#7b8792" stroke-width=".7"/>`; }
   return o; }
-function balanceArt(x, y, onPan){ return `<g><rect x="${x}" y="${y + 120}" width="150" height="26" rx="5" fill="#d9dee4" stroke="#94a3b8"/><rect x="${x + 8}" y="${y}" width="134" height="120" rx="4" fill="#eef6fbcc" stroke="#94a3b8"/>
-  <line x1="${x + 75}" y1="${y}" x2="${x + 75}" y2="${y + 120}" stroke="#cbd5e1"/><rect x="${x + 40}" y="${y + 100}" width="70" height="6" rx="3" fill="#94a3b8"/><rect x="${x + 70}" y="${y + 106}" width="10" height="14" fill="#94a3b8"/>
-  <rect x="${x + 44}" y="${y + 127}" width="62" height="13" rx="2" fill="#0d1b24"/><text x="${x + 102}" y="${y + 137}" font-family="ui-monospace,Menlo" font-size="9" text-anchor="end" fill="#7ef0b0">${onPan ? '· · · ·' : '0.0000'}</text>
-  <text x="${x + 75}" y="${y + 160}" font-size="10" text-anchor="middle" fill="#334155">analytical balance</text></g>`; }
-function rulerArt(x, y, len, k){ let o = `<rect x="${x}" y="${y}" width="${len}" height="20" rx="2" fill="#f5e9c8" stroke="#a38b52"/>`;
-  for (let c = 0; c * k < len - 12; c++){ const xx = x + 8 + c * k; o += `<line x1="${xx}" x2="${xx}" y1="${y}" y2="${y + 9}" stroke="#5b4a22"/>`; if (c % 2 === 0) o += `<text x="${xx}" y="${y + 18}" font-size="7" text-anchor="middle" fill="#5b4a22">${c}</text>`; }
+function balanceArt(A, x, y, onPan){ return A.balance({x, y: y + 120, w: 150, h: 26, text: onPan ? '· · · ·' : '0.0000', lcd: {x: x + 44, y: y + 127, w: 62, h: 13, fs: 9}, shield: {x: x + 8, y, w: 134, h: 120}, pan: {cx: x + 75, y: y + 100, w: 70}})
+  + `<line x1="${x + 75}" y1="${y + 2}" x2="${x + 75}" y2="${y + 98}" stroke="#a9b7c4" stroke-width="1"/>` + A.label(x + 75, y + 160, 'analytical balance'); }
+function rulerArt(A, x, y, len, k){ let o = A.shadow(x + len / 2, y + 20, len * .5, 2) + `<rect x="${x}" y="${y}" width="${len}" height="20" rx="2" fill="${A.rulerFill()}" stroke="#a38b52"/>`;
+  for (let c = 0; c * k < len - 12; c++){ const xx = x + 8 + c * k; o += `<line x1="${xx}" x2="${xx}" y1="${y}" y2="${y + 9}" stroke="#5b4a22"/>`; if (c % 2 === 0) o += `<text x="${xx}" y="${y + 18}" font-size="7" font-weight="600" text-anchor="middle" fill="#5b4a22">${c}</text>`; }
   return o; }
 
-function sceneBar(){ const e = S().env, on = (L.balanceState('bar') || {}).on; const k = 19;
-  let o = `<defs>${grad('mgB', METALS[e.metal].fill)}</defs><rect width="420" height="260" fill="#eef3f7"/><rect y="222" width="420" height="38" fill="#cfd8e1"/>`;
-  o += balanceArt(14, 54, on);
+function sceneBar(){ const e = S().env, on = (L.balanceState('bar') || {}).on; const k = 19, A = Art.kit();
+  let o = `<defs>${grad('mgB', METALS[e.metal].fill)}</defs>` + A.room(420, 260, 222);
+  o += balanceArt(A, 14, 54, on);
   if (on){ const sk = 7; o += `<g transform="translate(${89 - e.L * sk / 2} 154)">${barSide(0, 0, sk, 'mgB', false)}</g>`; }
-  else o += barSide(186, 196, k, 'mgB', true);
-  o += rulerArt(180, 202, 232, k);
-  return `<svg viewBox="0 0 420 260" role="img" aria-label="Bench with an analytical balance, a ruler, and a ${METALS[e.metal].word} metal bar shaped like a ${e.shape === 'rect' ? 'rectangular box' : 'cylinder'}, stamped ${esc(e.uid)}${on ? ', now on the balance pan' : ''}">${o}</svg>`; }
+  else o += A.shadow(186 + e.L * k / 2, 197, e.L * k * .52, 2.5) + barSide(186, 196, k, 'mgB', true);
+  o += rulerArt(A, 180, 202, 232, k);
+  return `<svg viewBox="0 0 420 260" role="img" aria-label="Bench with an analytical balance, a ruler, and a ${METALS[e.metal].word} metal bar shaped like a ${e.shape === 'rect' ? 'rectangular box' : 'cylinder'}, stamped ${esc(e.uid)}${on ? ', now on the balance pan' : ''}">${A.defs()}${o}</svg>`; }
 
 function sceneCyl(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db : s.ds, n = d.cyl || 100, c = CYL[n], o0 = objOf(which);
-  const kx = 22, ky = 10.5, base = 250, cx = 140, iw = c.ID * kx, topY = base - c.top / c.A * ky, xl = cx - iw / 2;
-  let o = `<defs>${grad('mgC', METALS[e.metal].fill, true)}</defs><rect width="420" height="290" fill="#eef3f7"/><rect y="263" width="420" height="27" fill="#cfd8e1"/>`;
+  const kx = 22, ky = 10.5, base = 250, cx = 140, iw = c.ID * kx, topY = base - c.top / c.A * ky, xl = cx - iw / 2, A = Art.kit();
+  let o = `<defs>${grad('mgC', METALS[e.metal].fill, true)}</defs>` + A.room(420, 290, 263);
   let lvl = d.added ? levelAfter(d, o0, c) : d.water; const ly = Math.max(topY, base - lvl / c.A * ky);
-  if (d.water > 0) o += `<rect x="${xl}" y="${ly}" width="${iw}" height="${base - ly}" fill="#bfe0fb" opacity=".8"/><path d="M${xl} ${ly - 3} Q${cx} ${ly + 4} ${xl + iw} ${ly - 3}" stroke="#1e3a5f" stroke-width="1.4" fill="none"/>`;
+  o += A.shadow(cx, 263, 56, 3);
+  if (d.water > 0) o += A.liquid({xL: xl, xR: xl + iw, y: ly, yb: base, c: '#bfe0fb', op: .85, d: 3.5, stroke: '#1e3a5f', sw: 1.4});
   if (d.added && which === 'bar') o += barUp(cx, base, kx, ky, 'mgC', 3);
   if (d.added && which === 'shot'){ const hp = o0.V / PACK / c.A * ky; o += pellets(cx, base, iw, hp, 400, 3.2); }
+  if (d.added && d.water > 0) o += A.liquid({xL: xl, xR: xl + iw, y: ly, yb: base, c: '#bfe0fb', op: .22, d: 3.5, surface: false});
   if (d.added && d.bubbles > 0.05){ const nb = Math.round(d.bubbles * 14); for (let i = 0; i < nb; i++){ const yy = base - 6 - hash(i + 30) * Math.min(base - ly - 8, (which === 'bar' ? e.L * ky : o0.V / PACK / c.A * ky)); const xx = which === 'bar' ? cx + ((i % 2 ? 1 : -1) * ((e.shape === 'rect' ? e.h : e.d) * kx / 2 + 2)) : xl + 4 + hash(i + 50) * (iw - 8);
-      o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="${(1.6 + hash(i + 9) * 1.8).toFixed(1)}" fill="#ffffffdd" stroke="#64748b" stroke-width=".7"/>`; } }
-  o += `<path d="M${xl - 3} ${topY - 6} h${iw + 10} l-4 6 v${base - topY + 2} h${-(iw + 6)} z" fill="#ffffff40" stroke="#64748b" stroke-width="1.6"/><rect x="${cx - 46}" y="${base + 2}" width="92" height="11" rx="4" fill="#cbd5e1" stroke="#94a3b8"/>`;
-  for (let v = 5; v <= c.N; v += 5){ const yy = base - v / c.A * ky, maj = v % 10 === 0; o += `<line x1="${xl}" x2="${xl + (maj ? 13 : 7)}" y1="${yy}" y2="${yy}" stroke="#1f2937" stroke-width="1"/>`; if (maj) o += `<text x="${xl - 6}" y="${yy + 3.5}" font-size="9.5" text-anchor="end" fill="#1f2937">${v}</text>`; }
-  if (d.splash > 0) o += `<ellipse cx="${cx + 70}" cy="270" rx="30" ry="5" fill="#bfe0fb"/><circle cx="${cx + 52}" cy="262" r="2" fill="#bfe0fb"/><circle cx="${cx - 60}" cy="266" r="2.5" fill="#bfe0fb"/>`;
-  if (!d.added){ if (which === 'bar') o += barUp(300, 263, kx, ky, 'mgC', 0); else if (s.shot.g > 0){ o += `<path d="M262 252 h76 l-8 11 h-60 z" fill="#f8fafc" stroke="#94a3b8"/>` + pellets(300, 255, 60, 14, Math.round(s.shot.g * 2.2), 3); } }
-  o += `<line x1="370" y1="263" x2="404" y2="110" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" opacity=".75"/><text x="388" y="282" font-size="10" text-anchor="middle" fill="#334155">glass rod</text>`;
-  o += `<text x="${cx}" y="282" font-size="10.5" text-anchor="middle" fill="#334155">${d.cyl ? n + '-mL graduated cylinder' : 'graduated cylinder (not chosen yet)'}</text>`;
+      const r = 1.6 + hash(i + 9) * 1.8; o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="${r.toFixed(1)}" fill="#ffffffdd" stroke="#64748b" stroke-width=".7"/><circle cx="${(xx - r * .3).toFixed(1)}" cy="${(yy - r * .35).toFixed(1)}" r="${(r * .3).toFixed(1)}" fill="#fff"/>`; } }
+  o += A.glass(`M${xl - 3} ${topY - 6} h${iw + 10} l-4 6 v${base - topY + 2} h${-(iw + 6)} z`, {sw: 1.6}) + A.hl(xl + 2.5, topY + 4, base - 4, 3.2, .8) + A.hl(xl + iw - 5, topY + 10, base - 10, 1.6, .45);
+  o += `<path d="M${cx - 46} 263 L${cx - 40} ${base + 2} H${cx + 40} L${cx + 46} 263 Z" fill="${A.plastic()}" stroke="#5b7184" stroke-width="1.2" stroke-linejoin="round"/>`;
+  for (let v = 5; v <= c.N; v += 5){ const yy = base - v / c.A * ky, maj = v % 10 === 0; o += `<line x1="${xl}" x2="${xl + (maj ? 13 : 7)}" y1="${yy}" y2="${yy}" stroke="#1f2937" stroke-width="${maj ? 1.2 : 1}"/>`; if (maj) o += `<text x="${xl - 6}" y="${yy + 3.5}" font-size="9.5" font-weight="600" text-anchor="end" fill="#1f2937">${v}</text>`; }
+  if (d.splash > 0) o += `<ellipse cx="${cx + 70}" cy="270" rx="30" ry="5" fill="${A.liq('#bfe0fb', .9)}"/><circle cx="${cx + 52}" cy="262" r="2" fill="#bfe0fb"/><circle cx="${cx - 60}" cy="266" r="2.5" fill="#bfe0fb"/>`;
+  if (!d.added){ if (which === 'bar') o += A.shadow(300, 263, 16, 2) + barUp(300, 263, kx, ky, 'mgC', 0); else if (s.shot.g > 0){ o += A.shadow(300, 263, 40, 2.5) + `<path d="M262 252 h76 l-8 11 h-60 z" fill="${A.plastic()}" stroke="#94a3b8"/>` + pellets(300, 255, 60, 14, Math.round(s.shot.g * 2.2), 3); } }
+  o += `<line x1="370" y1="263" x2="404" y2="110" stroke="#8ea4b6" stroke-width="4.6" stroke-linecap="round"/><line x1="370" y1="263" x2="404" y2="110" stroke="#e8f1f7" stroke-width="2" stroke-linecap="round"/><line x1="369" y1="262" x2="403" y2="111" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>` + A.label(388, 282, 'glass rod');
+  o += A.label(cx, 282, d.cyl ? n + '-mL graduated cylinder' : 'graduated cylinder (not chosen yet)', {fs: 10.5});
   const nm = which === 'bar' ? 'the bar' : 'the aluminum shot';
-  return `<svg viewBox="0 0 420 290" role="img" aria-label="A ${d.cyl ? n + '-mL ' : ''}graduated cylinder${d.water ? ' with water' : ''}${d.added ? ', ' + nm + ' inside' + (d.bubbles > 0.05 ? ', air bubbles clinging to it' : '') : ', ' + nm + ' standing beside it for comparison'}${d.splash ? ', water splashed on the bench' : ''}">${o}</svg>`; }
+  return `<svg viewBox="0 0 420 290" role="img" aria-label="A ${d.cyl ? n + '-mL ' : ''}graduated cylinder${d.water ? ' with water' : ''}${d.added ? ', ' + nm + ' inside' + (d.bubbles > 0.05 ? ', air bubbles clinging to it' : '') : ', ' + nm + ' standing beside it for comparison'}${d.splash ? ', water splashed on the bench' : ''}">${A.defs()}${o}</svg>`; }
 
-function sceneShotBal(){ const s = S(), B = L.balanceState('shot') || {}; let o = `<rect width="420" height="260" fill="#eef3f7"/><rect y="222" width="420" height="38" fill="#cfd8e1"/>` + balanceArt(100, 54, B.on);
-  if (B.on){ o += `<path d="M140 150 h70 l-7 9 h-56 z" fill="#f8fafc" stroke="#94a3b8"/>` + pellets(175, 153, 52, 10, Math.round(s.shot.g * 1.6), 2.6); }
-  o += `<g><rect x="300" y="160" width="62" height="62" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>${pellets(331, 214, 52, 40, 60, 3)}<text x="331" y="240" font-size="10" text-anchor="middle" fill="#334155">Al shot</text></g>`;
-  return `<svg viewBox="0 0 420 260" role="img" aria-label="Analytical balance${B.on ? ' with a weighing boat' + (s.shot.g ? ' holding aluminum shot' : '') : ''}, and a jar of small silvery aluminum pellets">${o}</svg>`; }
+function sceneShotBal(){ const s = S(), B = L.balanceState('shot') || {}, A = Art.kit(); let o = A.room(420, 260, 222) + balanceArt(A, 100, 54, B.on);
+  if (B.on){ o += `<path d="M140 150 h70 l-7 9 h-56 z" fill="${A.plastic()}" stroke="#94a3b8"/>` + pellets(175, 153, 52, 10, Math.round(s.shot.g * 1.6), 2.6); }
+  o += `<g>${pellets(331, 214, 52, 40, 60, 3)}${A.jar(300, 160, 62, 62, null, {r: 6, fill: A.glassFill()})}${A.label(331, 240, 'Al shot')}</g>`;
+  return `<svg viewBox="0 0 420 260" role="img" aria-label="Analytical balance${B.on ? ' with a weighing boat' + (s.shot.g ? ' holding aluminum shot' : '') : ''}, and a jar of small silvery aluminum pellets">${A.defs()}${o}</svg>`; }
 
 /* ---------------- ruler close-up ---------------- */
-function rulerSVG(dim, z, j){ const e = S().env, b = S().bar, v = trueDim(e, dim), start = b.align === 'edge' ? -e.off : 0, end = start + v;
+function rulerSVG(dim, z, j){ const A = Art.kit(), e = S().env, b = S().bar, v = trueDim(e, dim), start = b.align === 'edge' ? -e.off : 0, end = start + v;
   let lo, hi; if (z === 0){ lo = -e.off - 0.25; hi = end + 0.7; } else if (z === 1){ lo = end - 1.5 + j[0]; hi = lo + 3; } else { lo = end - 0.5 + j[1]; hi = lo + 1; }
   const W = 360, px = (W - 20) / (hi - lo), X = u => 10 + (u - lo) * px;
   let o = `<defs>${grad('mgR', METALS[e.metal].fill)}</defs><rect width="${W}" height="150" fill="#fff"/>`;
-  const r0 = Math.max(X(-e.off), -5); o += `<rect x="${r0}" y="84" width="${W + 10 - r0}" height="56" fill="#f5e9c8" stroke="#a38b52"/>`;
+  const r0 = Math.max(X(-e.off), -5); o += `<rect x="${r0}" y="84" width="${W + 10 - r0}" height="56" fill="${A.rulerFill()}" stroke="#a38b52"/>`;
   for (let k = Math.ceil(lo * 10); k <= Math.floor(hi * 10); k++){ const u = k / 10; if (u < -1e-9) continue; const len = k % 10 === 0 ? 28 : k % 5 === 0 ? 19 : 11;
     o += `<line x1="${X(u).toFixed(2)}" x2="${X(u).toFixed(2)}" y1="84" y2="${84 + len}" stroke="#2b2412" stroke-width="${z === 2 ? 1.5 : z === 1 ? 1.2 : 0.9}"/>`;
     if (k % 10 === 0) o += `<text x="${X(u).toFixed(1)}" y="${z === 0 ? 126 : 132}" font-size="${z === 0 ? 11 : 16}" font-weight="700" text-anchor="middle" fill="#2b2412">${k / 10}</text>`; }
   o += `<text x="${W - 8}" y="136" font-size="11" text-anchor="end" fill="#5b4a22">cm</text>`;
   const bx0 = Math.max(X(start), -5), bx1 = X(end); if (bx1 > -5) o += `<rect x="${bx0}" y="${z === 0 ? 50 : 26}" width="${bx1 - bx0}" height="${z === 0 ? 34 : 58}" fill="url(#mgR)" stroke="#334155" stroke-width="1.2"/>`;
   if (z > 0) o += `<text x="10" y="16" font-size="11" fill="#475569">${z === 1 ? 'Zoom 2: about 3 cm shown' : 'Zoom 3: about 1 cm shown'}</text>`;
-  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${z === 0 ? 'Whole bar against the ruler' : 'Zoomed view of the end of the bar against the ruler millimeter lines'}">${o}</svg>`; }
+  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${z === 0 ? 'Whole bar against the ruler' : 'Zoomed view of the end of the bar against the ruler millimeter lines'}">${A.defs()}${o}</svg>`; }
 function rulerCheck(raw, end){ const r = L.readNum(raw); if (!/^\d*\.?\d+$/.test(String(raw).trim()) || isNaN(r.v)) return 'Type the reading as a number in cm (for example 4.37).';
   if (r.v > 12 && Math.abs(r.v / 10 - end) <= 0.04) return 'That looks like millimeters. Record it in <b>centimeters</b>.';
   if (L.decs(r) < 2) return 'Good start. Now <b>estimate one more digit</b>: record to 0.01 cm by judging where the end falls between two mm lines.';
@@ -415,16 +417,16 @@ L.start({id: '1a', code: 'Exp 1a', title: 'Making Measurements', key: 'chem3a.1a
 window.selfTest = () => { const P = [], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
   const envT = {cal: {50: 0.003, 100: -0.003}, alRho: 2.70};
   for (const mk of Object.keys(METALS)) for (const shape of ['rect', 'cyl']) for (let i = 0; i < 25; i++){
-    const g = Object.assign({metal: mk, shape}, genBar(mk, shape)), o = barObj(g), c = CYL[100];
-    if (g.mass >= 205) P.push(`${mk}: mass ${g.mass}`); if (o.fit > c.ID - 0.1) P.push(`${mk} ${shape}: too wide`); if (g.V < 10) P.push(`${mk}: volume ${g.V}`);
+    const g = Object.assign({metal: mk, shape}, genBar(mk, shape)), o = barObj(g), c100 = CYL[100], c = o.fit < CYL[50].ID - 0.1 ? CYL[50] : c100; /* small class-size bars go in the 50-mL cylinder */
+    if (g.mass >= 205) P.push(`${mk}: mass ${g.mass}`); if (o.fit > c100.ID - 0.1) P.push(`${mk} ${shape}: too wide`); if (g.V < 3.5 || g.V > 10.5) P.push(`${mk}: volume ${g.V}`);
     const water = (c.A - o.Ac) * o.L + 4; if (water + g.V > c.N - 1) P.push(`${mk}: cannot be covered in 100 mL`);
     /* careful technique */
     const dims = shape === 'rect' ? [g.L, g.h, g.w].map(x => r2(x + (Math.random() - 0.5) * 0.02)) : [g.L, g.d].map(x => r2(x + (Math.random() - 0.5) * 0.02));
     const vdim = shape === 'rect' ? dims[0] * dims[1] * dims[2] : Math.PI * (dims[1] / 2) ** 2 * dims[0];
     const d = {water, splash: 0, bubbles: 0.02}; const vi = r1(reading(100, water, envT) + (Math.random() - 0.5) * 0.2), vf = r1(reading(100, levelAfter(d, o, c), envT) + (Math.random() - 0.5) * 0.2);
     const vd = vf - vi, pd = (vdim - vd) / vd * 100, dens = g.mass / vd;
-    if (Math.abs(pd) > 8) P.push(`${mk} ${shape}: careful % difference ${pd.toFixed(1)}`);
-    if (Math.abs(dens - METALS[mk].rho) / METALS[mk].rho > 0.07) P.push(`${mk} ${shape}: careful density ${dens.toFixed(2)}`);
+    if (Math.abs(pd) > 10) P.push(`${mk} ${shape}: careful % difference ${pd.toFixed(1)}`);
+    if (Math.abs(dens - METALS[mk].rho) / METALS[mk].rho > 0.08) P.push(`${mk} ${shape}: careful density ${dens.toFixed(2)}`);
     if (mk !== 'al' && nearest(dens, TABLE) === 'Aluminum') P.push(`${mk}: looks like aluminum`);
     /* mistakes move the data the right way */
     const base = levelAfter(d, o, c);

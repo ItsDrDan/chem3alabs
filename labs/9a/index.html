@@ -2,12 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -17,7 +18,7 @@ function solnMass(solute, V){ let m = solute + V; for (let i = 0; i < 30; i++) m
 
 const fresh = () => ({
   env: {fA: +(VA + rnd(-0.04, 0.04)).toFixed(3), fB: +(VB + rnd(-0.025, 0.025)).toFixed(3), pip: +(VP + rnd(-0.015, 0.015)).toFixed(3),
-        mA: +rnd(38.2, 44.8).toFixed(4), mB: +rnd(24.1, 29.6).toFixed(4)},
+        mA: +(Math.random() < 0.75 ? rnd(44.0, 54.0) : rnd(54.0, 66.0)).toFixed(4), mB: +rnd(18.7, 22.0).toFixed(4)}, /* flask + stopper masses: class data 50-mL 44-65 g (median 49), 25-mL 18.7-22.0 g (MOM FA26/SU26) */
   A: {label: false, empty: '', salt: 0, paper: 0, poured: false, spill: 0, saltRec: '', half: false, color: false, dissolved: false, nearLine: false, level: null, set: false, inverts: 0, soln: '', mix: 1, lowAfter: false},
   B: {label: false, empty: '', pip: 'empty', plev: 0, deliv: 0, blown: false, near: false, level: null, set: false, inverts: 0, soln: '', drawn: false},
   ansNote: ''});
@@ -47,24 +48,21 @@ const KEYS = ['sA','solnA','wA','nA','MA','pA','mvA','bA','dA','nB','sB','solnB'
 const calcDone = () => L.calcAll(KEYS);
 const qDone = () => L.discDone(QUESTIONS());
 
-function sceneSVG(which){ const s = S(), A = s.A, B = s.B;
-  const flask = (x, y, sc, fill, tint, lab, labelled) => { const n = 12 * sc, bw = 46 * sc, h = 120 * sc; const lvl = clamp(fill, 0, 1);
-    const P = `M${x - n / 2} ${y - h} v${h * 0.45} C${x - bw} ${y - h * 0.4} ${x - bw * 1.05} ${y - 4} ${x - bw * 0.7} ${y} h${bw * 1.4} C${x + bw * 1.05} ${y - 4} ${x + bw} ${y - h * 0.4} ${x + n / 2} ${y - h * 0.55} v${-h * 0.45} z`;
-    const id = 'c' + lab; let o = `<clipPath id="${id}"><path d="${P}"/></clipPath>`;
-    if (lvl > 0){ const yl = y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28); o += `<g clip-path="url(#${id})"><rect x="${x - bw * 1.2}" y="${yl}" width="${bw * 2.4}" height="${y - yl + 2}" fill="${tint}" opacity=".85"/></g>`; }
-    o += `<path d="${P}" fill="#ffffff55" stroke="#475569" stroke-width="1.6"/><ellipse cx="${x}" cy="${y - h * 0.78}" rx="${n / 2 + 1}" ry="1.6" fill="none" stroke="#b3261e" stroke-width="1.2"/>`;
-    o += `<rect x="${x - n / 2 - 1}" y="${y - h - 8 * sc}" width="${n + 2}" height="${8 * sc}" rx="2" fill="#94a3b8"/>`;
-    if (labelled) o += `<rect x="${x - 13 * sc}" y="${y - h * 0.32}" width="${26 * sc}" height="${13 * sc}" rx="2" fill="#fff" stroke="#cbd5e1"/><text x="${x}" y="${y - h * 0.32 + 10 * sc}" font-size="${10 * sc}" font-weight="700" text-anchor="middle" fill="#111">${lab}</text>`;
+function sceneSVG(which){ const s = S(), A = s.A, B = s.B, K = Art.kit();
+  const flask = (x, y, sc, fill, tint, lab, labelled) => { const h = 120 * sc; const lvl = clamp(fill, 0, 1);
+    const yl = lvl > 0 ? y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28) : null;
+    let o = K.volFlask({x, y, sc, yl, tint, op: .85});
+    if (labelled) o += `<rect x="${x - 13 * sc}" y="${y - h * 0.32}" width="${26 * sc}" height="${13 * sc}" rx="2" fill="#fff" stroke="#b9c6d2"/><text x="${x}" y="${y - h * 0.32 + 10 * sc}" font-size="${10 * sc}" font-weight="700" text-anchor="middle" fill="#111">${lab}</text>`;
     return o; };
   const fracA = A.soln || A.set ? 1 : A.nearLine ? 0.985 : A.half ? 0.5 : 0, fracB = B.soln || B.set ? 1 : B.near ? 0.985 : B.deliv ? 0.4 : 0;
   const tintA = A.color ? '#f9a8d4' : '#e0f2fe', tintB = A.color ? '#fbcfe8' : '#e0f2fe';
-  let o = `<rect width="420" height="260" fill="#eef3f7"/><rect y="226" width="420" height="34" fill="#cfd8e1"/>`;
-  o += `<g><rect x="16" y="196" width="98" height="30" rx="5" fill="#e5e7eb" stroke="#94a3b8"/><rect x="30" y="204" width="70" height="15" rx="3" fill="#0d1b24"/><text x="96" y="215" font-family="ui-monospace,Menlo" font-size="10" text-anchor="end" fill="#7ef0b0">${PAN ? 'flask' : '0.0000'}</text><text x="65" y="246" font-size="10" text-anchor="middle" fill="#334155">balance</text></g>`;
-  o += `<g><path d="M140 226 v-36 q0 -7 7 -7 h12 q7 0 7 7 v36 z" fill="#f8fafc" stroke="#94a3b8"/><path d="M153 183 v-8 q0 -4 6 -6 l14 -8" stroke="#94a3b8" stroke-width="3" fill="none"/><text x="153" y="246" font-size="10" text-anchor="middle" fill="#334155">DI water</text></g>`;
-  o += `<g><rect x="180" y="198" width="30" height="28" rx="4" fill="#f1f5f9" stroke="#94a3b8"/><rect x="178" y="192" width="34" height="7" rx="2" fill="#64748b"/><text x="195" y="216" font-size="8" text-anchor="middle" fill="#111">NaCl</text></g>`;
+  let o = K.room(420, 260, 226);
+  o += K.balance({x: 16, y: 196, w: 98, h: 30, text: PAN ? 'flask' : '0.0000', lcd: {x: 30, y: 204, w: 70, h: 15, fs: 10}, pan: {cx: 65, y: 191, w: 56}}) + K.label(65, 246, 'balance');
+  o += K.washBottle(142, 181.5, .56) + K.label(153, 246, 'DI water');
+  o += K.jar(180, 198, 30, 28, 'NaCl');
   o += flask(270, 226, 1, fracA, tintA, 'A', A.label);
   o += flask(360, 226, 0.78, fracB, tintB, 'B', B.label);
-  return `<svg viewBox="0 0 420 260" role="img" aria-label="Bench with a balance, wash bottle, salt, flask A${A.soln ? ' filled to the mark' : ''} and flask B${B.soln ? ' filled to the mark' : ''}">${o}</svg>`; }
+  return `<svg viewBox="0 0 420 260" role="img" aria-label="Bench with a balance, wash bottle, salt, flask A${A.soln ? ' filled to the mark' : ''} and flask B${B.soln ? ' filled to the mark' : ''}">${K.defs()}${o}</svg>`; }
 
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 

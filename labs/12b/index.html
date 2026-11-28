@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12b Determination of Citric Acid in Soda · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 12b: standardize NaOH with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -23,7 +23,8 @@
 @media(max-width:900px){.bench.kb .ctl{order:-1}}
 </style>
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -36,7 +37,7 @@ const S = () => L.S; const save = () => L.save();
 const env = () => S().env, bur = () => S().bur;
 
 const fresh = () => ({
-  env: {M: +rnd(0.0950, 0.1050).toFixed(5), C6: +rnd(0.0450, 0.0550).toFixed(5), pip: +(10 + rnd(-0.015, 0.015)).toFixed(3),
+  env: {M: +rnd(0.0960, 0.1015).toFixed(5), C6: +rnd(0.0455, 0.0525).toFixed(5), /* class data: NaOH trial median 0.099 M, citric acid 0.0444-0.0523 M (MOM FA26/SU26) */ pip: +(10 + rnd(-0.015, 0.015)).toFixed(3),
         drop: +rnd(0.045, 0.055).toFixed(4), paper: +rnd(0.21, 0.34).toFixed(4)},
   bur: {di: 0, na: 0, filmC: 0, filled: false, R: null, c: 0, bubble: 0, bubbleSet: false, fills: 0},
   p1: {trials: [], cur: -1}, p2: {trials: [], cur: -1, soda: false, cond: 0, wet: 'water'}});
@@ -97,45 +98,44 @@ window.addEventListener('blur', stopHold); document.addEventListener('visibility
 /* ---------------- scene ---------------- */
 const mixC = (a, b, k) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 let dropAnim = 0, SLOWF = false;
-function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, open = !!HOLD;
-  let o = `<rect width="360" height="440" fill="#eef3f7"/><rect y="420" width="360" height="20" fill="#cfd8e1"/>`;
-  o += `<rect x="150" y="410" width="150" height="10" rx="2" fill="#475569"/><rect x="262" y="8" width="7" height="404" fill="#9aa5b1" stroke="#64748b"/>`;
-  o += `<rect x="180" y="116" width="84" height="7" fill="#9aa5b1" stroke="#64748b"/><rect x="162" y="110" width="22" height="19" rx="3" fill="#94a3b8" stroke="#475569"/>`;
+function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, open = !!HOLD, K = Art.kit();
+  let o = K.room(360, 440, 420);
+  o += K.shadow(244, 420, 80, 3) + K.rod(262, 8, 412, 7) + K.base(150, 410, 150, 10);
+  o += K.bar(180, 116, 80, 7) + K.boss(257, 111, 17, 17) + K.jaw(173, 110, 14, 19);
   /* liquid in the buret */
-  if (b.filled){ const yl = y(clamp(b.R, -1.6, 26.4)); o += `<rect x="167" y="${yl}" width="12" height="${316 - yl}" fill="#a9cdf3" opacity=".85"/><path d="M167 ${yl} q6 3.5 12 0" stroke="#1e293b" stroke-width="1" fill="none"/>`;
-    o += `<path d="M169 326 L171.5 348 H174.5 L177 326 Z" fill="${b.bubble > 0 ? '#fff' : '#a9cdf3'}"/>`;
-    if (b.bubble > 0) o += `<ellipse cx="173" cy="338" rx="2.2" ry="5" fill="#fff" stroke="#64748b" stroke-width=".8"/>`; }
-  o += `<rect x="166" y="14" width="14" height="302" fill="#ffffff55" stroke="#475569" stroke-width="1.4"/>`;
-  for (let r = 0; r <= 25; r++){ const yy = y(r); o += `<line x1="166" x2="${r % 5 ? 170 : 174}" y1="${yy}" y2="${yy}" stroke="#334155" stroke-width=".8"/>`; if (r % 5 === 0) o += `<text x="161" y="${yy + 3.5}" font-size="10" text-anchor="end" fill="#334155">${r}</text>`; }
-  o += `<rect x="163" y="316" width="20" height="10" rx="2" fill="#e2e8f0" stroke="#334155"/>`;
-  o += open ? `<rect x="170.5" y="306" width="5" height="30" rx="2" fill="#1d4a6b"/>` : `<rect x="150" y="318.5" width="46" height="5" rx="2" fill="#1d4a6b"/>`;
-  o += `<path d="M168 326 L171 349 H175 L178 326" fill="none" stroke="#475569" stroke-width="1.4"/>`;
-  if (performance.now() - dropAnim < 450 || (open && SLOWF)) o += `<ellipse cx="173" cy="358" rx="2" ry="3" fill="#cfe3fb" stroke="#64748b" stroke-width=".6"/>`;
+  if (b.filled){ const yl = y(clamp(b.R, -1.6, 26.4)); o += K.liquid({xL: 167, xR: 179, y: yl, yb: 316, c: '#a9cdf3', op: .85, d: 1.8, stroke: '#1e293b', sw: 1});
+    o += `<path d="M169 326 L171.5 348 H174.5 L177 326 Z" fill="${b.bubble > 0 ? '#fff' : K.liq('#a9cdf3', .85)}"/>`;
+    if (b.bubble > 0) o += `<ellipse cx="173" cy="338" rx="2.2" ry="5" fill="#fff" stroke="#64748b" stroke-width=".8"/><ellipse cx="172.3" cy="336.5" rx=".8" ry="1.8" fill="#cbd5e1"/>`; }
+  o += K.glass('M166 14 V316 H180 V14', {sw: 1.4}) + K.rim(165.3, 180.7, 14, {sw: 2.2}) + K.hl(168.6, 18, 312, 2, .85);
+  for (let r = 0; r <= 25; r++){ const yy = y(r); o += `<line x1="166" x2="${r % 5 ? 170 : 174}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width="${r % 5 ? .75 : 1}"/>`; if (r % 5 === 0) o += `<text x="161" y="${yy + 3.5}" font-size="10" font-weight="600" text-anchor="end" fill="#22303c">${r}</text>`; }
+  o += K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5});
+  o += K.glass('M168 326 L171 349 H175 L178 326', {sw: 1.3});
+  if (performance.now() - dropAnim < 450 || (open && SLOWF)) o += `<ellipse cx="173" cy="358" rx="2" ry="3" fill="${K.liq('#cfe3fb')}" stroke="#64748b" stroke-width=".6"/>`;
   if (open && !SLOWF) o += `<rect x="172" y="349" width="2" height="30" fill="#cfe3fb"/>`;
   /* under the tip */
   if (mode === 'flask' && t){ const fx = 173, fy = 414;
     if (t.white) o += `<rect x="108" y="414" width="130" height="5" fill="#fff" stroke="#cbd5e1"/>`;
-    const P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`;
-    o += `<clipPath id="fcl"><path d="${P}"/></clipPath>`;
+    const P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`, fcl = K.clip(P);
+    o += K.shadow(fx, fy + 1, 42, 2.5);
     const vol = flVol(t), lk = look(t);
     if (vol > 0.3){ const lv = fy - 2 - Math.min(40, 2 + vol * 0.85);
-      o += `<g clip-path="url(#fcl)"><rect x="${fx - 46}" y="${lv}" width="92" height="${fy - lv + 2}" fill="${mixC(t.p === 2 ? '#eef7d9' : '#e4effb', '#ff2d95', lk.k)}" opacity=".95"/>`;
+      o += `<g clip-path="${fcl}"><rect x="${fx - 46}" y="${lv}" width="92" height="${fy - lv + 2}" fill="${mixC(t.p === 2 ? '#eef7d9' : '#e4effb', '#ff2d95', lk.k)}" opacity=".95"/><path d="M${fx - 46} ${lv} H${fx + 46}" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/><path d="M${fx - 46} ${lv - .4} H${fx + 46}" stroke="${Art.dark(mixC(t.p === 2 ? '#eef7d9' : '#e4effb', '#ff2d95', lk.k), .35)}" stroke-width=".8"/>`;
       const f = flashLeft(t); if (f > 0 && lk.k === 0){ const n = clamp(t.flashD / 8, 0.25, 1); o += `<ellipse cx="${fx}" cy="${lv + 8}" rx="${(6 + 20 * n) * (0.6 + 0.4 * (1 - f))}" ry="${(3 + 6 * n) * (0.6 + 0.4 * (1 - f))}" fill="#ec4899" opacity="${(0.75 * f * (0.45 + 0.55 * n)).toFixed(2)}"/>`; }
       if (t.unmix > 0.04 && lk.k < 0.3) o += `<ellipse cx="${fx}" cy="${lv + 6}" rx="9" ry="4" fill="#ec4899" opacity=".7"/>`;
       const u = undiss(t); if (u > 0.02) for (let i = 0; i < Math.ceil(u * 30); i++) o += `<rect x="${fx - 24 + ((i * 13) % 48)}" y="${fy - 5 - ((i * 7) % 4)}" width="2.4" height="2.4" fill="#fff" stroke="#94a3b8" stroke-width=".4"/>`;
       o += '</g>'; }
     else if (t.p === 1 && t.ph !== 'weigh' && t.ph !== 'fill' && t.ph !== 'init') o += `<path d="M${fx - 14} ${fy - 3} q14 -8 28 0 z" fill="#fff" stroke="#cbd5e1"/>`;
-    o += `<path d="${P}" fill="#ffffff30" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round"/><path d="M${fx - 11} ${fy - 58} h22" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>`; }
-  else o += `<path d="M145 372 V414 Q145 416 147 416 H199 Q201 416 201 414 V372" fill="#ffffff44" stroke="#475569" stroke-width="1.5"/><text x="173" y="404" font-size="10" text-anchor="middle" fill="#334155">waste</text>`;
+    o += K.glass(P, {sw: 1.6}) + K.rim(fx - 11, fx + 11, fy - 58, {sw: 3}) + `<path d="M${fx - 13} ${fy - 36} L${fx - 31} ${fy - 10}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>` + K.hl(fx - 6.5, fy - 54, fy - 44, 1.6, .7); }
+  else o += K.shadow(173, 416, 32, 2.5) + K.glass('M142 369 L145 372 V414 Q145 416 147 416 H199 Q201 416 201 414 V372 L204 369', {sw: 1.5}) + K.hl(148.5, 376, 412, 2.2, .75) + K.label(173, 404, 'waste');
   /* NaOH bottle, solid or soda, wash bottle */
-  o += `<path d="M28 344 h28 v-10 h-6 v-8 h-16 v8 h-6 z" fill="#e2e8f0" stroke="#475569"/><rect x="20" y="344" width="44" height="72" rx="5" fill="#f8fafc" stroke="#475569" stroke-width="1.4"/><rect x="21" y="356" width="42" height="56" rx="3" fill="#dbeafe" opacity=".6"/>`;
-  o += `<rect x="24" y="366" width="36" height="22" rx="2" fill="#fff" stroke="#94a3b8"/><text x="42" y="376" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">NaOH</text><text x="42" y="385" font-size="7.5" text-anchor="middle" fill="#111">~0.1 M</text>`;
-  if (S().station === 'p2'){ const P2 = S().p2; if (P2.soda) o += `<rect x="83" y="388" width="40" height="27" fill="#eef7d9"/>`;
-    o += `<path d="M80 372 L83 375 V414 Q83 416 85 416 H121 Q123 416 123 414 V375 L126 372" fill="#ffffff44" stroke="#475569" stroke-width="1.4"/><text x="103" y="368" font-size="9" text-anchor="middle" fill="#334155">6 Down</text>`; }
-  else o += `<rect x="84" y="388" width="34" height="28" rx="3" fill="#f1f5f9" stroke="#94a3b8"/><rect x="82" y="382" width="38" height="7" rx="2" fill="#64748b"/><text x="101" y="406" font-size="8" text-anchor="middle" fill="#111">oxalic</text>`;
-  o += `<g transform="translate(306 336)"><path d="M20 4 V-8 Q20 -14 28 -14 L44 -10" fill="none" stroke="#475569" stroke-width="2.5"/><rect x="11" y="2" width="18" height="8" rx="2" fill="#2563eb"/><path d="M0 16 Q0 10 6 10 H34 Q40 10 40 16 V76 Q40 80 36 80 H4 Q0 80 0 76 Z" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/><text x="20" y="50" font-size="9" text-anchor="middle" fill="#334155">DI</text></g>`;
+  o += K.shadow(42, 416, 28, 2.5) + `<path d="M28 344 h28 v-10 h-6 v-8 h-16 v8 h-6 z" fill="${K.plastic()}" stroke="#5b7184"/><rect x="33" y="324" width="18" height="8" rx="1.5" fill="${K.navy()}"/><rect x="20" y="344" width="44" height="72" rx="5" fill="${K.plastic()}" stroke="#5b7184" stroke-width="1.4"/><rect x="21" y="356" width="42" height="56" rx="3" fill="${K.liq('#dbeafe', .75)}"/>` + K.hl(24, 348, 410, 2.4, .9);
+  o += `<rect x="24" y="366" width="36" height="22" rx="2" fill="#fff" stroke="#94a3b8"/><rect x="24" y="366" width="36" height="3.5" rx="1.5" fill="#b3261e"/><text x="42" y="378" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">NaOH</text><text x="42" y="386" font-size="7.5" text-anchor="middle" fill="#111">~0.1 M</text>`;
+  if (S().station === 'p2'){ const P2 = S().p2; o += K.shadow(103, 416, 24, 2.2); if (P2.soda) o += K.liquid({xL: 83, xR: 123, y: 388, yb: 416, c: '#eef7d9', op: .95, d: 1, clip: K.clip('M83 375 V414 Q83 416 85 416 H121 Q123 416 123 414 V375 Z')});
+    o += K.glass('M80 372 L83 375 V414 Q83 416 85 416 H121 Q123 416 123 414 V375 L126 372', {sw: 1.4}) + K.hl(86, 380, 412, 2, .75) + K.label(103, 368, '6 Down', {fs: 9}); }
+  else o += K.jar(84, 389, 34, 27, 'oxalic');
+  o += K.washBottle(306, 336);
   const desc = `25-mL buret on a stand${b.filled ? ', filled with NaOH' : ', empty'}. Stopcock ${open ? 'open' : 'closed'}.${b.bubble > 0 && b.filled ? ' An air bubble is in the tip.' : ''}${mode === 'flask' && t ? ` Erlenmeyer flask under the tip${t.white ? ' on white paper' : ''}; the solution looks ${shown(t)}.` : ' Waste beaker under the tip.'}`;
-  return `<svg viewBox="0 0 360 440" role="img" aria-label="${esc(desc)}">${o}</svg>`; }
+  return `<svg viewBox="0 0 360 440" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; }
 const redraw = (mode, t) => { const sc = $('scn'); if (sc) sc.innerHTML = sceneSVG(mode, t); };
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
@@ -530,13 +530,13 @@ L.start({id: '12b', code: 'Exp 12b', title: 'Determination of Citric Acid in Sod
    <div class="ref"><b>Reading a buret</b><br>0.00 is at the top; numbers increase downward. Small lines are 0.1 mL, so record 2 decimal places. Net volume = final − initial.</div>
    <div class="ref"><b>Endpoint</b><br>Phenolphthalein is colorless in acid and pink in base. Stop at the first faint pink that lasts. Bright pink means you overshot: redo that trial.</div>
    <div class="ref"><b>Soda</b><br>Sample: 10.00 mL (volumetric pipet). “6 Down” is about 10 times more concentrated in citric acid than 7 Up®. One can = 355 mL.</div>`,
-  sources: '<p>Procedure and report follow Exp 12b in the FCC CHEM 3A Lab Manual (Fall 2026). Each bench gets its own NaOH molarity (0.095–0.105 M) and soda concentration. The buret keeps track of the NaOH concentration inside it (rinsing matters), phenolphthalein’s shade follows the excess hydroxide in the flask, and the curve comes from the real acid dissociation constants of oxalic and citric acid.</p>',
+  sources: '<p>Procedure and report follow Exp 12b in the FCC CHEM 3A Lab Manual (Fall 2026). Each bench gets its own NaOH molarity (0.096–0.102 M) and soda concentration. The buret keeps track of the NaOH concentration inside it (rinsing matters), phenolphthalein’s shade follows the excess hydroxide in the flask, and the curve comes from the real acid dissociation constants of oxalic and citric acid.</p>',
   videos: [{id: 'Ca7o0AjwhcY', title: 'Acid-base titration stoichiometry: finding molarity (Dr. Dan)'}, {id: 'auELinUz1R4', title: 'Solution stoichiometry (Dr. Dan)'}]});
 
 /* ---------------- self test ---------------- */
 window.selfTest = () => { const out = [];
   for (let k = 0; k < 50; k++){ const E = fresh().env;
-    if (E.M < 0.095 || E.M > 0.105 || E.C6 < 0.045 || E.C6 > 0.055) out.push('env range');
+    if (E.M < 0.096 || E.M > 0.1015 || E.C6 < 0.0455 || E.C6 > 0.0525) out.push('env range');
     /* perfect technique: 3 NaOH rinses, one fill */
     const b = {di: 0, na: 0, filmC: 0}; for (let i = 0; i < 3; i++) rinseBuret(b, 'di', E.M); for (let i = 0; i < 3; i++) rinseBuret(b, 'na', E.M);
     firstFill(b, E.M, rnd(0, 3)); if (Math.abs(b.c / E.M - 1) > 0.0005) out.push('rinsed buret should be full strength');

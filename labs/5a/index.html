@@ -2,14 +2,15 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 5a Empirical Formula · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 5a: burn magnesium in a crucible, heat to constant mass, and find the empirical formula and percent composition of magnesium oxide.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 5a Empirical Formula (FCC CHEM 3A Lab Manual, Fall 2026). 0.10–0.15 g Mg turnings burned in a porcelain crucible.
      Physics: Mg + O2 → MgO (gain 16.00/24.31 g per g Mg) with a small unavoidable Mg3N2 share (gain 28.02/72.93 g per g Mg).
      Conversion follows first-order kinetics with the strong-heating time (lid ajar lets in less air); a small "core" of each
      turning reacts slowly unless the ash is broken up. Technique mistakes (lifting the lid in a flare = MgO smoke lost, weighing
      warm = convection reads light and drifts, finger oils ≈ 0.3–1 mg that burn off in the flame, stopping the heat early) move the data. -->
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -48,7 +49,7 @@ const BUILD = [['stand', 'Ring stand (or bench post)'], ['ring', 'Iron ring'], [
 const DECOY = [['hot', 'Hot plate'], ['beaker', '250-mL beaker'], ['towel', 'Paper towel to cool the crucible on']];
 const NEED = {ring: 'stand', tri: 'ring', burner: 'stand'};
 const fresh = () => ({
-  env: {cru: +rnd(19.2, 27.4).toFixed(4), lid: +rnd(6.4, 8.9).toFixed(4), c0: +rnd(0.01, 0.04).toFixed(4), n: +rnd(0.01, 0.04).toFixed(4),
+  env: {cru: +rnd(13.9, 16.9).toFixed(4), lid: +rnd(4.4, 6.2).toFixed(4), c0: +rnd(0.01, 0.04).toFixed(4), n: +rnd(0.02, 0.07).toFixed(4), /* crucible 13.9-16.8 g; nitride share set so careful O:Mg ~0.93-0.98 (class median ~0.91, MOM FA26/SU26) */
         flA: +rnd(1, 3).toFixed(2), flO: +rnd(0.3, 1.5).toFixed(2), order: sh(BUILD.concat(DECOY).map(x => x[0]))},
   C: {pos: 'bench', lid: 'on', burner: false, ht: 0, cool: 99, oil: 0, lidOn: false, panAt: 0},
   A: {st: 'build', built: [], miss: 0, dumped: false, scraped: false, wiped: false, wet: false, heat: 0, empty: '', parts: null},
@@ -107,58 +108,55 @@ function finishRun(kind, early){ const s = S(), A = s.A, B = s.B, C = s.C;
     L.say(early ? 'You stopped the reheat early.' : 'Ten more minutes of strong heating done.', early ? 'warn' : 'ok'); } }
 
 /* ---------------- scene ---------------- */
-function cruSVG(x, yb, o){ const top = yb - 30; let g = '';
+let KIT = null; /* art kit of the picture being drawn */
+function cruSVG(x, yb, o){ const top = yb - 30; let g = o.shadow ? KIT.shadow(x, yb, 17, 2) : '';
   const glow = o.T > 450 ? clamp((o.T - 450) / 300, 0, 1) : 0;
-  g += `<path d="M${x - 19} ${top} L${x - 10} ${yb - 1} Q${x} ${yb + 2} ${x + 10} ${yb - 1} L${x + 19} ${top} Z" fill="${glow ? '#f6b08a' : '#f4f2ec'}" stroke="#7c8288" stroke-width="1.4"/>`;
-  if (glow) g += `<path d="M${x - 19} ${top} L${x - 10} ${yb - 1} Q${x} ${yb + 2} ${x + 10} ${yb - 1} L${x + 19} ${top} Z" fill="#e0441b" opacity="${(0.25 + 0.4 * glow).toFixed(2)}"/>`;
-  g += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4" fill="#e7e3da" stroke="#7c8288" stroke-width="1.2"/>`;
-  if (o.fill){ g += `<ellipse cx="${x}" cy="${yb - 7}" rx="8.5" ry="3" fill="${o.fill}"/>`; if (o.specks) for (let i = 0; i < o.specks; i++) g += `<circle cx="${x - 6 + i * 3}" cy="${yb - 7 + (i % 2 ? 1 : -1)}" r="1" fill="#4b5563"/>`; }
+  g += KIT.crucible(x, yb, {glow});
+  if (o.fill){ g += `<ellipse cx="${x}" cy="${yb - 7}" rx="8.5" ry="3" fill="${o.fill}"/><ellipse cx="${x - 2}" cy="${yb - 8}" rx="4" ry="1.1" fill="#fff" opacity=".35"/>`; if (o.specks) for (let i = 0; i < o.specks; i++) g += `<circle cx="${x - 6 + i * 3}" cy="${yb - 7 + (i % 2 ? 1 : -1)}" r="1" fill="#4b5563"/>`; }
   if (o.old) g += `<ellipse cx="${x}" cy="${yb - 7}" rx="8" ry="2.6" fill="#9a8466"/>`;
   if (o.stain) g += `<path d="M${x - 12} ${top + 9} q6 4 12 1 t12 2" stroke="#b49a76" stroke-width="2" fill="none" opacity=".7"/>`;
   if (o.lid === 'on') g += lidSVG(x, top - 1, 0);
   else if (o.lid === 'ajar' || o.lid === 'closed') g += o.lid === 'closed' ? lidSVG(x, top - 1, 0) : lidSVG(x + 8, top - 2, 9);
   return g; }
-function lidSVG(x, y, rot){ return `<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="21" ry="4.6" fill="#ece8df" stroke="#7c8288" stroke-width="1.2"/><rect x="${x - 3.5}" y="${y - 6}" width="7" height="5" rx="2" fill="#e2ddd2" stroke="#7c8288"/></g>`; }
+function lidSVG(x, y, rot){ return KIT.lid(x, y, rot); }
 function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.run; const built = k => A.built.includes(k) || A.st !== 'build';
-  const T = tempNow(); const f = fOf(B, e);
+  const T = tempNow(); const f = fOf(B, e); const K = KIT = Art.kit();
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)); const col = c => `rgb(${c.join(',')})`;
   const fill = B.xfer ? col(mix([118, 126, 136], [244, 243, 238], clamp(f, 0, 1) ** 2)) : null, specks = B.xfer ? (f > 0.99 ? 0 : f > 0.97 ? 2 : 5) : 0;
   const cruOpt = {T, fill, specks, old: !A.dumped, stain: !A.scraped};
-  let o = `<rect width="420" height="300" fill="#eef3f7"/><rect y="262" width="420" height="38" fill="#cfd8e1"/><line x1="0" y1="262" x2="420" y2="262" stroke="#94a3b8"/>`;
+  let o = K.room(420, 300, 262);
   /* gas valve + hose + burner */
-  if (built('burner')){ o += `<rect x="6" y="226" width="16" height="10" rx="2" fill="#475569"/><path d="M22 231 C60 236 70 262 104 257" stroke="#d97706" stroke-width="4" fill="none"/>`;
-    o += `<rect x="100" y="250" width="40" height="12" rx="3" fill="#475569"/><rect x="114" y="204" width="12" height="47" fill="#64748b"/><rect x="112" y="234" width="16" height="6" rx="1" fill="#334155"/>`;
-    if (C.burner) o += `<path d="M113 204 Q109 186 120 164 Q131 186 127 204 Z" fill="#7c9cf5" opacity=".55"/><path d="M116 204 Q116 192 120 182 Q124 192 124 204 Z" fill="#3b5bdb" opacity=".75"/>`;
-    o += `<text x="120" y="282" font-size="10" text-anchor="middle" fill="#334155">burner</text>`; }
-  if (built('stand')) o += `<rect x="30" y="254" width="120" height="8" rx="2" fill="#334155"/><rect x="55" y="36" width="6" height="220" fill="#475569"/><text x="58" y="282" font-size="10" text-anchor="middle" fill="#334155">ring stand</text>`;
-  if (built('ring')) o += `<rect x="58" y="146" width="34" height="5" fill="#475569"/><ellipse cx="120" cy="150" rx="30" ry="7" fill="none" stroke="#334155" stroke-width="3"/>`;
-  if (built('tri')) o += `<path d="M93 151 L120 144 L147 151 L120 157 Z" fill="none" stroke="#9ca3af" stroke-width="1.2"/><path d="M98 150 L114 146 M126 146 L142 150 M104 154 L136 154" stroke="#efe6d6" stroke-width="4" stroke-linecap="round"/>`;
-  if (built('mesh')) o += `<rect x="166" y="255" width="72" height="6" fill="#9ca3af"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#6b7280" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#e5e7eb"/><text x="202" y="282" font-size="10" text-anchor="middle" fill="#334155">wire mesh</text>`;
-  if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#475569" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#475569" stroke-width="2.4" fill="none"/>`;
+  if (built('burner')){ o += `<rect x="4" y="224" width="18" height="13" rx="2.5" fill="${K.metalV()}" stroke="#4d5864" stroke-width=".8"/><rect x="9" y="218" width="8" height="6" rx="1.5" fill="#b3261e"/>` + K.hose('M22 231 C60 236 70 262 97 254');
+    o += K.burner(120, 262, {lit: C.burner, h: 40, w: 15}) + K.label(120, 282, 'burner'); }
+  if (built('stand')) o += K.shadow(90, 262, 64, 3) + K.rod(55, 36, 256, 6) + K.base(30, 254, 120, 8) + K.label(58, 282, 'ring stand');
+  if (built('ring')) o += K.boss(51, 141, 14, 14) + K.bar(64, 146, 28, 5) + `<ellipse cx="120" cy="150" rx="30" ry="7" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M92 147 A30 7 0 0 1 148 147" fill="none" stroke="#8592a0" stroke-width="1"/>`;
+  if (built('tri')) o += `<path d="M93 151 L120 144 L147 151 L120 157 Z" fill="none" stroke="#7b8692" stroke-width="1.2"/><path d="M98 150 L114 146 M126 146 L142 150 M104 154 L136 154" stroke="#c9b99c" stroke-width="4.4" stroke-linecap="round"/><path d="M98 149.2 L114 145.2 M126 145.2 L142 149.2 M104 153.2 L136 153.2" stroke="#f3eadb" stroke-width="1.6" stroke-linecap="round"/>`;
+  if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
+  if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/><path d="M152 291.4 L195 285.8" stroke="#dfe5ea" stroke-width=".8" stroke-linecap="round"/>`;
   /* analytical balance */
-  o += `<g><rect x="300" y="248" width="112" height="14" rx="3" fill="#cbd5e1" stroke="#94a3b8"/><rect x="304" y="168" width="104" height="80" fill="#f8fbff" fill-opacity=".55" stroke="#94a3b8" stroke-width="1.5"/><rect x="304" y="164" width="104" height="6" fill="#94a3b8"/>
-   <rect x="330" y="236" width="52" height="4" rx="2" fill="#64748b"/><rect x="332" y="250" width="48" height="10" rx="2" fill="#0d1b24"/><text x="377" y="258" font-family="ui-monospace,Menlo" font-size="8" text-anchor="end" fill="#7ef0b0">${C.pos === 'bal' ? 'weighing' : '0.0000'}</text><text x="356" y="282" font-size="10" text-anchor="middle" fill="#334155">analytical balance</text></g>`;
+  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: C.pos === 'bal' ? 'weighing' : '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
   /* top-loader and weigh paper for the Mg */
-  if (B.st === 'paper' && A.st === 'done'){ o += `<rect x="244" y="244" width="52" height="18" rx="3" fill="#e2e8f0" stroke="#94a3b8"/><rect x="250" y="240" width="40" height="4" fill="#94a3b8"/><path d="M252 240 L270 233 L288 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
-    if (B.paper > 0) o += `<path d="M262 238 l3 -3 l3 2 l3 -3 l3 3 l2 -2" stroke="#6b7280" stroke-width="1.6" fill="none"/>`;
-    o += `<text x="270" y="256" font-family="ui-monospace,Menlo" font-size="8" text-anchor="middle" fill="#111">${B.paper.toFixed(2)} g</text>`; }
+  if (B.st === 'paper' && A.st === 'done'){ o += K.balance({x: 244, y: 244, w: 52, h: 18, text: B.paper.toFixed(2) + ' g', lcd: {x: 250, y: 248, w: 40, h: 11, fs: 8}, pan: {cx: 270, y: 240, w: 40}}) + `<path d="M252 240 L270 233 L288 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
+    if (B.paper > 0) o += `<path d="M262 238 l3 -3 l3 2 l3 -3 l3 3 l2 -2" stroke="#6b7280" stroke-width="1.6" fill="none"/>`; }
   /* crucible and lid */
   const lidOnCru = (C.pos === 'tri' && C.lid !== 'off') || C.lidOn || C.pos === 'bench';
   const lidHere = C.pos === 'tri' ? C.lid : lidOnCru ? 'on' : 'off';
   if (C.pos === 'tri') o += cruSVG(120, 164, Object.assign({lid: lidHere}, cruOpt));
   else if (C.pos === 'bal') o += cruSVG(356, 236, Object.assign({lid: lidHere}, cruOpt));
   else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, Object.assign({lid: lidHere}, cruOpt));
-  else o += cruSVG(200, 262, Object.assign({lid: lidHere}, cruOpt));
+  else o += cruSVG(200, 262, Object.assign({lid: lidHere, shadow: true}, cruOpt));
+  if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M93 153 A30 7 0 0 0 147 153" fill="none" stroke="#6b7785" stroke-width=".8"/>`;
   if (!lidOnCru && built('mesh')) o += `<g transform="translate(228 256) scale(.62)">${lidSVG(0, 0, 180)}</g>`;
   /* flare and smoke */
   if (B.flare && C.pos === 'tri') o += `<circle cx="120" cy="132" r="26" fill="#fffbe6" opacity=".9"/><circle cx="120" cy="132" r="44" fill="#fff7cc" opacity=".45"/><path d="M120 92 v14 M84 132 h14 M142 132 h14 M95 107 l9 9 M145 107 l-9 9" stroke="#facc15" stroke-width="2.5"/>`;
   if (B.smoke && C.pos === 'tri') o += `<path d="M112 128 C100 108 128 96 114 76 C104 62 126 50 118 36" stroke="#e5e7eb" stroke-width="10" fill="none" opacity=".85" stroke-linecap="round"/>`;
   /* timer */
   const showClock = r || C.pos === 'mesh' && C.cool < 30 || A.st === 'heat';
-  if (showClock){ o += `<rect x="318" y="12" width="92" height="46" rx="8" fill="#0d1b24"/><text x="364" y="28" font-size="9" text-anchor="middle" fill="#cbd5e1">${esc(r ? (r.kind === 'cool' ? 'cooling' : 'heating') : 'cooling')}</text><text x="364" y="50" font-family="ui-monospace,Menlo" font-size="19" font-weight="700" text-anchor="middle" fill="#7ef0b0">${mmss(clockMin())}</text>`;
+  if (showClock){ o += `<rect x="318" y="12" width="92" height="46" rx="8" fill="${K.lcd()}" stroke="#05090c"/><text x="364" y="28" font-size="9" text-anchor="middle" fill="#cbd5e1">${esc(r ? (r.kind === 'cool' ? 'cooling' : 'heating') : 'cooling')}</text><text x="364" y="50" font-family="ui-monospace,Menlo" font-size="19" font-weight="700" text-anchor="middle" fill="#7ef0b0">${mmss(clockMin())}</text>`;
     if (r) o += `<rect x="326" y="54" width="${76 * clamp(r.done / r.target, 0, 1)}" height="2" fill="#7ef0b0"/>`; }
+  KIT = null;
   const where = {tri: 'on the clay triangle', mesh: 'on the wire mesh', bal: 'on the balance', bench: 'on the bench'}[C.pos];
-  return `<svg viewBox="0 0 420 300" role="img" aria-label="Bench: ring stand with iron ring and clay triangle, Bunsen burner${C.burner ? ' (lit)' : ''}, wire mesh and analytical balance. The crucible is ${where}${B.xfer ? ', holding ' + lookOf(f) : ''}. It feels ${feel(T)}.${B.flare ? ' The magnesium is flaring with a bright white light.' : ''}">${o}</svg>`; }
+  return `<svg viewBox="0 0 420 300" role="img" aria-label="Bench: ring stand with iron ring and clay triangle, Bunsen burner${C.burner ? ' (lit)' : ''}, wire mesh and analytical balance. The crucible is ${where}${B.xfer ? ', holding ' + lookOf(f) : ''}. It feels ${feel(T)}.${B.flare ? ' The magnesium is flaring with a bright white light.' : ''}">${K.defs()}${o}</svg>`; }
 
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
@@ -450,12 +448,12 @@ window.selfTest = () => { const out = [];
     for (let i = 0; i < (o.reheats ?? 6); i++){ heatStep(B, 'open', 10, env); ws.push(w()); if (Math.abs(ws[ws.length - 1] - ws[ws.length - 2]) <= 0.001) break; }
     const hi = Math.max(ws[ws.length - 1], ws[ws.length - 2] ?? 0); const mO = hi - m; return {ratio: (mO / OX) / (m / MG), n: ws.length}; };
   if (Math.abs(GO - 0.6582) > 0.0005) out.push('GO'); if (Math.abs(GN - 0.3842) > 0.0005) out.push('GN');
-  for (const c0 of [0.01, 0.04]) for (const n of [0.01, 0.04]){ const r = sim({c0, n}).ratio; if (r < 0.94 || r > 1.0) out.push(`careful ratio ${r.toFixed(3)} for c0=${c0}, n=${n}`); }
+  for (const c0 of [0.01, 0.04]) for (const n of [0.02, 0.07]){ const r = sim({c0, n}).ratio; if (r < 0.92 || r > 1.0) out.push(`careful ratio ${r.toFixed(3)} for c0=${c0}, n=${n}`); }
   const base = sim().ratio; window.lab5a.sim = sim;
   if (!(sim({lift: true}).ratio < base - 0.02)) out.push('lid lift should lower the ratio');
   if (!(sim({leave: true}).ratio < base - 0.005)) out.push('smoke with lid off should lower the ratio');
   if (!(sim({strong: 4, reheats: 0}).ratio < base - 0.01)) out.push('too little heating should lower the ratio');
-  if (!(sim({n: 0.04}).ratio < sim({n: 0.01}).ratio)) out.push('more nitride should lower the ratio');
+  if (!(sim({n: 0.07}).ratio < sim({n: 0.02}).ratio)) out.push('more nitride should lower the ratio');
   if (!(sim({stir: true}).ratio > base)) out.push('breaking up the ash should raise the ratio');
   if (!(sim({closed: true, strong: 4, reheats: 0}).ratio < sim({strong: 4, reheats: 0}).ratio)) out.push('closed lid should slow the reaction');
   if (!(warmOff(Tof(2)) < -0.003 && Math.abs(warmOff(Tof(5))) < 0.0005)) out.push('warm offset: 2 min should read light by >3 mg, 5 min within 0.5 mg');

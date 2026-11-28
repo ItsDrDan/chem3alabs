@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 0a Lab Exploration · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 0a: find 20 pieces of lab equipment, practice with a buret, and make a stock solution and a dilution with volumetric glassware.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3">
+<link rel="stylesheet" href="../../shared/lab.css?v=4">
 <!-- Exp 0a Lab Exploration (FCC CHEM 3A Lab Manual, department edition). Part 1 scavenger hunt (20 items); Part 2 buret
      (fill, flush, read, deliver ~5 mL, dropwise ~1 mL, half drop); Part 3 NaCl stock in a 50-mL volumetric flask and a
      10.00 mL -> 50 mL dilution. Physics: buret column level tracks every bit of liquid (air bubble in the tip, funnel drips),
@@ -24,7 +24,8 @@
 .live{font-weight:700;margin:6px 0 0}
 </style>
 </head><body>
-<script src="../../shared/lab.js?v=3"></script>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -34,52 +35,50 @@ function solnMass(solute, V){ let m = solute + V; for (let i = 0; i < 30; i++) m
 const close = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.003 + 1e-9;
 
 /* ---------------- equipment (Part 1) ---------------- */
-const G = 'fill="#eef6fb" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"';
-const ticks = (x, y0, y1, step, len) => { let s = ''; for (let y = y0; y <= y1; y += step) s += `M${x} ${y}h${len}`; return `<path d="${s}" stroke="#334155" stroke-width="1.2"/>`; };
 const ITEMS = [
  {id: 'therm', name: 'Thermometer', use: 'measures temperature.', look: 'thin glass rod with a red line and a round bulb at the bottom',
-  svg: `<rect x="45" y="6" width="10" height="74" rx="5" ${G}/>${ticks(55, 14, 74, 6, 4)}<rect x="48.6" y="38" width="2.8" height="42" fill="#c0392b"/><circle cx="50" cy="84" r="8" fill="#c0392b" stroke="#334155" stroke-width="2.2"/>`},
+  art: k => `${k.shadow(50, 94, 14, 2)}<rect x="48.4" y="38" width="3.2" height="44" fill="${k.liq('#c0392b')}"/><circle cx="50" cy="84" r="6.3" fill="${k.rubber()}"/>${k.glass('M45 77 V11 Q45 6 50 6 Q55 6 55 11 V77 A8.6 8.6 0 1 1 45 77 Z', {sw: 1.8})}${k.ticks(53.5, [14, 20, 26, 32, 38, 44, 50, 56, 62, 68, 74], y => (y - 14) % 12 ? 2 : 3.5, {sw: .8})}${k.hl(46.6, 9, 74, 1.6)}<circle cx="47.5" cy="81.5" r="1.6" fill="#fff" opacity=".7"/>`},
  {id: 'tt', name: 'Test tube', use: 'holds a small amount of liquid for quick tests and reactions.', look: 'narrow glass tube with a rounded bottom and no markings',
-  svg: `<path d="M40 10 V78 a10 10 0 0 0 20 0 V10" ${G}/><path d="M37 10 H63" stroke="#334155" stroke-width="3" stroke-linecap="round"/>`},
+  art: k => `${k.shadow(50, 92, 14, 2)}${k.glass('M40 10 V78 a10 10 0 0 0 20 0 V10', {sw: 2})}${k.rim(37, 63, 10, {sw: 3})}${k.hl(43, 15, 80, 2.4)}`},
  {id: 'bk', name: 'Beaker', use: 'holds and pours liquids. Its marks are only rough.', look: 'short wide glass cup with a pouring spout',
-  svg: `<path d="M20 16 Q26 16 28 21 V84 Q28 90 34 90 H66 Q72 90 72 84 V21 L78 16" ${G}/><path d="M34 42h10M34 56h10M34 70h10" stroke="#334155" stroke-width="1.5"/>`},
+  art: k => `${k.shadow(50, 91, 30, 3)}${k.glass('M20 16 Q26 16 28 21 V84 Q28 90 34 90 H66 Q72 90 72 84 V21 L78 16', {sw: 2})}${k.ticks(34, [42, 56, 70], 10, {sw: 1.4})}${k.hl(31.5, 24, 84, 2.6)}${k.hl(66, 28, 80, 1.4, .5)}`},
  {id: 'wg', name: 'Watch glass', use: 'covers a beaker or holds a small amount of solid.', look: 'shallow curved glass dish',
-  svg: `<path d="M8 44 Q50 82 92 44 Q50 68 8 44 Z" ${G}/><path d="M24 54 Q40 64 56 64" stroke="#fff" stroke-width="2" fill="none"/>`},
+  art: k => `${k.shadow(50, 62, 30, 3)}${k.glass('M8 44 Q50 82 92 44 Q50 68 8 44 Z', {sw: 2})}<path d="M22 53 Q38 63 56 63" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/>`},
  {id: 'gc', name: '100-mL graduated cylinder', use: 'measures liquid volumes. The 100-mL size has 1-mL lines.', look: 'tall glass tube with many lines and a wide flat foot',
-  svg: `<path d="M38 8 L42 12 V84 H58 V12 L62 8" ${G}/>${ticks(42, 18, 80, 4, 6)}<path d="M42 26h10M42 46h10M42 66h10" stroke="#334155" stroke-width="1.6"/><path d="M28 84 H72 L66 92 H34 Z" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>`},
+  art: k => `${k.shadow(50, 93, 24, 2.5)}${k.glass('M38 8 L42 12 V84 H58 V12 L62 8', {sw: 2})}${k.ticks(42, [18, 22, 30, 34, 38, 42, 50, 54, 58, 62, 70, 74, 78], 6, {sw: 1})}${k.ticks(42, [26, 46, 66], 10, {sw: 1.6})}${k.hl(44.5, 14, 82, 2)}<path d="M28 84 H72 L66 92 H34 Z" fill="${k.plastic()}" stroke="#5b7184" stroke-width="1.8" stroke-linejoin="round"/>`},
  {id: 'erl', name: 'Erlenmeyer flask', use: 'cone-shaped flask you can swirl without splashing, used in titrations.', look: 'cone-shaped glass flask with a short narrow neck',
-  svg: `<path d="M42 10 V38 L18 84 Q16 90 23 90 H77 Q84 90 82 84 L58 38 V10" ${G}/><path d="M39 10 H61" stroke="#334155" stroke-width="3" stroke-linecap="round"/>`},
+  art: k => `${k.shadow(50, 91, 34, 3)}${k.glass('M42 10 V38 L18 84 Q16 90 23 90 H77 Q84 90 82 84 L58 38 V10', {sw: 2})}${k.rim(39, 61, 10, {sw: 3})}${k.hl(44.5, 14, 36, 1.8)}<path d="M30 70 L23 84" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>`},
  {id: 'vf', name: '50-mL volumetric flask + stopper', use: 'holds one exact volume (to the etched line), used to make solutions.', look: 'round-bottomed glass flask with a long thin neck, a ring etched on the neck, and a stopper',
-  svg: `<path d="M45 14 V54 C24 56 18 90 34 92 H66 C82 90 76 56 55 54 V14" ${G}/><ellipse cx="50" cy="32" rx="6" ry="1.8" fill="none" stroke="#b3261e" stroke-width="1.8"/><rect x="42" y="5" width="16" height="10" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>`},
+  art: k => `${k.shadow(50, 93, 26, 2.5)}${k.glass('M45 14 V54 C24 56 18 90 34 92 H66 C82 90 76 56 55 54 V14', {sw: 2})}${k.mark(50, 32, 6, {ry: 1.8, sw: 1.8})}${k.hl(47, 17, 52, 1.6)}<path d="M30 66 Q25 76 30 86" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>${k.stopper(50, 3, 16, 14)}`},
  {id: 'tp', name: 'Transfer pipet', use: 'plastic dropper for adding liquid a few drops at a time.', look: 'soft plastic dropper with a squeeze bulb on top and a long thin stem',
-  svg: `<ellipse cx="50" cy="20" rx="10" ry="14" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/><path d="M45 32 L46 84 L50 96 L54 84 L55 32" fill="#f8fafc" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>${ticks(46, 46, 70, 6, 4)}`},
+  art: k => `<ellipse cx="50" cy="20" rx="10" ry="14" fill="${k.plastic()}" stroke="#6f7f8d" stroke-width="2"/><path d="M45 32 L46 84 L50 96 L54 84 L55 32" fill="${k.plastic()}" stroke="#6f7f8d" stroke-width="2" stroke-linejoin="round"/>${k.ticks(46, [46, 52, 58, 64, 70], 4, {sw: 1})}<ellipse cx="45.5" cy="15" rx="2.4" ry="6" fill="#fff" opacity=".9"/>`},
  {id: 'vp', name: '10-mL volumetric pipet', use: 'delivers one exact volume, such as 10.00 mL.', look: 'long glass tube with a bulge in the middle and one etched ring above it',
-  svg: `<path d="M48 4 V32 Q38 36 38 46 Q38 56 48 60 V90 L50 97 L52 90 V60 Q62 56 62 46 Q62 36 52 32 V4 Z" ${G}/><ellipse cx="50" cy="16" rx="3.5" ry="1.2" stroke="#b3261e" fill="none" stroke-width="1.6"/>`},
+  art: k => `${k.glass('M48 4 V32 Q38 36 38 46 Q38 56 48 60 V90 L50 97 L52 90 V60 Q62 56 62 46 Q62 36 52 32 V4 Z', {sw: 1.8})}${k.mark(50, 16, 3.5, {ry: 1.2, sw: 1.6})}<path d="M41.5 41 Q40.5 46 42 51" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>`},
  {id: 'bulb', name: 'Pipet bulb or pump', use: 'gives the suction to draw liquid into a pipet (never use your mouth).', look: 'red rubber squeeze ball with a short opening on top',
-  svg: `<path d="M44 8 H56 V26 C78 30 80 74 64 88 Q50 96 36 88 C20 74 22 30 44 26 Z" fill="#b3261e" stroke="#7f1d1d" stroke-width="2"/><ellipse cx="40" cy="54" rx="5" ry="13" fill="#ffffff44"/>`},
+  art: k => `<path d="M44 8 H56 V26 C78 30 80 74 64 88 Q50 96 36 88 C20 74 22 30 44 26 Z" fill="${k.rubber()}" stroke="#6e1410" stroke-width="1.8"/><rect x="44" y="8" width="12" height="18" fill="#8f1d17" opacity=".35"/><ellipse cx="38" cy="52" rx="4.5" ry="13" fill="#fff" opacity=".35"/>`},
  {id: 'bur', name: 'Buret', use: 'delivers measured, adjustable volumes through its stopcock.', look: 'very long thin glass tube with lines and a valve handle near the bottom',
-  svg: `<rect x="46" y="4" width="8" height="74" ${G}/>${ticks(46, 8, 74, 4, 3)}<rect x="44" y="78" width="12" height="7" rx="2" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/><rect x="30" y="79.5" width="40" height="4" rx="2" fill="#1d4a6b"/><path d="M47 85 L49 97 H51 L53 85" ${G}/>`},
+  art: k => `${k.glass('M46 4 V78 H54 V4', {sw: 1.8})}${k.ticks(46, [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72], y => (y - 8) % 20 ? 3 : 5, {sw: .9})}${k.hl(51.5, 6, 76, 1.4)}${k.stopcock({cx: 50, y: 78, w: 12, h: 7, open: false, lc: 40, t: 4})}${k.glass('M47 85 L49 97 H51 L53 85', {sw: 1.6})}`},
  {id: 'bc', name: 'Buret clamp', use: 'holds one or two burets on a bench post.', look: 'metal body with two spring jaws, one on each side, and a screw below',
-  svg: `<path d="M40 44 L18 34 L10 42 V58 L18 66 L40 56 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><path d="M60 44 L82 34 L90 42 V58 L82 66 L60 56 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><rect x="8" y="42" width="5" height="16" fill="#1f2937"/><rect x="87" y="42" width="5" height="16" fill="#1f2937"/><rect x="38" y="36" width="24" height="28" rx="3" fill="#9aa5b1" stroke="#475569" stroke-width="2"/><circle cx="50" cy="50" r="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/><rect x="47" y="64" width="6" height="14" fill="#64748b"/><rect x="40" y="78" width="20" height="6" rx="2" fill="#475569"/>`},
+  art: k => `<path d="M40 44 L18 34 L10 42 V58 L18 66 L40 56 Z" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.6" stroke-linejoin="round"/><path d="M60 44 L82 34 L90 42 V58 L82 66 L60 56 Z" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.6" stroke-linejoin="round"/><rect x="7" y="42" width="6" height="16" rx="2" fill="#2b333b"/><rect x="87" y="42" width="6" height="16" rx="2" fill="#2b333b"/>${k.boss(37, 36, 26, 28)}<rect x="47" y="64" width="6" height="14" fill="${k.metal()}"/><rect x="39" y="78" width="22" height="7" rx="2.5" fill="${k.iron()}"/>`},
  {id: 'bb', name: 'Bunsen burner', use: 'makes a gas flame for heating.', look: 'metal tube on a heavy base with a hose stub and a blue flame on top',
-  svg: `<path d="M50 6 C60 18 58 28 50 34 C42 28 40 18 50 6 Z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.5"/><path d="M50 16 C54 22 53 28 50 31 C47 28 46 22 50 16Z" fill="#dbeafe"/><rect x="43" y="34" width="14" height="46" fill="#9aa5b1" stroke="#334155" stroke-width="2"/><rect x="40" y="62" width="20" height="8" fill="#475569"/><path d="M57 76 H82" stroke="#475569" stroke-width="5" stroke-linecap="round"/><path d="M22 92 H78 L71 80 H29 Z" fill="#64748b" stroke="#334155" stroke-width="2"/>`},
+  art: k => `${k.hose('M27 86 Q16 86 8 92')}${k.burner(50, 92, {lit: true, h: 30, w: 13})}`},
  {id: 'fun', name: 'Funnel', use: 'guides liquid into a narrow opening without spilling.', look: 'wide glass cone that narrows into a short stem',
-  svg: `<path d="M14 14 H86 L56 52 V92 H44 V52 Z" ${G}/><path d="M14 14 H86" stroke="#334155" stroke-width="3" stroke-linecap="round"/>`},
+  art: k => `${k.glass('M14 14 H86 L56 52 V92 H44 V52 Z', {sw: 2})}${k.rim(14, 86, 14, {sw: 3})}<path d="M24 19 L44 44" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>${k.hl(46.5, 56, 88, 1.6)}`},
  {id: 'wb', name: 'Wash bottle', use: 'squirts DI water for rinsing and for filling to a mark.', look: 'soft plastic squeeze bottle with a bent spout tube',
-  svg: `<path d="M50 28 V14 Q50 8 58 8 L82 13" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/><rect x="40" y="26" width="20" height="9" rx="2" fill="#2563eb"/><path d="M30 41 Q30 35 36 35 H64 Q70 35 70 41 V88 Q70 92 66 92 H34 Q30 92 30 88 Z" fill="#f1f5f9" stroke="#334155" stroke-width="2.2"/><rect x="36" y="56" width="28" height="18" rx="2" fill="#dbeafe"/>`},
+  art: k => `${k.washBottle(28, 16)}`},
  {id: 'ct', name: 'Crucible tongs', use: 'pick up hot crucibles and other small hot items.', look: 'two long metal arms crossed at a hinge with curved tips',
-  svg: `<path d="M18 92 L52 40 Q57 28 49 16 Q45 10 38 13" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round"/><path d="M82 92 L48 40 Q43 28 51 16 Q55 10 62 13" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="43" r="4.5" fill="#334155"/>`},
+  art: k => `<path d="M18 92 L52 40 Q57 28 49 16 Q45 10 38 13" fill="none" stroke="#4d5864" stroke-width="4.6" stroke-linecap="round"/><path d="M82 92 L48 40 Q43 28 51 16 Q55 10 62 13" fill="none" stroke="#5f6b78" stroke-width="4.6" stroke-linecap="round"/><path d="M19 90 L50 42 M81 90 L50 42" stroke="#dfe5ea" stroke-width="1.2" stroke-linecap="round" opacity=".9"/><circle cx="50" cy="43" r="5" fill="${k.metalV()}" stroke="#2b333b" stroke-width="1.4"/>`},
  {id: 'sc', name: 'Scoopula', use: 'scoops solid chemicals out of a container.', look: 'long thin metal rod with a curved scoop at one end',
-  svg: `<path d="M14 86 L68 32" stroke="#9aa5b1" stroke-width="7" stroke-linecap="round"/><path d="M14 86 L32 68" stroke="#1d4a6b" stroke-width="9" stroke-linecap="round"/><path d="M64 36 Q72 16 90 10 Q86 28 68 38 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>`},
+  art: k => `<path d="M14 86 L68 32" stroke="#6b7682" stroke-width="7.5" stroke-linecap="round"/><path d="M16 84 L68 32" stroke="#dfe5ea" stroke-width="2.4" stroke-linecap="round"/><path d="M14 86 L32 68" stroke="#12324a" stroke-width="10" stroke-linecap="round"/><path d="M15 83 L30 68" stroke="#2f6690" stroke-width="3" stroke-linecap="round"/><path d="M64 36 Q72 16 90 10 Q86 28 68 38 Z" fill="${k.metalV()}" stroke="#4d5864" stroke-width="1.8" stroke-linejoin="round"/>`},
  {id: 'rs', name: 'Ring stand or bench post', use: 'a sturdy rod that holds clamps and rings.', look: 'tall metal rod standing on a heavy flat base',
-  svg: `<rect x="30" y="6" width="7" height="76" rx="2" fill="#9aa5b1" stroke="#475569" stroke-width="1.5"/><rect x="12" y="80" width="70" height="12" rx="2" fill="#475569"/>`},
+  art: k => `${k.shadow(47, 92, 38, 3)}${k.rod(30, 6, 82, 7)}${k.base(12, 80, 70, 12)}`},
  {id: 'uc', name: 'Utility clamp (three-finger clamp)', use: 'grips glassware, such as the neck of a flask, on a rod.', look: 'metal rod ending in three curved fingers with rubber tips',
-  svg: `<rect x="4" y="46" width="52" height="8" rx="2" fill="#9aa5b1" stroke="#475569" stroke-width="1.5"/><path d="M56 47 C64 28 82 24 90 38" stroke="#64748b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 53 C64 72 82 76 90 62" stroke="#64748b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 53 C62 66 72 72 80 70" stroke="#64748b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M85 33 L91 41M85 67 L91 59M76 71 L83 69" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><rect x="60" y="38" width="5" height="24" fill="#475569"/>`},
+  art: k => `<rect x="4" y="46" width="52" height="8" rx="3" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.2"/><path d="M56 47 C64 28 82 24 90 38" stroke="#5f6b78" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 53 C64 72 82 76 90 62" stroke="#5f6b78" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M56 53 C62 66 72 72 80 70" stroke="#5f6b78" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M58 45 C65 31 79 28 86 36 M58 55 C65 69 79 72 86 64" stroke="#dfe5ea" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M85 33 L91 41M85 67 L91 59M76 71 L83 69" stroke="#15803d" stroke-width="6.5" stroke-linecap="round"/>${k.boss(58, 38, 8, 24)}`},
  {id: 'ch', name: 'Clamp holder (right-angle rod clamp)', use: 'joins a clamp to the rod at a right angle.', look: 'two metal blocks joined at a right angle, each with a thumbscrew',
-  svg: `<rect x="28" y="18" width="22" height="64" rx="3" fill="#9aa5b1" stroke="#475569" stroke-width="2"/><path d="M39 22 V78" stroke="#475569" stroke-width="2.5"/><rect x="44" y="40" width="46" height="20" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><path d="M50 50 H86" stroke="#475569" stroke-width="2.5"/><path d="M39 18 V7 M31 7 H47" stroke="#334155" stroke-width="4" stroke-linecap="round"/><path d="M70 60 V73 M62 73 H78" stroke="#334155" stroke-width="4" stroke-linecap="round"/>`}];
+  art: k => `<rect x="28" y="18" width="22" height="64" rx="3" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.6"/><path d="M39 22 V78" stroke="#4d5864" stroke-width="2.5"/><rect x="44" y="40" width="46" height="20" rx="3" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.6"/><path d="M50 50 H86" stroke="#4d5864" stroke-width="2.5"/><path d="M39 18 V7 M31 7 H47" stroke="#2b333b" stroke-width="4.5" stroke-linecap="round"/><path d="M70 60 V73 M62 73 H78" stroke="#2b333b" stroke-width="4.5" stroke-linecap="round"/>`}];
 const IT = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 const nm = it => /^(Bunsen|Erlenmeyer)/.test(it.name) ? it.name : it.name[0].toLowerCase() + it.name.slice(1);
-const icon = it => `<svg viewBox="0 0 100 100" aria-hidden="true">${it.svg}</svg>`;
+const icon = it => { const k = Art.kit(), body = it.art(k); return `<svg viewBox="0 0 100 100" aria-hidden="true">${k.defs()}${body}</svg>`; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------------- colors ---------------- */
@@ -105,7 +104,7 @@ const rinseLeft = left => left * rnd(0.06, 0.14);        /* each wash-bottle rin
 const BST = ['color', 'fill', 'funnel', 'flush', 'adjust', 'init', 'cyl', 'xfer', 'fcolor', 'five', 'drop', 'half', 'rinse', 'final', 'done'];
 const FST = ['empty', 'salt', 'wet', 'pour', 'rinse', 'color', 'mark', 'inv', 'full', 'pip', 'mark2', 'inv2', 'cmp', 'done'];
 const fresh = () => ({
-  env: {mF1: +rnd(38.2, 44.8).toFixed(4), mBk: +rnd(29.5, 33.8).toFixed(4), fA: +(50 + rnd(-0.04, 0.04)).toFixed(3), fB: +(50 + rnd(-0.04, 0.04)).toFixed(3),
+  env: {mF1: +rnd(57.5, 67.0).toFixed(4), /* 50-mL volumetric flask + stopper: class data 57.9-66.8 g (MOM FA26/SU26) */ mBk: +rnd(29.5, 33.8).toFixed(4), fA: +(50 + rnd(-0.04, 0.04)).toFixed(3), fB: +(50 + rnd(-0.04, 0.04)).toFixed(3),
         pip: +(10 + rnd(-0.015, 0.015)).toFixed(3), drop: +rnd(0.045, 0.055).toFixed(4)},
   H: {order: shuffle(ITEMS.map(x => x.id)), shelf: shuffle(ITEMS.map(x => x.id)), found: [], miss: 0, missBy: {}},
   B: {st: 'color', bc: '', open: Math.random() < 0.5, pours: 0, R: null, bubble: 0, popped: 0, funnel: false, drip: 0, dripped: false, toFlask: 0, tip: 0,
@@ -151,40 +150,42 @@ function renderHunt(el){ const H = S().H; const target = H.order.find(id => !H.f
 /* =============== Station 2: buret =============== */
 const buretDone = () => S().B.st === 'done';
 const bTint = () => (COLORS[S().B.bc] || ['#93c5fd', '#93c5fd'])[0];
-function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bTint();
-  let o = `<rect width="420" height="300" fill="#eef3f7"/><rect y="290" width="420" height="10" fill="#cfd8e1"/>`;
+function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bTint(); const k = Art.kit();
+  let o = k.room(420, 300, 290);
   /* bench post + clamp */
-  o += `<rect x="226" y="280" width="110" height="10" rx="2" fill="#475569"/><rect x="266" y="8" width="7" height="274" fill="#9aa5b1" stroke="#64748b"/>`;
-  o += `<rect x="212" y="96" width="60" height="7" fill="#9aa5b1" stroke="#64748b"/><rect x="196" y="90" width="20" height="18" rx="3" fill="#94a3b8" stroke="#475569"/>`;
-  /* buret liquid */
-  if (B.R != null){ const yl = y(clamp(B.R, -3.5, 51)); o += `<rect x="201" y="${yl}" width="10" height="${226 - yl}" fill="${bc}" opacity=".55"/><path d="M201 ${yl} q5 3 10 0" stroke="#1e293b" stroke-width="1" fill="none"/>`;
-    o += `<path d="M203 236 L205 252 H207 L209 236 Z" fill="${B.bubble > 0 ? '#fff' : bc}" opacity="${B.bubble > 0 ? 1 : .55}"/>`;
-    if (B.bubble > 0) o += `<ellipse cx="206" cy="244" rx="2" ry="4" fill="#fff" stroke="#64748b" stroke-width=".8"/>`; }
-  o += `<rect x="200" y="16" width="12" height="212" fill="#ffffff66" stroke="#475569" stroke-width="1.4"/>`;
-  for (let r = 0; r <= 50; r++){ const yy = y(r); o += `<line x1="200" x2="${r % 5 ? 204 : 207}" y1="${yy}" y2="${yy}" stroke="#334155" stroke-width=".8"/>`; if (r % 10 === 0) o += `<text x="196" y="${yy + 3}" font-size="8" text-anchor="end" fill="#334155">${r}</text>`; }
+  o += k.shadow(281, 290, 60, 3) + k.rod(266, 8, 282, 7) + k.base(226, 280, 110, 10);
+  o += k.bar(212, 96, 52, 7) + k.boss(261, 91, 17, 17) + k.jaw(206, 90, 12, 18);
+  /* buret liquid (bottom of the meniscus at the true reading) */
+  if (B.R != null){ const yl = y(clamp(B.R, -3.5, 51)); o += k.liquid({xL: 201, xR: 211, y: yl, yb: 228, c: bc, op: .62, d: 1.6, sw: 1});
+    o += `<path d="M203 236 L205 252 H207 L209 236 Z" fill="${B.bubble > 0 ? '#fff' : k.liq(bc, .62)}"/>`;
+    if (B.bubble > 0) o += `<ellipse cx="206" cy="244" rx="2" ry="4" fill="#fff" stroke="#64748b" stroke-width=".8"/><ellipse cx="205.4" cy="242.6" rx=".7" ry="1.4" fill="#cbd5e1"/>`; }
+  o += k.glass('M200 16 V228 H212 V16', {sw: 1.4}) + k.rim(199.3, 212.7, 16, {sw: 2.2}) + k.hl(202.4, 20, 224, 1.8, .85);
+  for (let r = 0; r <= 50; r++){ const yy = y(r); o += `<line x1="200" x2="${r % 5 ? 204 : 207}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width="${r % 5 ? .7 : 1}"/>`; if (r % 10 === 0) o += `<text x="196" y="${yy + 3}" font-size="8" font-weight="600" text-anchor="end" fill="#22303c">${r}</text>`; }
   /* stopcock + tip */
-  const open = B.open; o += `<rect x="198" y="228" width="16" height="8" rx="2" fill="#e2e8f0" stroke="#334155"/>`;
-  o += open ? `<rect x="204" y="219" width="4" height="26" rx="2" fill="#1d4a6b"/>` : `<rect x="186" y="230" width="40" height="4" rx="2" fill="#1d4a6b"/>`;
-  o += `<path d="M202 236 L205 253 H207 L210 236" fill="none" stroke="#475569" stroke-width="1.4"/>`;
-  if (B.tip > 0){ const f = clamp(B.tip / S().env.drop, 0, 1); o += `<circle cx="206" cy="${255 + 3 * Math.sqrt(f)}" r="${1.2 + 3.2 * Math.sqrt(f)}" fill="${bc}" opacity=".8" stroke="#1e293b" stroke-width=".6"/>`; }
-  if (B.funnel) o += `<path d="M190 2 H222 L209 16 V24 H203 V16 Z" fill="#eef6fb" stroke="#475569" stroke-width="1.4"/>`;
+  const open = B.open; o += k.stopcock({cx: 206, y: 228, w: 16, h: 8, open, lo: 26, lc: 40, t: 4});
+  o += k.glass('M202 236 L205 253 H207 L210 236', {sw: 1.3});
+  if (B.tip > 0){ const f = clamp(B.tip / S().env.drop, 0, 1), r = 1.2 + 3.2 * Math.sqrt(f), cy = 255 + 3 * Math.sqrt(f); o += `<circle cx="206" cy="${cy}" r="${r}" fill="${k.liq(bc, .85)}" stroke="${Art.dark(bc, .4)}" stroke-width=".6"/><circle cx="${205 - r * .3}" cy="${cy - r * .35}" r="${r * .3}" fill="#fff" opacity=".8"/>`; }
+  if (B.funnel) o += k.glass('M190 2 H222 L209 16 V24 H203 V16 Z', {sw: 1.3}) + `<path d="M194 4 L204 14" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
   /* under the tip */
   const st = B.st; const showFlask = BST.indexOf(st) >= BST.indexOf('five');
   if (showFlask){ const v = B.inFlask + B.toFlask; const tint = mix((COLORS[B.fc] || COLORS.red)[0], bc, clamp(B.toFlask / Math.max(1, v), 0, 1)); const lv = clamp(v / 60, 0, 1) * 26;
-    o += `<clipPath id="ef"><path d="M199 256 V264 L174 286 Q172 290 178 290 H234 Q240 290 238 286 L213 264 V256 Z"/></clipPath><rect clip-path="url(#ef)" x="170" y="${290 - lv}" width="72" height="${lv}" fill="${tint}" opacity=".6"/>`;
-    o += `<path d="M199 256 V264 L174 286 Q172 290 178 290 H234 Q240 290 238 286 L213 264 V256" fill="#ffffff44" stroke="#475569" stroke-width="1.5"/>`; }
-  else if (['flush', 'adjust', 'init'].includes(st) || (st === 'funnel')){ o += `<path d="M184 258 V288 Q184 290 186 290 H226 Q228 290 228 288 V258" fill="#ffffff44" stroke="#475569" stroke-width="1.5"/><text x="206" y="282" font-size="9" text-anchor="middle" fill="#334155">waste</text>`; }
+    const P = 'M199 256 V264 L174 286 Q172 290 178 290 H234 Q240 290 238 286 L213 264 V256'; o += k.shadow(206, 290, 34, 2.5);
+    if (lv > 0) o += k.liquid({xL: 170, xR: 242, y: 290 - lv, yb: 291, c: tint, op: .66, clip: k.clip(P + 'Z')});
+    o += k.glass(P, {sw: 1.5}) + k.rim(197.5, 214.5, 256, {sw: 2.2}) + `<path d="M196 270 L182 284" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>`; }
+  else if (['flush', 'adjust', 'init'].includes(st) || (st === 'funnel')){ o += k.shadow(206, 290, 26, 2.5) + k.glass('M184 258 V288 Q184 290 186 290 H226 Q228 290 228 288 V258', {sw: 1.5}) + k.rim(183, 229, 258, {sw: 2.2}) + k.hl(187, 262, 286, 2, .7) + k.label(206, 282, 'waste', {fs: 9}); }
   /* colored water beaker, cylinder, wash bottle */
-  if (B.bc){ o += `<rect x="34" y="262" width="50" height="26" fill="${bc}" opacity="${BST.indexOf(st) > BST.indexOf('fill') ? .25 : .55}"/>`; }
-  o += `<path d="M30 238 L34 242 V286 Q34 290 38 290 H80 Q84 290 84 286 V242 L88 238" fill="#ffffff44" stroke="#475569" stroke-width="1.5"/><text x="59" y="234" font-size="9" text-anchor="middle" fill="#334155">50-mL beaker</text>`;
+  const BK = 'M34 242 V286 Q34 290 38 290 H80 Q84 290 84 286 V242'; o += k.shadow(59, 290, 30, 2.5);
+  if (B.bc){ o += k.liquid({xL: 34, xR: 84, y: 262, yb: 291, c: bc, op: BST.indexOf(st) > BST.indexOf('fill') ? .3 : .62, clip: k.clip(BK + 'Z')}); }
+  o += k.glass('M30 238 L34 242 V286 Q34 290 38 290 H80 Q84 290 84 286 V242 L88 238', {sw: 1.5}) + k.hl(37, 246, 286, 2.2, .75) + k.ticks(70, [250, 262, 274], 8, {sw: .9}) + k.label(59, 232, '50-mL beaker', {fs: 9});
   const cv = B.inFlask ? 0.3 : B.cyl, cy = v => 282 - v * 1.15;
-  if (cv > 0) o += `<rect x="121" y="${cy(cv)}" width="18" height="${282 - cy(cv)}" fill="#dbeafe"/>`;
-  o += `<rect x="120" y="164" width="20" height="118" fill="#ffffff55" stroke="#475569" stroke-width="1.4"/><path d="M110 282 H150 L146 290 H114 Z" fill="#cbd5e1" stroke="#475569"/>`;
-  for (let v = 10; v <= 100; v += 10) o += `<line x1="120" x2="127" y1="${cy(v)}" y2="${cy(v)}" stroke="#334155" stroke-width=".8"/>`;
-  o += `<text x="130" y="158" font-size="9" text-anchor="middle" fill="#334155">100 mL</text>`;
-  o += `<g transform="translate(330 210)"><path d="M20 4 V-8 Q20 -14 28 -14 L44 -10" fill="none" stroke="#475569" stroke-width="2.5"/><rect x="11" y="2" width="18" height="8" rx="2" fill="#2563eb"/><path d="M0 16 Q0 10 6 10 H34 Q40 10 40 16 V76 Q40 80 36 80 H4 Q0 80 0 76 Z" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/><text x="20" y="50" font-size="9" text-anchor="middle" fill="#334155">DI</text></g>`;
+  o += k.shadow(130, 290, 22, 2.5);
+  if (cv > 0) o += k.liquid({xL: 121, xR: 139, y: cy(cv), yb: 282, c: '#cfe3fb', op: .9, d: 1.6, sw: 1});
+  o += k.glass('M117.5 164 H142.5 L140 167 V282 H120 V167 Z', {sw: 1.4}) + k.hl(122.6, 170, 278, 1.8, .85) + `<path d="M110 282 H150 L146 290 H114 Z" fill="${k.plastic()}" stroke="#5b7184" stroke-width="1.2" stroke-linejoin="round"/>`;
+  for (let v = 10; v <= 100; v += 10) o += `<line x1="120" x2="127" y1="${cy(v)}" y2="${cy(v)}" stroke="#22303c" stroke-width=".9"/>`;
+  o += k.label(130, 158, '100 mL', {fs: 9});
+  o += k.washBottle(330, 210);
   const desc = `Buret on a bench post${B.R != null ? ', filled with ' + (B.bc || '') + ' water' : ', empty'}. Stopcock ${open ? 'open' : 'closed'}.${B.funnel ? ' Funnel on top.' : ''}${B.bubble > 0 ? ' An air bubble is in the tip.' : ''}${showFlask ? ' Erlenmeyer flask under the tip.' : ''}`;
-  return `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(desc)}">${o}</svg>`; }
+  return `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
 const redrawBuret = () => { const sc = $('scn'); if (sc) sc.innerHTML = buretSVG(); };
 const about = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
 const soFar = v => v < 0.25 ? 'Added so far: just a few drops' : 'Added so far: about ' + about(v) + ' mL';
@@ -286,37 +287,35 @@ const SBAL = {id: 'salt', type: 'ana', label: 'Mass of sodium chloride (NaCl)', 
 let saltBalInit = false;
 function anaGuard(raw){ const b = L.balanceState('ana'); if (b && Math.abs(b.tare) > 1e-9){ const m = $('bf_ana'); if (m) m.innerHTML = fb('The balance was tared with the flask on it. Take the flask off, tare the empty pan so it reads 0.0000 g, then weigh the flask.', 'bad'); return false; } return true; }
 
-function flask(x, y, sc, fill, tint, op, lab){ const n = 12 * sc, bw = 46 * sc, h = 120 * sc; const lvl = clamp(fill, 0, 1);
-  const P = `M${x - n / 2} ${y - h} v${h * 0.45} C${x - bw} ${y - h * 0.4} ${x - bw * 1.05} ${y - 4} ${x - bw * 0.7} ${y} h${bw * 1.4} C${x + bw * 1.05} ${y - 4} ${x + bw} ${y - h * 0.4} ${x + n / 2} ${y - h * 0.55} v${-h * 0.45} z`;
-  let o = `<clipPath id="c${lab}"><path d="${P}"/></clipPath>`;
-  if (lvl > 0){ const yl = y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28); o += `<g clip-path="url(#c${lab})"><rect x="${x - bw * 1.2}" y="${yl}" width="${bw * 2.4}" height="${y - yl + 2}" fill="${tint}" opacity="${op}"/></g>`; }
-  o += `<path d="${P}" fill="#ffffff55" stroke="#475569" stroke-width="1.6"/><ellipse cx="${x}" cy="${y - h * 0.78}" rx="${n / 2 + 1}" ry="1.6" fill="none" stroke="#b3261e" stroke-width="1.2"/>`;
-  o += `<rect x="${x - n / 2 - 1}" y="${y - h - 8 * sc}" width="${n + 2}" height="${8 * sc}" rx="2" fill="#94a3b8"/><text x="${x}" y="${y + 16}" font-size="10" text-anchor="middle" fill="#334155">${lab === '1' ? 'stock' : 'diluted'}</text>`;
-  return o; }
+function flask(k, x, y, sc, fill, tint, op, lab){ const h = 120 * sc; const lvl = clamp(fill, 0, 1);
+  const yl = lvl > 0 ? y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28) : null;
+  return k.volFlask({x, y, sc, yl, tint, op}) + k.label(x, y + 16, lab === '1' ? 'stock' : 'diluted'); }
 const DYE = '#dc2626';
-function flaskSVG(){ const s = S(), F = s.F; const st = F.st;
-  let o = `<rect width="420" height="260" fill="#eef3f7"/><rect y="226" width="420" height="34" fill="#cfd8e1"/>`;
-  o += `<g><rect x="12" y="196" width="98" height="30" rx="5" fill="#e5e7eb" stroke="#94a3b8"/><rect x="26" y="204" width="70" height="15" rx="3" fill="#0d1b24"/><text x="92" y="215" font-family="ui-monospace,Menlo" font-size="10" text-anchor="end" fill="#7ef0b0">balance</text></g>`;
+function flaskSVG(){ const s = S(), F = s.F; const st = F.st; const k = Art.kit();
+  let o = k.room(420, 260, 226);
+  o += k.balance({x: 12, y: 196, w: 98, h: 30, text: 'balance', lcd: {x: 26, y: 204, w: 70, h: 15, fs: 10}, pan: {cx: 61, y: 191, w: 56}});
   /* beaker with salt */
-  const bx = 128; o += `<path d="M${bx - 2} 186 L${bx + 2} 190 V222 Q${bx + 2} 226 ${bx + 6} 226 H${bx + 40} Q${bx + 44} 226 ${bx + 44} 222 V190 L${bx + 48} 186" fill="#ffffff55" stroke="#475569" stroke-width="1.4"/>`;
-  if (!fPast('pour') && F.wet) o += `<rect x="${bx + 3}" y="208" width="40" height="17" fill="#e0f2fe"/>`;
+  const bx = 128; o += k.shadow(bx + 23, 226, 26, 2.5);
+  if (!fPast('pour') && F.wet) o += k.liquid({xL: bx + 3, xR: bx + 43, y: 208, yb: 225, c: '#d6ecfb', op: .95, d: 1});
   const grains = !fPast('pour') ? (F.salt > 0 ? 18 : 0) : Math.round(clamp(F.left / 0.004, 0, 14));
   for (let i = 0; i < grains; i++) o += `<rect x="${bx + 8 + (i * 7) % 30}" y="${222 - Math.floor(i / 5) * 2.2}" width="2.6" height="2.6" fill="#fff" stroke="#94a3b8" stroke-width=".5"/>`;
-  o += `<text x="${bx + 23}" y="246" font-size="10" text-anchor="middle" fill="#334155">beaker</text>`;
-  o += `<g><rect x="186" y="198" width="26" height="28" rx="4" fill="#f1f5f9" stroke="#94a3b8"/><rect x="184" y="192" width="30" height="7" rx="2" fill="#64748b"/><text x="199" y="216" font-size="8" text-anchor="middle" fill="#111">NaCl</text></g>`;
+  o += k.glass(`M${bx - 2} 186 L${bx + 2} 190 V222 Q${bx + 2} 226 ${bx + 6} 226 H${bx + 40} Q${bx + 44} 226 ${bx + 44} 222 V190 L${bx + 48} 186`, {sw: 1.4}) + k.hl(bx + 5, 193, 222, 2, .75);
+  o += k.label(bx + 23, 246, 'beaker');
+  o += k.jar(186, 198, 26, 28, 'NaCl');
   /* flask 1 */
   const f1 = fPast('mark') ? 1 : F.near ? 0.985 : clamp(F.vol / 50, 0, 1) * 0.9;
   const t1 = F.color ? DYE : '#e0f2fe', o1 = 0.85;
-  o += flask(270, 226, 1, f1, t1, o1, '1');
+  o += flask(k, 270, 226, 1, f1, t1, o1, '1');
   /* flask 2 */
   const delivered = F.pip === 'delivered'; const f2 = fPast('mark2') ? 1 : F.near2 ? 0.985 : delivered ? 0.2 * 0.9 : 0;
   const op2 = delivered ? (fPast('mark2') || F.near2 ? 0.85 * F.deliv / 50 * 1.3 : 0.85) : 0.85;
-  o += flask(360, 226, 0.85, f2, F.color ? DYE : '#e0f2fe', clamp(op2, 0.12, 0.85), '2');
-  if (st === 'pip'){ o += `<path d="M358 20 V64 Q350 68 350 80 Q350 92 358 96 V140 L360 148 L362 140 V96 Q370 92 370 80 Q370 68 362 64 V20 Z" fill="#ffffff88" stroke="#475569" stroke-width="1.3"/>`;
-    if (F.pip !== 'empty' && F.pip !== 'delivered') o += `<path d="M358.6 40 V64 Q351 68 351 80 Q351 92 358.6 96 V140 L360 147 L361.4 140 V96 Q369 92 369 80 Q369 68 361.4 64 V40 Z" fill="${DYE}" opacity=".55"/>`;
-    o += `<ellipse cx="360" cy="44" rx="3" ry="1" fill="none" stroke="#b3261e" stroke-width="1.2"/><ellipse cx="360" cy="14" rx="7" ry="9" fill="#b3261e"/>`; }
+  o += flask(k, 360, 226, 0.85, f2, F.color ? DYE : '#e0f2fe', clamp(op2, 0.12, 0.85), '2');
+  if (st === 'pip'){ const PP = 'M358 20 V64 Q350 68 350 80 Q350 92 358 96 V140 L360 148 L362 140 V96 Q370 92 370 80 Q370 68 362 64 V20 Z';
+    if (F.pip !== 'empty' && F.pip !== 'delivered') o += `<path d="M358.6 40 V64 Q351 68 351 80 Q351 92 358.6 96 V140 L360 147 L361.4 140 V96 Q369 92 369 80 Q369 68 361.4 64 V40 Z" fill="${k.liq(DYE, .62)}"/><path d="M358.6 40.8 Q360 42.2 361.4 40.8" stroke="#7f1d1d" stroke-width=".7" fill="none"/>`;
+    o += k.glass(PP, {sw: 1.3}) + `<path d="M353 74 Q352 80 353.6 86" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>` + k.mark(360, 44, 3, {ry: 1, sw: 1.2});
+    o += `<ellipse cx="360" cy="14" rx="7" ry="9" fill="${k.rubber()}" stroke="#6e1410" stroke-width=".8"/><ellipse cx="357.6" cy="11" rx="1.8" ry="3.4" fill="#fff" opacity=".35"/>`; }
   const desc = `Bench with an analytical balance, a beaker${grains && fPast('pour') ? ' with a few salt crystals left in it' : ''}, NaCl, flask 1 (stock)${F.color ? ' colored deep red' : ''} and flask 2 (diluted)${fPast('mark2') ? ' colored pale pink' : ''}.`;
-  return `<svg viewBox="0 0 420 260" role="img" aria-label="${esc(desc)}">${o}</svg>`; }
+  return `<svg viewBox="0 0 420 260" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
 
 function flaskNotebook(){ const F = S().F; const c = v => esc(v || '');
   return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table class="t"><tr><th>Part 3: Volumetric flasks and pipets</th><th>g</th></tr>

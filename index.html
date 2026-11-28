@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CHEM 3A Virtual Lab Hub · Fresno City College</title>
 <meta name="description" content="Interactive simulations and practice for every CHEM 3A lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
-<link rel="stylesheet" href="shared/lab.css?v=3">
+<link rel="stylesheet" href="shared/lab.css?v=4">
+<script src="shared/art.js?v=1"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
 .hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
@@ -14,7 +15,10 @@
 .hero .cta .a1{background:#fff;color:#12324a}.hero .cta .a2{border:1px solid #ffffff66;color:#fff}
 .hero .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;max-width:560px}
 .hero .facts div{background:#ffffff14;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px}.hero .facts b{display:block;font-size:24px}.hero .facts span{font-size:13px;color:#dbe7f1}
-.art{background:#ffffff10;border:1px solid #ffffff22;border-radius:18px;padding:10px}
+.art{background:#f3f6f9;border:1px solid #ffffff40;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px #0716244d,0 2px 6px #07162433}
+.art svg{display:block;width:100%;height:auto}
+.hero{position:relative;overflow:hidden}.hero:after{content:'';position:absolute;inset:auto -10% -60% 40%;height:120%;background:radial-gradient(closest-side,#ffffff14,transparent);pointer-events:none}
+.hero .in{position:relative;z-index:1}
 @media(max-width:860px){.hero .in{grid-template-columns:1fr;padding:30px 18px}.art{display:none}}
 .sect{margin:30px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sect h2{margin:0;font-size:26px;letter-spacing:-.01em}.sect p{margin:4px 0 0;color:var(--muted)}
@@ -22,8 +26,13 @@
 .filters button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid #c5d1db;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
 .filters button[aria-pressed="true"]{background:#12324a;color:#fff;border-color:#12324a}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:12px}
-.lab{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px}
-.lab .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lab{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px;transition:box-shadow .15s,border-color .15s}
+.lab:hover{border-color:#c2d0dc;box-shadow:0 2px 4px #12324a14,0 10px 26px #12324a1f}
+.lab .top{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px}
+.lab .hd .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lab .ic{width:48px;height:48px;border-radius:12px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;display:grid;place-items:center}
+.lab .ic svg{width:40px;height:40px}
+.lab[data-sim="true"] .ic{background:linear-gradient(180deg,#eef7f2,#dff0e7);border-color:#cfe6d9}
 .lab .code{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
 .lab h3{margin:2px 0 0;font-size:18.5px;line-height:1.25}
 .lab p{margin:0;color:#3d4b57;font-size:14.5px}
@@ -37,7 +46,7 @@
 .lab .links small{font-weight:600;color:inherit;opacity:.75}
 .skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
 .skill{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);min-height:44px}
-.skill:hover{border-color:#8fa6b8}.skill .ic{font-size:26px;line-height:1}.skill b{display:block}.skill span{font-size:14px;color:var(--muted)}
+.skill:hover{border-color:#8fa6b8}.skill .ic{flex:0 0 44px;width:44px;height:44px;border-radius:11px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;display:grid;place-items:center}.skill .ic svg{width:36px;height:36px}.skill b{display:block}.skill span{font-size:14px;color:var(--muted)}
 .how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;counter-reset:h}
 .how div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;counter-increment:h}
 .how div:before{content:counter(h);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#12324a;color:#fff;font-weight:800;margin-bottom:6px}
@@ -58,14 +67,7 @@
  <p>Weigh, pour, pipet and read the instruments yourself. Your numbers are your own data: you do the calculations, answer the questions, and print a lab report, just like at the bench.</p>
  <div class="cta"><a class="a1" href="#labs">Browse the labs</a><a class="a2" href="faculty.html">Instructor guide</a></div>
  <div class="facts"><div><b id="nLabs">15</b><span>experiments</span></div><div><b id="nSims">7</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
- <div class="art" aria-hidden="true"><svg viewBox="0 0 360 240" width="100%"><defs><linearGradient id="lq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
-  <rect x="246" y="18" width="12" height="150" rx="3" fill="#ffffff22" stroke="#ffffffaa"/><rect x="248" y="60" width="8" height="106" fill="#bfdbfe" opacity=".8"/>
-  <g stroke="#ffffffaa" stroke-width="1"><path d="M246 40h5M246 52h5M246 64h7M246 76h5M246 88h5M246 100h7M246 112h5M246 124h5M246 136h7M246 148h5M246 160h5"/></g>
-  <rect x="238" y="168" width="28" height="8" rx="3" fill="#93c5fd"/><path d="M249 176h6l-1 24h-4z" fill="#ffffffaa"/>
-  <path d="M222 236 l14-28 v-16 h28 v16 l14 28 z" fill="#ffffff18" stroke="#ffffffcc" stroke-width="2"/><path d="M226 232 l9-18 h30 l9 18 z" fill="url(#lq)" opacity=".85"/>
-  <path d="M70 60 h28 v40 l26 92 q4 14 -10 14 h-60 q-14 0 -10 -14 l26 -92 z" fill="#ffffff14" stroke="#ffffffcc" stroke-width="2"/><path d="M50 170 h68 l8 26 q3 10 -8 10 h-68 q-11 0 -8 -10 z" fill="#7dd3fc" opacity=".7"/>
-  <rect x="140" y="150" width="70" height="56" rx="6" fill="#ffffff18" stroke="#ffffffcc" stroke-width="2"/><rect x="150" y="160" width="50" height="18" rx="3" fill="#0d1b24"/><text x="196" y="173" font-family="ui-monospace,Menlo" font-size="11" fill="#7ef0b0" text-anchor="end">4.9168 g</text>
-  <circle cx="300" cy="70" r="18" fill="#ffffff10" stroke="#ffffff66"/><circle cx="318" cy="96" r="10" fill="#ffffff10" stroke="#ffffff55"/><circle cx="292" cy="112" r="6" fill="#ffffff10" stroke="#ffffff44"/></svg></div></div></section>
+ <div class="art" aria-hidden="true" id="heroArt"></div></div></section>
 
 <main class="wrap">
  <div class="sect"><div><h2>How a virtual lab works</h2><p>Same procedure, data tables and calculations as the lab manual.</p></div></div>
@@ -86,39 +88,60 @@
 const G = 'https://itsdrdan.github.io/';
 /* status: 'sim' = full simulation in this hub. ed: which manual editions include the lab. */
 const LABS = [
- {c:'Exp 0a', t:'Lab Exploration', ed:['dept','dk'], sim:'labs/0a/', d:'Find the equipment, then use a buret, a graduated cylinder, a volumetric flask and a volumetric pipet.', p:[['Reading glassware', G + 'sigfig/?topic=glass']]},
- {c:'Exp 1a', t:'Making Measurements', ed:['dept','dk'], sim:'labs/1a/', d:'Measure a metal bar by ruler and by water displacement, then use density to identify the metal.', p:[['Reading glassware', G + 'sigfig/?topic=glass'], ['Metric prefixes', G + 'metric/']]},
- {c:'Exp 2a', t:'Atomic Mass', ed:['dept'], sim:'labs/2a/', d:'Sort and count the isotopes of “Fresnocitium” to find its weighted average atomic mass.', p:[['Element symbols', G + 'elements/']]},
- {c:'Exp 3a', t:'Electrons in Atoms', ed:['dept'], d:'Use a spectroscope to see line spectra and connect them to electron energy levels.', p:[['Light and spectra bench', G + 'quantumchemistry/?course=1A&mode=light&bench=1'], ['Orbitals', G + 'quantumchemistry/?mode=orbitals']]},
- {c:'Exp 3z', t:'Found or Forgery: A Case Study', ed:['dk'], d:'A case study from Dr. Dan’s manual: weigh the evidence and decide whether it was found or forged.', p:[['Density and measurement', G + 'sigfig/?topic=glass']]},
- {c:'Exp 4a', t:'Law of Constant Composition', ed:['dept'], d:'Compare the properties and masses of elements and the compound they form.', p:[['The mole', G + 'moles/?open=molemachine']]},
- {c:'Exp 4b', t:'Rolling for Compound Initiative', ed:['dept','dk'], d:'Roll for mystery ions and compounds, then name them and write their formulas.', p:[['Naming builder', G + 'ionicformula/?open=builder'], ['Polyatomic ions table', G + 'polyatomic/?mode=table']]},
- {c:'Exp 5a', t:'Empirical Formula', ed:['dept','dk'], sim:'labs/5a/', d:'Burn magnesium in a crucible and find the empirical formula of magnesium oxide.', p:[['The mole', G + 'moles/?open=molemachine']]},
- {c:'Exp 6a', t:'Molecular Modeling', ed:['dept','dk'], d:'Draw Lewis structures and build 3-D models to find shape and polarity.', p:[['VSEPR shapes', G + 'lewisstructures/?mode=geometry'], ['Polarity', G + 'lewisstructures/?mode=polarity']]},
- {c:'Exp 7a', t:'Calorimetry', ed:['dept','dk'], d:'Measure temperature changes to find heats of solution and reaction.', p:[['Thermochemistry lab', G + 'thermochemistry/?topic=explore']]},
- {c:'Exp 8a', t:'Determination of the Gas Constant R', ed:['dept','dk'], sim:'labs/8a/', d:'Collect hydrogen from magnesium and acid, then calculate R from P, V, n and T.', p:[['Gas laws piston lab', G + 'gaslaws/?quest=lab']]},
- {c:'Exp 9a', t:'Solutions and Dilutions', ed:['dept','dk'], sim:'labs/9a/', d:'Make a NaCl stock solution and a dilution, then express each concentration five ways.', p:[['Stoichiometry tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
- {c:'Exp 10a', t:'Types of Reactions', ed:['dept','dk'], d:'Carry out and classify synthesis, decomposition, single and double replacement, and combustion reactions.', p:[['Reaction mixing bench', G + 'reactions/?mode=bench']]},
- {c:'Exp 11a', t:'Synthesis of Alum', ed:['dept'], d:'Turn aluminum foil into alum crystals and find the percent yield.', p:[['Limiting reactant tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
- {c:'Exp 12b', t:'Determination of Citric Acid in Soda', ed:['dept','dk'], sim:'labs/12b/', d:'Standardize NaOH with oxalic acid, then titrate soda to find its citric acid.', p:[['Acid-base titrations', G + 'acidbase/'], ['Titration technique (vinegar lab)', G + 'virtuallabs/vinegar/']]},
- {c:'Exp 12a', t:'pH of Household Items', ed:['dept','dk'], d:'Use red cabbage indicator to estimate the pH of household products.', p:[['pH dial', G + 'pHcharge/'], ['Acids and bases', G + 'acidbase/']]}];
+ {c:'Exp 0a', ic:'buret', t:'Lab Exploration', ed:['dept','dk'], sim:'labs/0a/', d:'Find the equipment, then use a buret, a graduated cylinder, a volumetric flask and a volumetric pipet.', p:[['Reading glassware', G + 'sigfig/?topic=glass']]},
+ {c:'Exp 1a', ic:'cylinder', t:'Making Measurements', ed:['dept','dk'], sim:'labs/1a/', d:'Measure a metal bar by ruler and by water displacement, then use density to identify the metal.', p:[['Reading glassware', G + 'sigfig/?topic=glass'], ['Metric prefixes', G + 'metric/']]},
+ {c:'Exp 2a', ic:'beads', t:'Atomic Mass', ed:['dept'], sim:'labs/2a/', d:'Sort and count the isotopes of “Fresnocitium” to find its weighted average atomic mass.', p:[['Element symbols', G + 'elements/']]},
+ {c:'Exp 3a', ic:'spectrum', t:'Electrons in Atoms', ed:['dept'], d:'Use a spectroscope to see line spectra and connect them to electron energy levels.', p:[['Light and spectra bench', G + 'quantumchemistry/?course=1A&mode=light&bench=1'], ['Orbitals', G + 'quantumchemistry/?mode=orbitals']]},
+ {c:'Exp 3z', ic:'evidence', t:'Found or Forgery: A Case Study', ed:['dk'], d:'A case study from Dr. Dan’s manual: weigh the evidence and decide whether it was found or forged.', p:[['Density and measurement', G + 'sigfig/?topic=glass']]},
+ {c:'Exp 4a', ic:'composition', t:'Law of Constant Composition', ed:['dept'], d:'Compare the properties and masses of elements and the compound they form.', p:[['The mole', G + 'moles/?open=molemachine']]},
+ {c:'Exp 4b', ic:'dice', t:'Rolling for Compound Initiative', ed:['dept','dk'], d:'Roll for mystery ions and compounds, then name them and write their formulas.', p:[['Naming builder', G + 'ionicformula/?open=builder'], ['Polyatomic ions table', G + 'polyatomic/?mode=table']]},
+ {c:'Exp 5a', ic:'crucible', t:'Empirical Formula', ed:['dept','dk'], sim:'labs/5a/', d:'Burn magnesium in a crucible and find the empirical formula of magnesium oxide.', p:[['The mole', G + 'moles/?open=molemachine']]},
+ {c:'Exp 6a', ic:'molecule', t:'Molecular Modeling', ed:['dept','dk'], d:'Draw Lewis structures and build 3-D models to find shape and polarity.', p:[['VSEPR shapes', G + 'lewisstructures/?mode=geometry'], ['Polarity', G + 'lewisstructures/?mode=polarity']]},
+ {c:'Exp 7a', ic:'calorimeter', t:'Calorimetry', ed:['dept','dk'], d:'Measure temperature changes to find heats of solution and reaction.', p:[['Thermochemistry lab', G + 'thermochemistry/?topic=explore']]},
+ {c:'Exp 8a', ic:'eudiometer', t:'Determination of the Gas Constant R', ed:['dept','dk'], sim:'labs/8a/', d:'Collect hydrogen from magnesium and acid, then calculate R from P, V, n and T.', p:[['Gas laws piston lab', G + 'gaslaws/?quest=lab']]},
+ {c:'Exp 9a', ic:'volflask', t:'Solutions and Dilutions', ed:['dept','dk'], sim:'labs/9a/', d:'Make a NaCl stock solution and a dilution, then express each concentration five ways.', p:[['Stoichiometry tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
+ {c:'Exp 10a', ic:'tubes', t:'Types of Reactions', ed:['dept','dk'], d:'Carry out and classify synthesis, decomposition, single and double replacement, and combustion reactions.', p:[['Reaction mixing bench', G + 'reactions/?mode=bench']]},
+ {c:'Exp 11a', ic:'crystal', t:'Synthesis of Alum', ed:['dept'], d:'Turn aluminum foil into alum crystals and find the percent yield.', p:[['Limiting reactant tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
+ {c:'Exp 12b', ic:'titration', t:'Determination of Citric Acid in Soda', ed:['dept','dk'], sim:'labs/12b/', d:'Standardize NaOH with oxalic acid, then titrate soda to find its citric acid.', p:[['Acid-base titrations', G + 'acidbase/'], ['Titration technique (vinegar lab)', G + 'virtuallabs/vinegar/']]},
+ {c:'Exp 12a', ic:'ph', t:'pH of Household Items', ed:['dept','dk'], d:'Use red cabbage indicator to estimate the pH of household products.', p:[['pH dial', G + 'pHcharge/'], ['Acids and bases', G + 'acidbase/']]}];
 const SKILLS = [
- ['📏', 'Reading analog measurements', 'Read cylinders, burets and thermometers to the right decimal place.', 'skills/reading/'],
- ['🧪', 'Find the equipment', 'Learn the names and uses of the 20 pieces of lab equipment.', 'labs/0a/'],
- ['🔢', 'Significant figures', 'Measured digits, rounding and calculations.', G + 'sigfig/'],
- ['🧾', 'Green sheet: polyatomic ions', 'Practice the ions and the solubility rules.', G + 'polyatomic/?mode=table'],
- ['🧮', 'Yellow sheet: elements', 'Symbols and the periodic table.', G + 'elements/'],
- ['🧑‍🔬', 'Lab practical practice', 'Station rotation practice for the CHEM 3A lab practical.', G + 'labpractical/']];
+ ['cylinder', 'Reading analog measurements', 'Read cylinders, burets and thermometers to the right decimal place.', 'skills/reading/'],
+ ['titration', 'Find the equipment', 'Learn the names and uses of the 20 pieces of lab equipment.', 'labs/0a/'],
+ ['ruler', 'Significant figures', 'Measured digits, rounding and calculations.', G + 'sigfig/'],
+ ['ion', 'Green sheet: polyatomic ions', 'Practice the ions and the solubility rules.', G + 'polyatomic/?mode=table'],
+ ['tile', 'Yellow sheet: elements', 'Symbols and the periodic table.', G + 'elements/'],
+ ['timer', 'Lab practical practice', 'Station rotation practice for the CHEM 3A lab practical.', G + 'labpractical/']];
 const edName = {dept: 'Department manual', dk: 'Dr. Dan’s manual'};
 function card(L){ const sim = !!L.sim;
-  return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><div><div class="code">${L.c}</div><h3>${L.t}</h3></div><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div>
+  return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><span class="ic" aria-hidden="true">${Art.icon(L.ic)}</span><div class="hd"><div class="row"><span class="code">${L.c}</span><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div><h3>${L.t}</h3></div></div>
   <p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
   <div class="links">${sim ? `<a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a>` : ''}${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div></article>`; }
 function draw(f){ document.getElementById('grid').innerHTML = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))).map(card).join(''); }
 document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); });
 draw('all');
+/* hero: a tidy bench drawn with the same glassware art the labs use */
+function heroSVG(){ const k = Art.kit(); let o = k.room(420, 260, 214);
+ o += `<rect x="0" y="0" width="420" height="214" fill="url(#heroGlow)" opacity=".5"/>`;
+ /* ring stand, clamp, buret over an Erlenmeyer with pink endpoint */
+ o += k.shadow(345, 214, 52, 3) + k.rod(352, 14, 208, 7) + k.base(300, 205, 98, 9) + k.bar(304, 66, 46, 6) + k.boss(347, 61, 16, 16) + k.jaw(300, 60, 12, 17);
+ o += k.liquid({xL: 295, xR: 305, y: 58, yb: 152, c: '#a9cdf3', op: .85, d: 1.6, stroke: '#1e293b', sw: 1}) + k.glass('M294 22 V152 H306 V22', {sw: 1.4}) + k.rim(293.3, 306.7, 22, {sw: 2.2}) + k.hl(296.4, 26, 148, 1.8);
+ for (let r = 0; r <= 25; r++){ const yy = 30 + r * 4.6; o += `<line x1="294" x2="${r % 5 ? 297.5 : 300}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width=".7"/>`; }
+ o += k.stopcock({cx: 300, y: 152, w: 15, h: 7, open: false, lo: 22, lc: 34, t: 3.6}) + k.glass('M296 159 L298.6 172 H301.4 L304 159', {sw: 1.2}) + `<ellipse cx="300" cy="177" rx="1.7" ry="2.3" fill="${k.liq('#a9cdf3')}"/>`;
+ const E = 'M291 182 V190 L268 210 Q266 214 272 214 H328 Q334 214 332 210 L309 190 V182'; o += k.shadow(300, 214, 34, 2.4) + k.liquid({xL: 262, xR: 338, y: 200, yb: 215, c: '#f472b6', op: .82, d: 0, clip: k.clip(E + 'Z')}) + k.glass(E, {sw: 1.5}) + k.rim(289.5, 310.5, 182, {sw: 2.2}) + `<path d="M287 196 L276 207" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+ /* volumetric flask filled to the mark */
+ o += k.volFlask({x: 222, y: 214, sc: .95, yl: 214 - 120 * .95 * .78, tint: '#7dd3fc', op: .8});
+ /* graduated cylinder */
+ const cy = v => 206 - v * 1.2; o += k.shadow(150, 214, 22, 2.4) + k.liquid({xL: 141, xR: 159, y: cy(62), yb: 206, c: '#bbf7d0', op: .9, d: 2, stroke: '#14532d', sw: 1}) + k.glass('M138 82 H162 L160 85 V206 H141 V85 Z', {sw: 1.4}) + k.hl(143.4, 90, 202, 1.8);
+ for (let v = 10; v <= 100; v += 10) o += `<line x1="141" x2="${v % 50 ? 147 : 150}" y1="${cy(v)}" y2="${cy(v)}" stroke="#22303c" stroke-width=".9"/>`;
+ o += `<path d="M130 206 H170 L166 214 H134 Z" fill="${k.plastic()}" stroke="#5b7184" stroke-width="1.2" stroke-linejoin="round"/>`;
+ /* beaker */
+ const BK = 'M38 140 V206 Q38 214 46 214 H102 Q110 214 110 206 V140'; o += k.shadow(74, 214, 42, 3) + k.liquid({xL: 38, xR: 110, y: 168, yb: 215, c: '#fde68a', op: .85, d: 1.2, clip: k.clip(BK + 'Z')}) + k.glass('M33 134 L38 139 V206 Q38 214 46 214 H102 Q110 214 110 206 V139 L115 134', {sw: 1.6}) + k.hl(42, 144, 206, 2.6) + k.ticks(92, [158, 176, 194], 12, {sw: 1}) + `<text x="98" y="152" font-size="7.5" font-weight="700" text-anchor="end" fill="#3b4b5a">250 mL</text>`;
+ /* wash bottle */
+ o += k.washBottle(376, 152, .78);
+ return `<svg viewBox="0 0 420 260"><defs><radialGradient id="heroGlow" cx=".72" cy=".2" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${k.defs()}${o}</svg>`; }
+document.getElementById('heroArt').innerHTML = heroSVG();
 document.getElementById('nLabs').textContent = LABS.length; document.getElementById('nSims').textContent = LABS.filter(L => L.sim).length;
-document.getElementById('skillGrid').innerHTML = SKILLS.map(([i, t, d, u]) => `<a class="skill" href="${u}"><span class="ic" aria-hidden="true">${i}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('');
+document.getElementById('skillGrid').innerHTML = SKILLS.map(([i, t, d, u]) => `<a class="skill" href="${u}"><span class="ic" aria-hidden="true">${Art.icon(i)}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('');
 </script>
 <script id="canvasAutoResize">/* keeps the Canvas iframe the right height */
 (function(){if(window.parent===window)return;const c=document.querySelector('main')||document.body;let last=0,p=false;const sync=()=>{p=false;const h=Math.ceil(document.documentElement.scrollHeight+20);if(Math.abs(h-last)<2)return;last=h;window.parent.postMessage({subject:'lti.frameResize',height:h},'*')};const s=()=>{if(!p){p=true;requestAnimationFrame(sync)}};new ResizeObserver(s).observe(document.body);new MutationObserver(s).observe(document.body,{childList:true,subtree:true,attributes:true});addEventListener('resize',s);document.addEventListener('toggle',s,true);s()})();
