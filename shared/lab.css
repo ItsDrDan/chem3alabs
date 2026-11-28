@@ -7,7 +7,7 @@
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
-button,.btn,.chip,input,select,textarea,label,summary,a{touch-action:manipulation}
+html,button,.btn,.chip,input,select,textarea,label,summary,a{touch-action:manipulation}/* html: also covers a second quick tap on a button that was just redrawn */
 a{color:var(--navy2)}
 :focus-visible{outline:3px solid #2f7fc1;outline-offset:2px}
 .hidden{display:none!important}

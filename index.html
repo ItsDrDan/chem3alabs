@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CHEM 3A Virtual Lab Hub · Fresno City College</title>
 <meta name="description" content="Interactive simulations and practice for every CHEM 3A lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
-<link rel="stylesheet" href="shared/lab.css?v=7">
+<link rel="stylesheet" href="shared/lab.css?v=8">
 <script src="shared/art.js?v=1"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
@@ -66,7 +66,7 @@
  <h1>Every CHEM 3A lab, as an interactive simulation</h1>
  <p>Weigh, pour, pipet and read the instruments yourself. Your numbers are your own data: you do the calculations, answer the questions, and print a lab report, just like at the bench.</p>
  <div class="cta"><a class="a1" href="#labs">Browse the labs</a><a class="a2" href="faculty.html">Instructor guide</a></div>
- <div class="facts"><div><b id="nLabs">15</b><span>experiments</span></div><div><b id="nSims">10</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
+ <div class="facts"><div><b id="nLabs">15</b><span>experiments</span></div><div><b id="nSims">11</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
  <div class="art" aria-hidden="true" id="heroArt"></div></div></section>
 
 <main class="wrap">
@@ -103,7 +103,7 @@ const LABS = [
  {c:'Exp 10a', ic:'tubes', t:'Types of Reactions', ed:['dept','dk'], sim:'labs/10a/', d:'Run ten test-tube reactions, record what you see, classify each one, and write its molecular, complete ionic and net ionic equations.', p:[['Reaction mixing bench', G + 'reactions/?mode=bench']]},
  {c:'Exp 11a', ic:'crystal', t:'Synthesis of Alum', ed:['dept'], sim:'labs/11a/', d:'Turn aluminum foil into alum crystals and find the percent yield.', p:[['Limiting reactant tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
  {c:'Exp 12b', ic:'titration', t:'Determination of Citric Acid in Soda', ed:['dept','dk'], sim:'labs/12b/', d:'Standardize NaOH with oxalic acid, then titrate soda to find its citric acid.', p:[['Acid-base titrations', G + 'acidbase/'], ['Titration technique (vinegar lab)', G + 'virtuallabs/vinegar/']]},
- {c:'Exp 12a', ic:'ph', t:'pH of Household Items', ed:['dept','dk'], d:'Use red cabbage indicator to estimate the pH of household products.', p:[['pH dial', G + 'pHcharge/'], ['Acids and bases', G + 'acidbase/']]}];
+ {c:'Exp 12a', ic:'ph', t:'pH of Household Items', ed:['dept','dk'], sim:'labs/12a/', d:'Prepare a station, test 8 household products with red cabbage juice, estimate each pH against the standards, and calculate pOH, [H₃O⁺] and [OH⁻].', p:[['pH dial', G + 'pHcharge/'], ['Acids and bases', G + 'acidbase/']]}];
 const SKILLS = [
  ['cylinder', 'Reading analog measurements', 'Read cylinders, burets and thermometers to the right decimal place.', 'skills/reading/'],
  ['titration', 'Find the equipment', 'Learn the names and uses of the 20 pieces of lab equipment.', 'labs/0a/'],
