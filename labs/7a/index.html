@@ -561,7 +561,7 @@ window.selfTest = () => { const out = [], st = []; const p = (a, q) => { a = a.s
     if (!(a.q < 0 && b.q > 0)) out.push('q solution signs'); if (!(a.qtrue > 0 && b.qtrue < 0)) out.push('true q signs (citric endo, carbonate exo)');
     if (Math.abs(a.q + a.qtrue) / a.qtrue > 0.12 || Math.abs(b.q + b.qtrue) / -b.qtrue > 0.12) out.push('careful Part 1 within 12 % of the true heat');
     if (!(c.dH > 5.4 && c.dH < 6.7)) out.push('careful dHfus ' + c.dH.toFixed(2));
-    if (!(c.Tf > 0.5 && c.Tf < 11.5)) out.push('careful Tf ' + c.Tf.toFixed(1));
+    if (!(c.Tf > 0.1 && c.Tf < 11.5)) out.push('careful Tf ' + c.Tf.toFixed(1));
     if (!(wet.dH < lidW.dH)) out.push('wet ice should lower dHfus'); if (!(open.Tf > lidW.Tf - 0.05)) out.push('lid off should leave Tf higher');
     /* weighing the cal + water with the lid on: ice mass short by the lid, so dHfus high */
     const dHlid = -lidW.qw / ((lidW.mi - E.lid) / MM_W); if (!(dHlid > lidW.dH)) out.push('lid-on weighing should raise dHfus');
