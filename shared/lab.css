@@ -121,7 +121,19 @@ textarea{width:100%;min-height:120px;border:1px solid #9fb2c2;border-radius:10px
 dialog{border:0;border-radius:16px;padding:16px 18px;width:min(560px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0005;color:var(--ink)}
 dialog::backdrop{background:#0b1a2a88}
 .zoom{display:block;width:auto;max-width:100%;max-height:42vh;margin:6px auto;background:#fff;border-radius:10px;border:1px solid var(--line)}
-.eye{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.eye .btn{min-height:42px;padding:6px 11px;font-size:14.5px}
+.eye{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.eye .btn{min-height:44px;padding:6px 11px;font-size:14.5px}
+/* eye-height control: the picture plus a draggable rail on its right edge (role=slider) */
+.eyebox{position:relative;margin:6px auto;max-width:100%}
+.eyebox .zoom{width:100%;height:auto;max-height:none;margin:0}
+.eyetrack{position:absolute;top:0;bottom:0;right:0;min-width:48px;touch-action:none;cursor:ns-resize;border-radius:0 10px 10px 0;background:linear-gradient(90deg,#2f7fc100,#2f7fc114);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.eyetrack:focus-visible{outline:3px solid #2f7fc1;outline-offset:-3px}
+.fdrop{position:absolute;top:var(--y1);width:9px;height:12px;margin-left:-4.5px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;border:1px solid #0005;pointer-events:none;animation:fdrop .33s cubic-bezier(.55,0,1,1)}
+@keyframes fdrop{from{top:var(--y0)}to{top:var(--y1)}}
+.hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold[aria-pressed="true"]{background:#d9f2ee;box-shadow:inset 0 0 0 3px var(--teal)}
+/* drag-to-align (ruler) */
+.dragx{position:relative;touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:10px}
+.dragx:focus-visible{outline:3px solid #2f7fc1;outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;background:var(--navy);color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;pointer-events:none;transition:.25s;z-index:60;max-width:92vw}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--muted);font-size:13.5px}

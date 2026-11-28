@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 1a Making Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 1a: measure the mass, dimensions and displacement volume of an unknown metal bar and of aluminum shot, then find densities and identify the metal.">
-<link rel="stylesheet" href="../../shared/lab.css?v=4">
+<link rel="stylesheet" href="../../shared/lab.css?v=5">
 <!-- Exp 1a Making Measurements (FCC CHEM 3A Lab Manual, Fall 2026). Unknown bar: brass, cast iron, copper, lead, stainless steel, steel, tin, titanium
      (department density table) or aluminum (about 1 in 4); cast iron 7.2 and tin 7.3
      (department values). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
@@ -17,7 +17,7 @@
 </style>
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=4"></script>
+<script src="../../shared/lab.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
@@ -59,7 +59,7 @@ const freshDisp = () => ({cyl: 0, water: 0, wset: false, init: '', added: false,
 const fresh = () => { const u = parseU(); const mk = u.m || (Math.random() < 0.25 ? 'al' : pick(NOT_AL)); const shape = u.s || pick(['rect', 'cyl']);
   return {env: Object.assign({metal: mk, shape, uid: pick('ABCDEFGHJKMNPRSTUVWXYZ'.split('')) + rint(1, 40), off: +rnd(0.2, 0.45).toFixed(2),
       cal: {50: +rnd(-0.004, 0.004).toFixed(4), 100: +rnd(-0.004, 0.004).toFixed(4)}, boat: +rnd(1.6, 2.4).toFixed(4), alRho: +(2.70 * (1 + rnd(-0.003, 0.003))).toFixed(4)}, genBar(mk, shape)),
-    bar: {id: '', shape: '', color: '', selS: '', selC: '', mass: '', align: '', dims: {}},
+    bar: {id: '', shape: '', color: '', selS: '', selC: '', mass: '', align: '', start: null, dims: {}},
     db: freshDisp(), ds: freshDisp(),
     shot: {g: 0, mass: '', boatIn: false, shape: '', color: '', selS: '', selC: ''}}; };
 
@@ -144,8 +144,10 @@ function sceneShotBal(){ const s = S(), B = L.balanceState('shot') || {}, A = Ar
   return `<svg viewBox="0 0 420 260" role="img" aria-label="Analytical balance${B.on ? ' with a weighing boat' + (s.shot.g ? ' holding aluminum shot' : '') : ''}, and a jar of small silvery aluminum pellets">${A.defs()}${o}</svg>`; }
 
 /* ---------------- ruler close-up ---------------- */
-function rulerSVG(dim, z, j){ const A = Art.kit(), e = S().env, b = S().bar, v = trueDim(e, dim), start = b.align === 'edge' ? -e.off : 0, end = start + v;
-  let lo, hi; if (z === 0){ lo = -e.off - 0.25; hi = end + 0.7; } else if (z === 1){ lo = end - 1.5 + j[0]; hi = lo + 3; } else { lo = end - 0.5 + j[1]; hi = lo + 1; }
+/* where the bar's far end sits on the ruler (cm from the 0 line): set by dragging it in the line-up step (older saves: 0 line or ruler end) */
+const barStart = () => { const b = S().bar, e = S().env; return b.start != null ? b.start : b.align === 'edge' ? -e.off : 0; };
+function rulerSVG(dim, z, j){ const A = Art.kit(), e = S().env, v = trueDim(e, dim), start = barStart(), end = start + v;
+  let lo, hi; if (z === 0){ lo = Math.min(-e.off, start) - 0.25; hi = end + 0.7; } else if (z === 1){ lo = end - 1.5 + j[0]; hi = lo + 3; } else { lo = end - 0.5 + j[1]; hi = lo + 1; }
   const W = 360, px = (W - 20) / (hi - lo), X = u => 10 + (u - lo) * px;
   let o = `<defs>${grad('mgR', METALS[e.metal].fill)}</defs><rect width="${W}" height="150" fill="#fff"/>`;
   const r0 = Math.max(X(-e.off), -5); o += `<rect x="${r0}" y="84" width="${W + 10 - r0}" height="56" fill="${A.rulerFill()}" stroke="#a38b52"/>`;
@@ -163,8 +165,8 @@ function rulerCheck(raw, end){ const r = L.readNum(raw); if (!/^\d*\.?\d+$/.test
   if (Math.abs(r.v - end) > 0.03) return 'Look again. Find the last numbered cm line before the end of the bar, count the mm lines, then estimate between two lines. Zoom in if it helps.';
   return ''; }
 function rulerDlg(dim, label, done){ let z = 0; const j = [rnd(-0.6, 0.6), rnd(-0.3, 0.3)];
-  const e = S().env, b = S().bar, end = (b.align === 'edge' ? -e.off : 0) + trueDim(e, dim);
-  L.openDlg(`<h3 style="margin-top:0">📏 Measure the ${esc(label.toLowerCase())}</h3><p class="tip">The bar's other end is ${b.align === 'edge' ? 'lined up with the end of the ruler' : 'on the 0 line'}. Read where this end falls. Record <b>2 decimal places</b> (one past the mm lines).</p>
+  const e = S().env, b = S().bar, end = barStart() + trueDim(e, dim);
+  L.openDlg(`<h3 style="margin-top:0">📏 Measure the ${esc(label.toLowerCase())}</h3><p class="tip">The bar's other end is ${b.start != null ? 'where you lined it up' : b.align === 'edge' ? 'lined up with the end of the ruler' : 'on the 0 line'}. Read where this end falls. Record <b>2 decimal places</b> (one past the mm lines).</p>
    <div class="inline"><div><label class="f" for="ruIn">📝 ${esc(label)} (cm)</label><input id="ruIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="ruRec">Record</button></div><div id="ruMsg" aria-live="polite"></div>
    <div class="btnrow"><button class="btn" id="zOut">➖ Zoom out</button><button class="btn go" id="zIn">➕ Zoom in</button></div>
    <div class="ruler" id="ruSvg">${rulerSVG(dim, z, j)}</div><div class="btnrow"><button class="btn" id="dlgX">Close</button></div>`);
@@ -172,6 +174,48 @@ function rulerDlg(dim, label, done){ let z = 0; const j = [rnd(-0.6, 0.6), rnd(-
   $('zIn').onclick = () => { z = Math.min(2, z + 1); redraw(); }; $('zOut').onclick = () => { z = Math.max(0, z - 1); redraw(); }; redraw();
   $('ruIn').onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); $('ruRec').click(); } };
   $('ruRec').onclick = () => { const raw = $('ruIn').value.trim(), m = rulerCheck(raw, end); if (m){ $('ruMsg').innerHTML = fb(m, m.startsWith('Good') ? 'warn' : 'bad'); return; } L.closeDlg(); done(raw); }; }
+
+/* ---------------- line up the bar on the ruler (drag) ---------------- */
+/* Top-down close-up of the ruler's left end. The student drags the bar (or nudges it) until its end looks lined up with the 0 line;
+   from the side (not straight down) the bar's raised end looks shifted by 0.06 cm (parallax). Wherever it is left is the real offset. */
+const AL = {W: 360, H: 200, lo: 0, span: 2.0, shift: 0.06};
+function alignSVG(pos, side){ const A = Art.kit(), e = S().env, lo = -e.off - 0.35, hi = lo + AL.span, px = (AL.W - 20) / AL.span, X = u => 10 + (u - lo) * px;
+  const sh = side === 'left' ? AL.shift : side === 'right' ? -AL.shift : 0, xa = X(pos + sh);
+  let o = `<defs>${grad('mgA', METALS[e.metal].fill)}</defs><rect width="${AL.W}" height="${AL.H}" fill="#fff"/>`;
+  o += `<rect x="${X(-e.off).toFixed(1)}" y="128" width="${(AL.W + 10 - X(-e.off)).toFixed(1)}" height="58" fill="${A.rulerFill()}" stroke="#a38b52"/>`;
+  for (let k = Math.ceil(lo * 10); k <= Math.floor(hi * 10); k++){ const u = k / 10; if (u < -1e-9) continue; const len = k % 10 === 0 ? 30 : k % 5 === 0 ? 20 : 12;
+    o += `<line x1="${X(u).toFixed(2)}" x2="${X(u).toFixed(2)}" y1="128" y2="${128 + len}" stroke="#2b2412" stroke-width="${k === 0 ? 2 : 1.4}"/>`;
+    if (k % 10 === 0) o += `<text x="${X(u).toFixed(1)}" y="178" font-size="16" font-weight="700" text-anchor="middle" fill="#2b2412">${k / 10}</text>`; }
+  o += `<text x="${AL.W - 8}" y="182" font-size="11" text-anchor="end" fill="#5b4a22">cm</text>`;
+  o += `<rect x="${xa.toFixed(1)}" y="70" width="${(AL.W + 10 - xa).toFixed(1)}" height="58" fill="url(#mgA)" stroke="#334155" stroke-width="1.4"/>`;
+  o += `<line x1="${xa.toFixed(1)}" x2="${xa.toFixed(1)}" y1="66" y2="132" stroke="#0b1220" stroke-width="1" stroke-dasharray="3 2" opacity=".55"/>`;
+  /* side-view cue: the eye straight above the 0 line, or off to one side */
+  const cx = 300, ex = side === 'left' ? 262 : side === 'right' ? 338 : cx;
+  o += `<rect x="248" y="2" width="104" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="300" y="14" font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">side view</text>`;
+  o += `<rect x="264" y="54" width="72" height="5" fill="${A.rulerFill()}" stroke="#a38b52" stroke-width=".8"/><rect x="${cx}" y="44" width="36" height="10" fill="url(#mgA)" stroke="#334155" stroke-width=".8"/>`;
+  o += `<line x1="${ex}" y1="29" x2="${cx}" y2="54" stroke="#2f7fc1" stroke-width="1.4" stroke-dasharray="4 3"/>` + `<g transform="translate(${ex} 28) scale(.62)"><path d="M-15 0 Q0 -11 15 0 Q0 11 -15 0Z" fill="#fff" stroke="#1e293b" stroke-width="2"/><circle r="5.6" fill="#2f6690"/><circle r="2.5" fill="#0b1220"/></g>`;
+  if (side === 'above') o += `<path d="M${cx + 6} 54 V48 H${cx}" stroke="#15803d" stroke-width="1.3" fill="none"/>`;
+  return `<svg viewBox="0 0 ${AL.W} ${AL.H}" role="img" aria-label="Top-down close-up of the left end of the ruler and the end of the bar. Side view: your eye is ${side === 'above' ? 'straight above the 0 line' : 'off to the ' + side}.">${A.defs()}${o}</svg>`; }
+function alignDlg(done){ const e = S().env; let pos = +(Math.random() < 0.5 ? rnd(0.25, 0.8) : rnd(-e.off + 0.06, -0.12)).toFixed(2), side = pick(['left', 'right']);
+  const lo = -e.off - 0.3, hi = -e.off - 0.35 + AL.span - 0.3, mm = v => (Math.abs(v) * 10).toFixed(1);
+  const vt = () => pos === 0 ? 'The end of the bar is on the 0 line' : `The end of the bar is ${mm(pos)} mm ${pos < 0 ? 'left of' : 'right of'} the 0 line`;
+  const eyeRow = () => ['left', 'above', 'right'].map(k => `<button class="btn" data-side="${k}" aria-pressed="${side === k}">${side === k ? '✓ ' : ''}${k === 'above' ? 'Straight above' : 'Eye to the ' + k}</button>`).join('');
+  L.openDlg(`<h3 style="margin-top:0">📏 Line up the bar on the ruler</h3><p class="tip">Drag the bar (or use the buttons or arrow keys) until its end sits exactly on the <b>0 line</b>, not the end of the ruler. Look <b>straight down</b>: from the side, the raised end of the bar looks shifted.</p>
+   <div class="grp">Where is your eye?</div><div class="chips" role="group" aria-label="Where your eye is" id="alEye">${eyeRow()}</div>
+   <div class="ruler dragx" id="alBox" role="slider" tabindex="0" aria-label="Bar position: drag left or right, or use the arrow keys" aria-valuemin="${Math.round(lo * 100)}" aria-valuemax="${Math.round(hi * 100)}" aria-valuenow="${Math.round(pos * 100)}" aria-valuetext="${vt()}">${alignSVG(pos, side)}</div>
+   <div class="btnrow"><button class="btn" data-nudge="-0.1" aria-label="Slide the bar 1 mm left">◀ 1 mm</button><button class="btn" data-nudge="-0.01" aria-label="Nudge the bar a hair left">◀ a hair</button><button class="btn" data-nudge="0.01" aria-label="Nudge the bar a hair right">a hair ▶</button><button class="btn" data-nudge="0.1" aria-label="Slide the bar 1 mm right">1 mm ▶</button></div>
+   <div class="btnrow"><button class="btn primary" id="alOK">The end of the bar is on the 0 line ✓</button><button class="btn" id="dlgX">Close</button></div>`);
+  const box = $('alBox');
+  const set = v => { pos = +clamp(Math.round(v * 200) / 200, lo, hi).toFixed(3); if (pos === 0) pos = 0; box.innerHTML = alignSVG(pos, side); box.setAttribute('aria-valuenow', String(Math.round(pos * 100))); box.setAttribute('aria-valuetext', vt()); };
+  const wireEye = () => $('alEye').querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = b.dataset.side; $('alEye').innerHTML = eyeRow(); wireEye(); set(pos); const f = $('alEye').querySelector(`[data-side="${side}"]`); if (f) f.focus(); }); wireEye();
+  document.querySelectorAll('#dlgBody [data-nudge]').forEach(b => b.onclick = () => set(pos + +b.dataset.nudge));
+  let drag = null; const cmPerPx = () => AL.span / ((AL.W - 20) / AL.W * box.getBoundingClientRect().width);
+  box.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, {passive: false});
+  box.addEventListener('pointerdown', ev => { if (ev.button > 0) return; ev.preventDefault(); drag = {x: ev.clientX, p: pos}; try { box.setPointerCapture(ev.pointerId); } catch (_) {} box.focus({preventScroll: true}); });
+  box.addEventListener('pointermove', ev => { if (drag) set(drag.p + (ev.clientX - drag.x) * cmPerPx()); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => box.addEventListener(t, () => { drag = null; }));
+  box.addEventListener('keydown', ev => { const st = {ArrowLeft: -0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowUp: 0.01, PageDown: -0.1, PageUp: 0.1}[ev.key]; if (st != null){ ev.preventDefault(); set(pos + st * (ev.shiftKey ? 10 : 1)); } });
+  $('alOK').onclick = () => { L.closeDlg(); done(pos, side); }; }
 
 /* ---------------- helpers ---------------- */
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
@@ -190,7 +234,7 @@ function renderBar(el){ const s = S(), b = s.bar, e = s.env, D = DIMS();
   else if (!(b.shape && b.color)) ctl = `<div class="grp">Shape</div>${chips('Shape', BAR_SHAPES, b.selS)}<div class="grp">Color</div>${chips('Color', COLORS, b.selC)}<div class="btnrow"><button class="btn go" id="appRec">Record the appearance</button></div>`;
   else if (!b.mass){ bal = true; BALB.onRecord = (raw, v, info) => { b.mass = raw; if (info.doors === 'open') note('Bar mass recorded with the balance doors open (last digit unsteady).'); offPan('bar'); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); };
     ctl = L.balanceHTML(BALB) + `<p class="tip">The balance reads 0.0000 g with the pan empty. Put the bar on, close the doors, then copy every digit.</p>`; }
-  else if (!b.align) ctl = `<div class="grp">Line up the ruler</div><p class="tip">Where do you put the end of the bar?</p><div class="btnrow"><button class="btn go" id="alZ">On the 0 line of the ruler</button><button class="btn" id="alE">At the very end of the ruler</button></div>`;
+  else if (!b.align) ctl = `<div class="grp">Line up the ruler</div><p class="tip">Slide the bar so its end sits exactly on the ruler’s 0 line, looking straight down.</p><div class="btnrow"><button class="btn go" id="alD">📏 Line up the bar (zoom in)</button></div>`;
   else { const nx = D.find(([k]) => !b.dims[k]); if (nx) ctl = `<div class="btnrow"><button class="btn go" id="mDim">📏 Measure the ${esc(nx[1].toLowerCase())}</button></div>`; }
   el.innerHTML = `<h2>🔩 The metal bar</h2><p class="tip">Unknown bar: record its ID and appearance, its mass, and its dimensions.</p>
    <div class="bench"><div class="scene">${sceneBar()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
@@ -204,8 +248,11 @@ function renderBar(el){ const s = S(), b = s.bar, e = s.env, D = DIMS();
     const shapeOK = b.selS === BAR_SHAPES[e.shape === 'rect' ? 0 : 1], colOK = METALS[e.metal].col.includes(b.selC);
     if (!shapeOK) return L.say('Look at the bar again: what shape is it?', 'warn'); if (!colOK) return L.say('Look at the bar’s color again.', 'warn');
     b.shape = e.shape === 'rect' ? 'Rectangular prism' : 'Cylinder'; b.color = b.selC; L.say(`${b.shape}, ${b.color.toLowerCase()}.`, 'ok'); save(); L.render(); });
-  on('alZ', () => { b.align = 'zero'; L.say('The end of the bar sits on the 0 line.', ''); save(); L.render(); });
-  on('alE', () => { b.align = 'edge'; note(`Ruler: the bar was lined up with the end of the ruler, which is ${e.off.toFixed(2)} cm before the 0 line.`); L.say('The end of the bar sits at the end of the ruler.', ''); save(); L.render(); });
+  on('alD', () => alignDlg((pos, side) => { b.start = +pos.toFixed(3); b.align = Math.abs(pos) < 0.015 ? 'zero' : Math.abs(pos + e.off) < 0.03 ? 'edge' : 'drag';
+    if (b.align === 'edge') note(`Ruler: the bar was lined up with the end of the ruler, which is ${e.off.toFixed(2)} cm before the 0 line.`);
+    else if (b.align === 'drag') note(`Ruler: the bar’s end sat ${(Math.abs(pos) * 10).toFixed(1)} mm ${pos < 0 ? 'before' : 'past'} the 0 line, so each length reads that much ${pos < 0 ? 'short' : 'long'}.`);
+    if (side !== 'above') note('Ruler: the bar was lined up while looking from the side, not straight down (parallax).');
+    L.say(b.align === 'zero' ? 'The end of the bar sits on the 0 line.' : 'The bar is lined up where you left it.', ''); save(); L.render(); }));
   on('mDim', () => { const nx = D.find(([k]) => !b.dims[k]); rulerDlg(nx[0], nx[1], raw => { b.dims[nx[0]] = raw; L.say(`${esc(nx[1])}: <b>${esc(raw)} cm</b>.`, 'ok'); save(); L.render(); }); }); }
 
 /* ---------------- displacement (bar and shot) ---------------- */
@@ -335,6 +382,7 @@ function detective(){ const s = S(), e = s.env, m = METALS[e.metal], d = D();
    <tr><td>Bar ${esc(e.uid)} was</td><td><b>${m.n}</b> (this piece: ${e.rhoTrue.toFixed(2)} g/cm³)</td></tr>
    <tr><td>True mass of the bar</td><td>${e.mass.toFixed(4)} g</td></tr><tr><td>True volume of the bar</td><td>${e.V.toFixed(2)} cm³ (your displacement: ${esc(s.calc.v.vdisp)} mL)</td></tr>
    <tr><td>Rounded edges</td><td>The bar’s edges are slightly rounded, so its real volume is about ${(e.round * 100).toFixed(1)} % less than its outside dimensions suggest.</td></tr>
+   <tr><td>Ruler line-up</td><td>${(() => { const st = barStart(); return Math.abs(st) < 0.005 ? 'The bar’s end sat on the 0 line, so the ruler readings were the real lengths.' : `The bar’s end sat ${(Math.abs(st) * 10).toFixed(1)} mm ${st < 0 ? 'before' : 'past'} the 0 line${Math.abs(st + e.off) < 0.03 ? ' (at the end of the ruler)' : ''}, so each length read ${(Math.abs(st) * 10).toFixed(1)} mm ${st < 0 ? 'short' : 'long'}.`; })()}</td></tr>
    <tr><td>Aluminum shot</td><td>${s.shot.g.toFixed(4)} g of pure aluminum, ${(s.shot.g / e.alRho).toFixed(2)} cm³ (2.70 g/cm³)</td></tr>
    <tr><td>Your technique notes</td><td>${s.notes.length ? esc(s.notes.join(' ')) : 'Careful work: nothing unusual.'}</td></tr></table></div>
    <p class="tip">Your bar density was ${((d.db_ - e.rhoTrue) / e.rhoTrue * 100).toFixed(1)} % from the true value. Within a few percent is normal for a ruler and a graduated cylinder.</p></div>`; }
@@ -439,6 +487,7 @@ window.selfTest = () => { const P = [], r1 = v => Math.round(v * 10) / 10, r2 = 
   if (!(levelAfter(Object.assign({}, sd, {bubbles: 0.9}), so, CYL[50]) - 20 > sv)) P.push('shot bubbles should read high');
   if (covered({water: 3, splash: 0}, so, CYL[50])) P.push('3 mL should not cover 20 g of shot');
   if (rulerCheck('5.1', 5.13) === '' || !/one more digit/.test(rulerCheck('5.1', 5.13))) P.push('ruler decimal check');
+  { const sv = S().bar.start; S().bar.start = -0.05; const sh = barStart(); S().bar.start = sv; if (sh !== -0.05) P.push('ruler offset maps to the bar start'); } /* a bar end left before the 0 line makes every length read short */
   if (rulerCheck('5.14', 5.13) !== '' || rulerCheck('5.20', 5.13) === '') P.push('ruler tolerance');
   return P.length ? [...new Set(P)].slice(0, 12) : 'OK'; };
 </script>

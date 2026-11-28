@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reading Analog Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Practice reading graduated cylinders, burets, thermometers and beakers to the correct decimal place.">
-<link rel="stylesheet" href="../../shared/lab.css?v=4">
+<link rel="stylesheet" href="../../shared/lab.css?v=5">
 <style>.trainer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:760px){.trainer{grid-template-columns:1fr}}
 .score{font-size:15px;font-weight:700}.inst{display:flex;align-items:center;gap:10px}.inst svg{flex:0 0 40px;width:40px;height:40px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;border-radius:10px;padding:3px}.inst{font-size:20px;font-weight:800;margin:0 0 4px}</style>
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=4"></script>
+<script src="../../shared/lab.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -20,7 +20,7 @@ const KINDS = [
  {n: 'Thermometer', minor: 1, every: 10, mid: 5, dec: 1, lo: 12, hi: 88, unit: '°C', flat: true, tint: '#dc2626'},
  {n: '250-mL beaker', minor: 25, every: 50, dec: 0, lo: 60, hi: 230, unit: 'mL'}];
 const fresh = () => ({tr: {right: 0, tried: 0, streak: 0, cur: null, msg: '', answered: false}});
-function newItem(){ const k = KINDS[Math.floor(Math.random() * KINDS.length)]; const v = +(rnd(k.lo, k.hi)).toFixed(k.dec + 2); return {k: KINDS.indexOf(k), v}; }
+function newItem(){ const k = KINDS[Math.floor(Math.random() * KINDS.length)]; const v = +(rnd(k.lo, k.hi)).toFixed(k.dec + 2); return {k: KINDS.indexOf(k), v, eye: pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2])}; }
 function renderLearn(el){
  el.innerHTML = `<h2>📏 How to read an analog scale</h2>
  <p>Look at the numbered lines and decide how far apart they are. Then decide what each small line is worth. Record your reading <b>one decimal place beyond</b> the value of the smallest line: the last digit is your estimate.</p>
@@ -28,24 +28,26 @@ function renderLearn(el){
  <tr><td>0.1</td><td>0.01</td><td>8.23 mL</td><td>10-mL graduated cylinder, buret, graduated pipet</td></tr>
  <tr><td>1</td><td>0.1</td><td>8.2 mL</td><td>50- and 100-mL graduated cylinders, thermometer</td></tr>
  <tr><td>10 (or 25)</td><td>1</td><td>80 mL</td><td>beaker (only a rough measurement)</td></tr></table></div>
- <ul><li>Water curves down in glass: read the <b>bottom of the meniscus</b>.</li><li>Put your eye <b>level with the liquid</b>. From above or below the reading shifts (parallax).</li><li>A <b>buret</b> is numbered from the top down: 0.00 mL is at the top.</li></ul>
+ <ul><li>Water curves down in glass: read the <b>bottom of the meniscus</b>.</li><li>Put your eye <b>level with the liquid</b>: the lines that wrap around the glass look like single flat lines. From above the reading looks too high on a cylinder; from below, too low (parallax).</li><li>A <b>buret</b> is numbered from the top down: 0.00 mL is at the top.</li></ul>
  ${L.nextBtn('practice', 'Start practicing')}`; }
 function renderPractice(el){ const T = L.S.tr; if (!T.cur) T.cur = newItem(); const k = KINDS[T.cur.k];
  const o = Object.assign({value: T.cur.v}, k);
  el.innerHTML = `<h2>🎯 Practice</h2><p class="score">Score: ${T.right} / ${T.tried}${T.streak >= 3 ? ` · 🔥 ${T.streak} in a row` : ''}</p>
- <div class="trainer"><div><p class="inst">${Art.icon(k.flat ? 'thermometer' : k.down ? 'buret' : /beaker/.test(k.n) ? 'beaker' : 'cylinder')}${esc(k.n)}</p><p class="tip">Smallest line: ${k.minor} ${esc(k.unit)}. Record ${k.dec} decimal place${k.dec === 1 ? '' : 's'}${k.dec === 0 ? ' (whole number)' : ''}.</p>
+ <div class="trainer"><div><p class="inst">${Art.icon(k.flat ? 'thermometer' : k.down ? 'buret' : /beaker/.test(k.n) ? 'beaker' : 'cylinder')}${esc(k.n)}</p><p class="tip">First drag the eye 👁 until it is level with ${k.flat ? 'the top of the column' : 'the liquid'}. Smallest line: ${k.minor} ${esc(k.unit)}. Record ${k.dec} decimal place${k.dec === 1 ? '' : 's'}${k.dec === 0 ? ' (whole number)' : ''}.</p>
   <div class="inline"><div><label class="f" for="rd">Your reading (${esc(k.unit)})</label><input class="num" id="rd" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="chk" ${T.answered ? 'disabled' : ''}>Check</button></div>
   <div id="msg" aria-live="polite">${T.msg}</div><div class="btnrow"><button class="btn ${T.answered ? 'primary' : ''}" id="nx">${T.answered ? 'Next instrument →' : 'Skip this one'}</button></div></div>
-  <div>${L.scaleSVG(o)}</div></div>
+  <div id="eyeHost"></div></div>
  <p class="tip">Readings within about a third of the smallest line count as correct: the last digit is an estimate.</p>
  ${T.right >= 10 ? fb('✅ 10 correct readings. Nice work. Keep going if you like.', 'good') : ''}`;
  $('rd').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); (T.answered ? $('nx') : $('chk')).click(); } };
  $('chk').onclick = () => { const raw = $('rd').value.trim(), r = L.readNum(raw); if (isNaN(r.v)){ $('msg').innerHTML = fb(r.msg, 'bad'); return; }
   const tol = k.minor * 0.34, ok = Math.abs(r.v - T.cur.v) <= tol, dOK = L.decs(r) === k.dec, ans = T.cur.v.toFixed(k.dec);
   T.tried++; if (ok && dOK){ T.right++; T.streak++; T.msg = fb(`✅ ${esc(raw)} ${esc(k.unit)} is a good reading (about ${ans}).`, 'good'); }
-  else { T.streak = 0; T.msg = fb(!dOK && ok ? `Right value, but record <b>${k.dec} decimal place${k.dec === 1 ? '' : 's'}</b>: ${ans} ${esc(k.unit)}.` : `This one reads about <b>${ans} ${esc(k.unit)}</b>. ${k.down ? 'Remember: buret numbers increase going down.' : 'Count the small lines up from the last numbered line.'}`, 'bad'); }
+  else { T.streak = 0; const e = T.cur.eye || 0, par = e && Math.abs(r.v - L.apparent(o, e)) <= tol;
+   T.msg = fb(!dOK && ok ? `Right value, but record <b>${k.dec} decimal place${k.dec === 1 ? '' : 's'}</b>: ${ans} ${esc(k.unit)}.` : par ? `That is how it looks with your eye <b>${L.eyeText(e, k.flat ? 'the top of the column' : 'the liquid')}</b> (parallax). With your eye level it reads about <b>${ans} ${esc(k.unit)}</b>.` : `This one reads about <b>${ans} ${esc(k.unit)}</b>. ${k.down ? 'Remember: buret numbers increase going down.' : 'Count the small lines up from the last numbered line.'}`, 'bad'); }
   T.answered = true; T.typed = raw; L.save(); L.render(); const nx = $('nx'); if (nx) nx.focus(); };
  $('nx').onclick = () => { T.cur = newItem(); T.msg = ''; T.answered = false; T.typed = ''; L.save(); L.render(); const i = $('rd'); if (i) i.focus({preventScroll: true}); };
+ L.eyeScale($('eyeHost'), Object.assign({}, o, {eye: T.cur.eye || 0}), e => { T.cur.eye = e; L.save(); });
  if (T.answered) $('rd').value = T.typed || ''; }
 L.start({id: 'reading', code: 'Lab skill', title: 'Reading Analog Measurements', key: 'chem3a.reading.v1', source: 'CHEM 3A Lab Manual: Recording Analog Measurements',
  blurb: 'Read graduated cylinders, burets, thermometers and beakers to the right decimal place.', fresh,

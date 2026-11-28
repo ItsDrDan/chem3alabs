@@ -70,7 +70,7 @@ function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('
 const fb = (html, kind = 'info') => `<div class="fb ${kind}">${html}</div>`;
 function say(msg, cls){ OBS = {msg, cls: cls || ''}; const o = $('obs'); if (o){ o.className = 'obs' + (cls ? ' ' + cls : ''); o.innerHTML = msg; } }
 const obsHTML = def => `<div class="obs ${OBS.cls}" id="obs" role="status" aria-live="polite">${OBS.msg || def || ''}</div>`;
-function openDlg(html){ $('dlgBody').innerHTML = html; const d = $('dlg'); if (!d.open) d.showModal(); const x = $('dlgX'); if (x) x.onclick = closeDlg; }
+function openDlg(html){ $('dlgBody').innerHTML = html; const d = $('dlg'); d.onclose = null; if (!d.open) d.showModal(); const x = $('dlgX'); if (x) x.onclick = closeDlg; }
 function closeDlg(){ const d = $('dlg'); if (d.open) d.close(); }
 function chrome(){
   document.title = `${CFG.code} ${CFG.title} · CHEM 3A Virtual Lab Hub`;
@@ -209,37 +209,84 @@ function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.le
 setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); const B = balState(b); if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
 const balanceState = id => BAL[id];
 
+/* ---------------- eye height (parallax) ---------------- */
+/* Eye height e runs from −2 (well above) through 0 (level) to +2 (well below), in steps of 0.25. Every view that depends on where the
+   eye is draws an eye on a rail at the right; the student drags it (or uses the arrow keys or the Raise / Lower buttons). */
+let eye = 0;
+const EYES = [-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]; /* random starting heights: never level */
+const snapEye = e => { e = Math.round(clamp(+e || 0, -2, 2) * 4) / 4; return e === 0 ? 0 : e; };
+function eyeText(e, what = 'the liquid'){ if (!e) return 'level with ' + what; const a = Math.abs(e);
+  return `${a <= 0.5 ? 'a little ' : a >= 1.5 ? 'well ' : ''}${e < 0 ? 'above' : 'below'} ${what}`; }
+const eyeIcon = (x, y) => `<g transform="translate(${x} ${y.toFixed(1)})"><path d="M-15 0 Q0 -11 15 0 Q0 11 -15 0Z" fill="#fff" stroke="#1e293b" stroke-width="1.7"/><circle r="5.6" fill="#2f6690"/><circle r="2.5" fill="#0b1220"/><circle cx="-1.8" cy="-1.9" r="1.2" fill="#fff"/></g>`;
+const eyeRail = (x, H) => `<line x1="${x}" x2="${x}" y1="10" y2="${H - 10}" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><path d="M${x - 6} 18 L${x} 8 L${x + 6} 18 M${x - 6} ${H - 18} L${x} ${H - 8} L${x + 6} ${H - 18}" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+const sight = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1.toFixed(1)}" x2="${x2}" y2="${y2.toFixed(1)}" stroke="#2f7fc1" stroke-width="1.5" stroke-dasharray="6 4" opacity=".9"/>`;
+/* points along the front (f = 1) or back (f = −1) half of a ring of half-width rx centred on cx, sagging by dS at the middle */
+const ringPath = (cx, rx, yy, dS, x1, x2, f = 1) => { if (!dS) return `M${x1} ${yy.toFixed(2)} H${x2}`; let p = '';
+  for (let x = x1, i = 0; ; x = Math.min(x2, x + 3), i++){ const u = (x - cx) / rx; p += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(yy + f * dS * Math.sqrt(Math.max(0, 1 - u * u))).toFixed(2)}`; if (x >= x2) break; }
+  return p; };
+function eyeBoxHTML(svg, e, what, railPct, aspect){ return `<div class="eyebox" style="width:min(100%,${(40 * aspect).toFixed(1)}vh)"><div id="eyeSvg">${svg}</div><div class="eyetrack" id="eyeTrk" role="slider" tabindex="0" aria-label="Eye height (drag, or use the arrow keys)" aria-orientation="vertical" aria-valuemin="-8" aria-valuemax="8" aria-valuenow="${-e * 4}" aria-valuetext="Your eye is ${eyeText(e, what)}" style="width:${railPct}%"></div></div>`; }
+/* g = {get, set(e), draw() -> svg, H (viewBox height), yc (eye-level y), ep (viewBox units per eye step), what, after(e)} */
+function wireEyeBox(g){ const trk = $('eyeTrk'); if (!trk) return;
+  const upd = v => { v = snapEye(v); if (v === g.get()) return; g.set(v); $('eyeSvg').innerHTML = g.draw(); trk.setAttribute('aria-valuenow', String(-v * 4)); trk.setAttribute('aria-valuetext', 'Your eye is ' + eyeText(v, g.what)); if (g.after) g.after(v); };
+  const fromY = cy => { const r = trk.getBoundingClientRect(); return ((cy - r.top) / r.height * g.H - g.yc) / g.ep; };
+  let drag = false;
+  trk.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, {passive: false});
+  trk.addEventListener('pointerdown', ev => { if (ev.button > 0) return; ev.preventDefault(); drag = true; try { trk.setPointerCapture(ev.pointerId); } catch (_) {} trk.focus({preventScroll: true}); upd(fromY(ev.clientY)); });
+  trk.addEventListener('pointermove', ev => { if (drag) upd(fromY(ev.clientY)); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => trk.addEventListener(t, () => { drag = false; }));
+  trk.addEventListener('keydown', ev => { const st = {ArrowUp: -0.25, ArrowRight: -0.25, ArrowDown: 0.25, ArrowLeft: 0.25, PageUp: -1, PageDown: 1}[ev.key];
+    if (st != null){ ev.preventDefault(); upd(g.get() + st); } else if (ev.key === 'Home'){ ev.preventDefault(); upd(-2); } else if (ev.key === 'End'){ ev.preventDefault(); upd(2); } });
+  return upd; }
+const eyeBtns = () => `<button class="btn" id="eyeUp" aria-label="Raise your eye">▲ Raise eye</button><button class="btn" id="eyeDn" aria-label="Lower your eye">▼ Lower eye</button>`;
+function wireEyeBtns(upd, get){ const u = $('eyeUp'), d = $('eyeDn'); if (u) u.onclick = () => upd((Math.ceil(get() * 2 - 1e-9) - 1) / 2); if (d) d.onclick = () => upd((Math.floor(get() * 2 + 1e-9) + 1) / 2); }
+
 /* ---------------- scale reader (graduated cylinder, buret, thermometer) ---------------- */
 /* Lab.readScale({title, value, unit, minor (value of the smallest line), every (label every N units), dec (decimals to record),
-   down:true for burets (numbers increase downward), tint:'#hex' liquid color, convex:false, tol}, (raw, v, info)=>{}) */
-let eye = 0;
-const EYE = {'-2': 'well above the liquid', '-1': 'a little above the liquid', '0': 'level with the liquid', '1': 'a little below the liquid', '2': 'well below the liquid'};
-function scaleSVG(o){ const span = o.minor * 12, lo = Math.floor((o.value - span / 2) / o.minor) * o.minor, hi = lo + span, px = 30, top = 18, H = top * 2 + (hi - lo) / o.minor * px;
-  const down = !!o.down; const y = v => down ? top + (v - lo) / o.minor * px : top + (hi - v) / o.minor * px;
-  const ry = Math.abs(eye) * 5, off = eye * o.minor * 0.35 * (down ? 1 : -1); const yl = y(o.value + off);
-  const ring = (yy, front) => { if (!ry) return front ? `M90 ${yy} H190` : ''; const sweep = (eye < 0) === front ? 0 : 1; return `M90 ${yy} A50 ${ry} 0 0 ${sweep} 190 ${yy}`; };
+   down:true for burets (numbers increase downward), tint:'#hex' liquid color, flat:true for thermometers, barOption, eye, tol}, (raw, v, info)=>{})
+   Perspective: the lines that wrap around the glass are rings. Seen from above or below they open into ellipses and their front half
+   sags (or lifts) by 0.35 of a line spacing per eye step, so the meniscus (which sits at its true height) reads high or low against
+   the front of the scale: exactly value + eye × minor × 0.35 (× −1 unless down). Level eye: flat lines, true reading. */
+const SC = {px: 30, W: 320, rail: 272, ep: 70};
+function scaleGeom(o){ const span = o.minor * 12, lo = Math.floor((o.value - span / 2) / o.minor) * o.minor, hi = lo + span, top = 18, H = top * 2 + (hi - lo) / o.minor * SC.px;
+  const y = v => o.down ? top + (v - lo) / o.minor * SC.px : top + (hi - v) / o.minor * SC.px; return {lo, hi, H, y}; }
+function scaleSVG(o, e){ e = e == null ? eye : e; const {lo, hi, H, y} = scaleGeom(o), px = SC.px, down = !!o.down;
+  const dS = -e * 0.35 * px;                              /* sag of a ring's front half at the middle (viewBox units) */
+  const off = e * o.minor * 0.35 * (down ? 1 : -1);        /* = the apparent shift of the reading */
+  const yt = y(o.value), ylF = y(o.value + off);           /* true level; flat scales draw the column where it appears */
   const A = Art.kit(); let b = `<rect x="90" y="0" width="100" height="${H}" fill="${o.flat ? '#fbfaf7' : '#f6fafd'}"/>`;
-  if (o.flat){ const t = o.tint || '#dc2626'; b += `<rect x="124" y="0" width="32" height="${H}" fill="#fff" opacity=".9"/><rect x="128" y="${yl}" width="24" height="${H - yl}" fill="${A.liq(t)}"/><line x1="128" x2="152" y1="${yl}" y2="${yl}" stroke="${Art.dark(t, .45)}" stroke-width="2"/>`; }
+  const n0 = Math.round(lo / o.minor), n1 = Math.round(hi / o.minor), lines = [];
+  for (let k = n0; k <= n1; k++){ const v = +(k * o.minor).toFixed(6), major = Math.abs(v / o.every - Math.round(v / o.every)) < 1e-6, mid = !major && o.mid && Math.abs(v / o.mid - Math.round(v / o.mid)) < 1e-6; lines.push({v, yy: y(v), major, mid}); }
+  if (o.flat){ const t = o.tint || '#dc2626'; b += `<rect x="124" y="0" width="32" height="${H}" fill="#fff" opacity=".9"/><rect x="128" y="${ylF}" width="24" height="${H - ylF}" fill="${A.liq(t)}"/><line x1="128" x2="152" y1="${ylF}" y2="${ylF}" stroke="${Art.dark(t, .45)}" stroke-width="2"/>`; }
   else { const lt = o.tint || '#cfe8ff', pale = /^#[c-f][0-9a-f][c-f][0-9a-f][c-f][0-9a-f]$/i.test(lt); /* very pale water: deepen it a little so liquid and air read apart */
-   b += A.liquid({xL: 90, xR: 190, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#60a5fa', .35) : lt, d: 9, op: .8, stroke: '#1e293b', sw: 2.4});
-   if (o.blackBar) b += `<rect x="90" y="${yl + 6}" width="100" height="16" fill="#111" opacity=".85"/>`; }
+   if (dS) lines.forEach(l => { if (l.major) b += `<path d="${ringPath(140, 50, l.yy, dS, 90, 190, -1)}" stroke="#111" stroke-width="1.3" fill="none" opacity=".32" stroke-dasharray="3 3"/>`; }); /* back halves, seen through the glass */
+   b += A.liquid({xL: 90, xR: 190, y: yt, yb: H + 1, c: pale ? Art.mix(lt, '#60a5fa', .35) : lt, d: 9, op: .8, stroke: '#1e293b', sw: 2.4});
+   if (dS) b += `<ellipse cx="140" cy="${(yt - 4).toFixed(1)}" rx="50" ry="${Math.abs(dS).toFixed(1)}" fill="#fff" opacity=".28" stroke="#1e293b" stroke-width=".8" stroke-opacity=".35"/>`; /* the liquid surface seen as a disc */
+   if (o.blackBar) b += `<rect x="90" y="${yt + 6}" width="100" height="16" fill="#111" opacity=".85"/>`; }
   b += `<rect x="90" y="-1" width="100" height="${H + 2}" fill="${A.glassFill()}" stroke="#7c93a6" stroke-width="1.2"/>` + A.hl(95, 2, H - 2, 5, .75) + A.hl(181, 6, H - 6, 2, .5);
-  if (!o.flat) b += `<path d="M90 ${yl - 9} Q140 ${yl + 9} 190 ${yl - 9}" stroke="#1e293b" stroke-width="2.4" fill="none"/>`;
-  let s = `<svg class="zoom" viewBox="0 0 260 ${H}" role="img" aria-label="Close-up of the scale. Your eye is ${EYE[eye]}.">${b}`;
-  const n0 = Math.round(lo / o.minor), n1 = Math.round(hi / o.minor);
-  for (let k = n0; k <= n1; k++){ const v = +(k * o.minor).toFixed(6), yy = y(v), major = Math.abs(v / o.every - Math.round(v / o.every)) < 1e-6, mid = !major && o.mid && Math.abs(v / o.mid - Math.round(v / o.mid)) < 1e-6;
-    if (major) s += `<path d="${ring(yy, true)}" stroke="#111" stroke-width="2.2" fill="none"/>`;
-    else s += `<line x1="90" x2="${mid ? 140 : 118}" y1="${yy}" y2="${yy}" stroke="#111" stroke-width="1.3"/>`;
-    if (major && v >= (o.min ?? -1e9)) s += `<text x="80" y="${yy + 6}" text-anchor="end" font-size="18" font-weight="700" fill="#111">${+v.toFixed(4)}</text>`; }
+  if (!o.flat) b += `<path d="M90 ${yt - 9} Q140 ${yt + 9} 190 ${yt - 9}" stroke="#1e293b" stroke-width="2.4" fill="none"/>`;
+  let s = `<svg class="zoom" viewBox="0 0 ${SC.W} ${H}" role="img" aria-label="Close-up of the scale. Your eye is ${eyeText(e, o.flat ? 'the top of the column' : 'the liquid')}.">${b}`;
+  lines.forEach(({v, yy, major, mid}) => { const f = o.flat ? 0 : dS;
+    if (major) s += `<path d="${o.flat ? `M90 ${yy} H190` : ringPath(140, 50, yy, f, 90, 190)}" stroke="#111" stroke-width="2.2" fill="none"/>`;
+    else if (o.flat) s += `<line x1="90" x2="${mid ? 140 : 118}" y1="${yy}" y2="${yy}" stroke="#111" stroke-width="1.3"/>`;
+    else s += `<path d="${ringPath(140, 50, yy, f, mid ? 112 : 122, mid ? 168 : 158)}" stroke="#111" stroke-width="1.3" fill="none"/>`;
+    if (major && v >= (o.min ?? -1e9)) s += `<text x="80" y="${yy + 6}" text-anchor="end" font-size="18" font-weight="700" fill="#111">${+v.toFixed(4)}</text>`; });
+  const yE = clamp(yt + e * SC.ep, 14, H - 14);
+  s += eyeRail(SC.rail, H) + sight(SC.rail - 16, yE, o.flat ? 152 : 190, o.flat ? ylF : yt) + eyeIcon(SC.rail, yE);
   return s + `<text x="198" y="16" font-size="13" font-weight="600" fill="#475569">${esc(o.unit || '')}</text>${A.defs()}</svg>`; }
-function readScale(o, done){ eye = o.eye != null ? o.eye : pick([-2, -1, -1, 1, 0]);
-  const row = () => `<button class="btn" id="eyeUp">▲ Raise eye</button><button class="btn" id="eyeDn">▼ Lower eye</button>${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}<span role="status">Your eye is <b>${EYE[eye]}</b>.</span>`;
-  openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Read the scale')}</h3><p class="tip">${o.flat ? 'Get your eye <b>level with the top of the liquid column</b>. Read where the column ends.' : 'Get your eye <b>level with the liquid</b> (the ring lines look flat). Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line: record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
-   <div class="eye" id="eyeRow">${row()}</div>
+/* an eye-level scale view for any page (the reading trainer): host element, o as for readScale, onEye(e) */
+function eyeScale(host, o, onEye){ let e = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
+  host.innerHTML = `<div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(e, what)}</b>.</span></div>` + eyeBoxHTML(scaleSVG(o, e), e, what, (SC.W - SC.rail + 26) / SC.W * 100, SC.W / G.H) + `<div class="eye">${eyeBtns()}</div>`;
+  const upd = wireEyeBox({get: () => e, set: v => { e = v; }, draw: () => scaleSVG(o, e), H: G.H, yc: G.y(o.value), ep: SC.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; if (onEye) onEye(v); }});
+  wireEyeBtns(upd, () => e); return {get eye(){ return e; }}; }
+function readScale(o, done){ eye = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
+  const row = () => `${eyeBtns()}${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}`;
+  openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Read the scale')}</h3><p class="tip">${o.flat ? 'Drag the eye 👁 until it is <b>level with the top of the liquid column</b>. Read where the column ends.' : 'Drag the eye 👁 up or down until it is <b>level with the liquid</b>: the ring lines close into single flat lines. Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line: record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
    <div class="inline"><div><label class="f" for="rdIn">📝 Reading (${esc(o.unit)})</label><input id="rdIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="rdRec">Record</button></div><div id="rdMsg" aria-live="polite"></div>
-   <div id="rdSvg">${scaleSVG(o)}</div><div class="btnrow"><button class="btn" id="dlgX">Close</button></div>`);
-  const wire = () => { $('eyeUp').onclick = () => { eye = Math.max(-2, eye - 1); redraw(); }; $('eyeDn').onclick = () => { eye = Math.min(2, eye + 1); redraw(); }; const bb = $('bbar'); if (bb) bb.onclick = () => { o.blackBar = !o.blackBar; redraw(); }; };
-  const redraw = () => { $('rdSvg').innerHTML = scaleSVG(o); $('eyeRow').innerHTML = row(); wire(); }; wire();
+   <div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(eye, what)}</b>.</span></div>
+   ${eyeBoxHTML(scaleSVG(o), eye, what, (SC.W - SC.rail + 26) / SC.W * 100, SC.W / G.H)}
+   <div class="eye" id="eyeRow">${row()}</div><div class="btnrow"><button class="btn" id="dlgX">Close</button></div>`);
+  const upd = wireEyeBox({get: () => eye, set: v => { eye = v; }, draw: () => scaleSVG(o), H: G.H, yc: G.y(o.value), ep: SC.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; }});
+  const wire = () => { wireEyeBtns(upd, () => eye); const bb = $('bbar'); if (bb) bb.onclick = () => { o.blackBar = !o.blackBar; $('eyeSvg').innerHTML = scaleSVG(o); $('eyeRow').innerHTML = row(); wire(); $('bbar').focus(); }; }; wire();
   $('rdIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
   $('rdRec').onclick = () => { const raw = $('rdIn').value.trim(), m = t => $('rdMsg').innerHTML = fb(t, 'bad');
     if (!/^-?\d*\.?\d+$/.test(raw)) return m('Type the reading as a number.'); const r = readNum(raw);
@@ -247,18 +294,114 @@ function readScale(o, done){ eye = o.eye != null ? o.eye : pick([-2, -1, -1, 1, 
     const tol = o.tol != null ? o.tol : o.minor * 0.3, app = o.value + eye * o.minor * 0.35 * (o.down ? 1 : -1);
     if (Math.abs(r.v - o.value) > tol && Math.abs(r.v - app) > tol) return m('Look again. Find the last numbered line, count the small lines to the bottom of the curve, then estimate the next digit.');
     const par = eye !== 0 && Math.abs(r.v - o.value) > tol * 0.45; closeDlg(); done(raw, r.v, {parallax: par, eye}); }; }
+/* where a reading appears from eye height e (for checks and self-tests) */
+const apparent = (o, e) => o.value + e * o.minor * 0.35 * (o.down ? 1 : -1);
+
+/* ---------------- press and hold ---------------- */
+/* Lab.hold(button, {start(), tick(dt seconds), stop()}): pointer, touch and keyboard (Space/Enter) press-and-hold.
+   touchstart is cancelled ({passive:false}) so iOS does not start its long-press gesture, which otherwise eats the next tap. */
+let HOLD = null;
+function stopHold(){ if (!HOLD) return; const H0 = HOLD; HOLD = null; clearInterval(H0.id); H0.btn.setAttribute('aria-pressed', 'false'); if (H0.h.stop) H0.h.stop(); }
+function hold(btn, h){ if (!btn) return;
+  const start = () => { if (HOLD || btn.disabled) return; btn.setAttribute('aria-pressed', 'true'); if (h.start) h.start();
+    const H0 = HOLD = {btn, h, last: performance.now(), id: 0}; H0.id = setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - H0.last) / 1000); H0.last = t; h.tick(dt); }, 50); };
+  btn.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+  btn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} start(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
+  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
+  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
+  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault()); btn.onclick = e => e.preventDefault(); }
+window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
+const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------------- volumetric neck (fill to the mark) ---------------- */
-/* level = mL above (+) or below (−) the etched line. Returns an SVG close-up. */
-function neckSVG(level, o = {}){ const H = 220, line = 120, px = o.px || 260, yl = clamp(line - level * px, 10, H - 6);
-  const k = Art.kit(); let s = `<svg class="zoom" style="max-width:220px" viewBox="0 0 200 ${H}" role="img" aria-label="Close-up of the flask neck and its etched line"><rect x="70" y="0" width="60" height="${H}" fill="#f6fafd"/>`;
-  s += `<path d="M66 ${line} A34 4 0 0 1 134 ${line}" fill="none" stroke="#b3261e" stroke-width="1.4" opacity=".55"/>`;
-  const lt = o.tint || '#cfe8ff', pale = /^#[d-f][0-9a-f][d-f][0-9a-f][d-f][0-9a-f]$/i.test(lt);
+/* level = mL above (+) or below (−) the etched line. Returns an SVG close-up. With o.eye set, the etched ring is drawn in perspective
+   for that eye height (flat at eye level), with the eye on a rail at the right; o.tool 'dropper' | 'bottle' | 'finger', o.stream. */
+const NK = {H: 220, line: 120, W: 252, rail: 222, ep: 40, sag: 10};
+function neckSVG(level, o = {}){ const H = NK.H, line = NK.line, px = o.px || 260, yl = clamp(line - level * px, 10, H - 6);
+  const k = Art.kit(), lt = o.tint || '#cfe8ff', pale = /^#[d-f][0-9a-f][d-f][0-9a-f][d-f][0-9a-f]$/i.test(lt);
+  if (o.eye == null){
+    let s = `<svg class="zoom" style="max-width:220px" viewBox="0 0 200 ${H}" role="img" aria-label="Close-up of the flask neck and its etched line"><rect x="70" y="0" width="60" height="${H}" fill="#f6fafd"/>`;
+    s += `<path d="M66 ${line} A34 4 0 0 1 134 ${line}" fill="none" stroke="#b3261e" stroke-width="1.4" opacity=".55"/>`;
+    s += k.liquid({xL: 70, xR: 130, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#64748b', .25) : lt, d: 8, op: .8, stroke: '#1e293b', sw: 2.2});
+    s += `<rect x="70" y="-1" width="60" height="${H + 2}" fill="${k.glassFill()}" stroke="#7c93a6" stroke-width="1.5"/>` + k.hl(74, 2, H - 2, 4, .75) + k.hl(122, 6, H - 6, 1.6, .5);
+    s += `<path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8}" stroke="#1e293b" stroke-width="2.2" fill="none"/>`;
+    s += `<path d="M66 ${line} A34 4 0 0 0 134 ${line}" fill="none" stroke="#b3261e" stroke-width="2.2"/><text x="140" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700">mark</text>`;
+    return s + `<text x="6" y="14" font-size="11" font-weight="600" fill="#475569">${esc(o.label || 'neck')}</text>${k.defs()}</svg>`; }
+  const e = o.eye, dS = -e * NK.sag, what = o.what || 'the line';
+  const desc = `Close-up of the ${o.label || 'neck'} and its etched line. Your eye is ${eyeText(e, what)}.` + (o.desc ? ' ' + o.desc : '');
+  let s = `<svg class="zoom" viewBox="0 0 ${NK.W} ${H}" role="img" aria-label="${esc(desc)}"><rect x="70" y="0" width="60" height="${H}" fill="#f6fafd"/>`;
+  if (dS) s += `<path d="${ringPath(100, 30, line, dS, 70, 130, -1)}" fill="none" stroke="#b3261e" stroke-width="1.4" opacity=".5" stroke-dasharray="3 2"/>`; /* back of the ring */
+  if (o.stream) s += `<path d="M88 0 Q92 ${(yl * .5).toFixed(1)} 72 ${(yl - 6).toFixed(1)}" stroke="#7cc3f5" stroke-width="3" fill="none" stroke-linecap="round" opacity=".95"/>`;
   s += k.liquid({xL: 70, xR: 130, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#64748b', .25) : lt, d: 8, op: .8, stroke: '#1e293b', sw: 2.2});
+  if (dS) s += `<ellipse cx="100" cy="${(yl - 4).toFixed(1)}" rx="30" ry="${Math.abs(dS).toFixed(1)}" fill="#fff" opacity=".28" stroke="#1e293b" stroke-width=".8" stroke-opacity=".35"/>`;
   s += `<rect x="70" y="-1" width="60" height="${H + 2}" fill="${k.glassFill()}" stroke="#7c93a6" stroke-width="1.5"/>` + k.hl(74, 2, H - 2, 4, .75) + k.hl(122, 6, H - 6, 1.6, .5);
   s += `<path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8}" stroke="#1e293b" stroke-width="2.2" fill="none"/>`;
-  s += `<path d="M66 ${line} A34 4 0 0 0 134 ${line}" fill="none" stroke="#b3261e" stroke-width="2.2"/><text x="140" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700">mark</text>`;
-  return s + `<text x="6" y="14" font-size="11" font-weight="600" fill="#475569">${esc(o.label || 'neck')}</text>${k.defs()}</svg>`; }
+  s += `<path d="${ringPath(100, 30, line, dS, 70, 130)}" fill="none" stroke="#b3261e" stroke-width="2.4"/><text x="66" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700" text-anchor="end">mark</text>`;
+  const tl = t => `<text x="136" y="30" font-size="10" font-weight="600" fill="#475569">${t}</text>`;
+  if (o.tool === 'dropper') s += `<path d="M94 -2 L95.5 30 L100 42 L104.5 30 L106 -2 Z" fill="${k.plastic()}" stroke="#6f7f8d" stroke-width="1.4" stroke-linejoin="round"/>` + tl('dropper');
+  if (o.tool === 'bottle') s += `<path d="M80 -2 L86 16 L89 15 L84 -2 Z" fill="${k.plastic()}" stroke="#6f7f8d" stroke-width="1.2" stroke-linejoin="round"/>` + tl('wash bottle');
+  if (o.tool === 'finger') s += tl('finger on top');
+  const yE = clamp(line + e * NK.ep, 14, H - 14);
+  s += eyeRail(NK.rail, H) + sight(NK.rail - 16, yE, 130, line + dS) + eyeIcon(NK.rail, yE);
+  const lw = String(o.label || 'neck').split(' '), l2 = lw.length > 1 ? lw.pop() : '';
+  return s + `<text x="64" y="16" font-size="10.5" font-weight="600" fill="#475569" text-anchor="end">${esc(lw.join(' '))}${l2 ? `<tspan x="64" dy="13">${esc(l2)}</tspan>` : ''}</text>${k.defs()}</svg>`; }
+/* how far the meniscus LOOKS from the front of the etched ring, in mL, from eye height e (eye above → looks higher → you stop short) */
+const neckApparent = (level, e, px = 260) => level - e * NK.sag / px;
+
+/* Lab.fillMark(o): zoomed neck with the eye-height control.
+   o = {title, label, tint, px (as for neckSVG), level (mL from the line), kind:'flask'|'pipet', eye,
+        flask: tol (mL, the "on the line" band), drop:[min,max] mL per dropper drop, rate (mL/s, wash bottle), big (mL, overshoot anyone sees);
+        pipet: hi (mL above still "on"), lo (mL below still "on"), rate (mL/s, easing the finger), tiny:[min,max] mL,
+        onLevel(level) after every change, onOver(level) flask filled past the line (must remake), onUnder(level) pipet drained below the line,
+        onClose(level) closed without finishing, done(level, {eye, parallax, apparent})}.
+   The level is always the true one; the student judges by what they see from their eye height. */
+function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = 'the line';
+  let lev = o.level, e = o.eye != null ? snapEye(o.eye) : pick(EYES), over = false, stream = false, pending = 0, finished = false;
+  const tol = o.tol ?? 0.035, hi = o.hi ?? 0.006, lo = o.lo ?? 0.004, big = o.big ?? 0.12;
+  const draw = () => neckSVG(lev, {eye: e, px, tint: o.tint, label: o.label, tool: pip ? 'finger' : stream ? 'bottle' : 'dropper', stream});
+  const tools = pip
+    ? `<button class="btn hold" id="fmH" aria-pressed="false">Hold: ease your finger (it drains)</button><button class="btn" id="fmT">Let out a tiny bit</button>`
+    : `<button class="btn hold" id="fmH" aria-pressed="false">Hold: squirt from the wash bottle</button><button class="btn go" id="fmD">💧 Add 1 drop (dropper)</button>`;
+  openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Fill to the mark')}</h3><p class="tip">${pip ? 'Ease your finger to let the liquid creep down' : 'Add water'} until the <b>bottom of the meniscus</b> sits on the etched line. Judge it with your eye <b>level with the line</b>: drag the eye 👁 until the ring looks like one flat line.${pip ? '' : ' Water past the line cannot be taken back out.'}</p>
+    <div class="btnrow" id="fmTools">${tools}</div>
+    <div id="fmMsg" aria-live="polite"></div>
+    <div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(e, what)}</b>.</span></div>
+    ${eyeBoxHTML(draw(), e, what, (NK.W - NK.rail + 26) / NK.W * 100, NK.W / NK.H)}<div id="fmDrops" aria-hidden="true"></div>
+    <div class="eye">${eyeBtns()}</div>
+    <div class="btnrow" id="fmEnd"><button class="btn primary" id="fmOK">The bottom of the meniscus is on the line ✓</button><button class="btn" id="dlgX">Close</button></div>`);
+  let overCb = null; const d = $('dlg');
+  d.onclose = () => { stopHold(); d.onclose = null; if (finished) return; finished = true; if (overCb) overCb(lev); else if (o.onClose) o.onClose(lev); };
+  const msg = (t, k) => { $('fmMsg').innerHTML = t ? fb(t, k || 'info') : ''; };
+  const redraw = () => { $('eyeSvg').innerHTML = draw(); };
+  const endWith = (html, label, cb) => { over = true; overCb = cb; stopHold(); msg(html, 'bad'); $('fmTools').innerHTML = ''; $('fmEnd').innerHTML = `<button class="btn go" id="fmX">${label}</button>`;
+    $('fmX').onclick = () => closeDlg(); $('fmX').focus(); };
+  const check = () => { if (over || finished) return;
+    if (!pip && (lev > big || (Math.abs(e) <= 0.25 && lev > tol)))
+      return endWith('The bottom of the meniscus is <b>above the line</b>. Water cannot be poured back out of a volumetric flask without losing some of what is dissolved in it, so this solution has to be made again.', 'Pour it out and make it again', l => o.onOver && o.onOver(l));
+    if (pip && (lev < -lo * 3 || (Math.abs(e) <= 0.25 && lev < -lo)))
+      return endWith('The meniscus dropped <b>below the line</b>. Let the rest drain back into the beaker, then draw it up above the line again.', 'Draw it up again', l => o.onUnder && o.onUnder(l)); };
+  const change = dv => { if (over) return; lev = +(lev + dv).toFixed(4); redraw(); msg(''); if (o.onLevel) o.onLevel(lev); check(); };
+  const upd = wireEyeBox({get: () => e, set: v => { e = v; }, draw, H: NK.H, yc: NK.line, ep: NK.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; check(); }});
+  wireEyeBtns(upd, () => e);
+  if (pip){ hold($('fmH'), {tick: dt => change(-(o.rate ?? 0.025) * dt * rnd(0.7, 1.3))});
+    $('fmT').onclick = () => { const t = o.tiny || [0.002, 0.006]; change(-rnd(t[0], t[1])); }; }
+  else { hold($('fmH'), {start: () => { stream = true; change(rnd(0.03, 0.08)); }, tick: dt => change((o.rate ?? 0.45) * dt * rnd(0.8, 1.2)), stop: () => { stream = false; if (!over) redraw(); }});
+    $('fmD').onclick = () => { if (over) return; const dr = o.drop || [0.03, 0.05], vol = rnd(dr[0], dr[1]);
+      if (reduceMotion()){ change(vol); return; }
+      const box = $('eyeSvg'), svg = box && box.querySelector('svg'); if (!svg){ change(vol); return; }
+      const r = svg.getBoundingClientRect(), pr = box.parentNode.getBoundingClientRect(), sc = r.height / NK.H, yl = clamp(NK.line - lev * px, 10, NK.H - 6);
+      const dp = document.createElement('i'); dp.className = 'fdrop'; dp.style.left = (r.left - pr.left + 100 * sc) + 'px'; dp.style.setProperty('--y0', (r.top - pr.top + 42 * sc) + 'px'); dp.style.setProperty('--y1', (r.top - pr.top + (yl - 6) * sc) + 'px');
+      dp.style.background = o.tint || '#cfe8ff'; box.parentNode.appendChild(dp); pending++;
+      setTimeout(() => { dp.remove(); pending--; change(vol); }, 330); }; }
+  $('fmOK').onclick = () => { if (over) return; if (pending) return msg('Wait for the drop to land.', 'info');
+    const ap = neckApparent(lev, e, px), lead = e ? 'From where your eye is, the' : 'The';
+    if (pip){ if (ap > hi) return msg(`${lead} bottom of the meniscus still looks <b>above</b> the line.`, 'warn'); if (ap < -lo) return msg(`${lead} bottom of the meniscus looks <b>below</b> the line.`, 'warn'); }
+    else { if (ap > tol) return msg(`${lead} bottom of the meniscus looks <b>above</b> the line.`, 'warn'); if (ap < -tol) return msg(`${lead} bottom of the meniscus looks <b>below</b> the line. Add a little more.`, 'warn'); }
+    const par = e !== 0 && (pip ? (lev > hi || lev < -lo) : Math.abs(lev) > tol);
+    finished = true; closeDlg(); o.done(lev, {eye: e, parallax: par, apparent: +ap.toFixed(4)}); };
+  check();
+  return {get level(){ return lev; }, get eye(){ return e; }}; }
 
 /* ---------------- report station ---------------- */
 function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }
@@ -301,5 +444,6 @@ return {start, render, go, save, nextBtn, wireGo, fresh, get S(){ return S; }, g
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
   discHTML, wireDisc, discDone, nearSample, answersHTML,
   balanceHTML, wireBalance, balanceState, readScale, scaleSVG, neckSVG,
+  eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion,
   reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo};
 })();

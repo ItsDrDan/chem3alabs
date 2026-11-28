@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=4">
+<link rel="stylesheet" href="../../shared/lab.css?v=5">
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=4"></script>
+<script src="../../shared/lab.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -84,9 +84,8 @@ function renderA(el){ const s = S(), A = s.A, e = s.env; const steps = [
      <button class="btn ${A.half && !A.dissolved ? 'go' : ''}" id="sw" ${A.half && !A.dissolved ? '' : 'disabled'}>Stopper and swirl to dissolve</button></div>
      <div class="btnrow"><button class="btn" id="ff" ${A.half ? '' : 'disabled'}>Fill to the line now</button></div>`; }
   else if (!A.set){ if (!A.nearLine) ctl = `<div class="btnrow"><button class="btn go" id="nl">Fill with the wash bottle until close to the line</button></div>`;
-     else ctl = `<div class="grp">Fill to the mark</div>${L.neckSVG(A.level, {tint: '#f9a8d4', label: '50-mL flask neck'})}
-       <div class="btnrow"><button class="btn" id="sq">Squirt from the wash bottle</button><button class="btn" id="dp">Add 1 drop (transfer pipet)</button><button class="btn" id="rm">Remove a little</button></div>
-       <div class="btnrow"><button class="btn go" id="ok">The bottom of the meniscus is on the line ✓</button></div>`; }
+     else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
+       <div class="btnrow"><button class="btn go" id="fm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
   else if (A.inverts < 10) ctl = `<div class="btnrow"><button class="btn go" id="inv">Invert the flask (${A.inverts}/10)</button></div><div class="btnrow"><button class="btn" id="skip">Done mixing</button></div>`;
   else if (!A.soln){ PAN = 'A2'; BAL.label = 'Mass of flask + stopper + Solution A'; BAL.onRecord = raw => { A.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution A is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   el.innerHTML = `<h2>🧂 Make Solution A</h2><p class="tip">A concentrated “stock” NaCl solution in a 50-mL volumetric flask.</p>
@@ -108,10 +107,12 @@ function renderA(el){ const s = S(), A = s.A, e = s.env; const steps = [
     L.say('You filled toward the line before the salt dissolved. Dissolving NaCl shrinks the volume a little, so after swirling the level sits below the line. Bring it back to the mark.', 'warn');
     A.level = +(A.level - rnd(0.12, 0.22)).toFixed(3); s.notes.push('Solution A: filled before the salt dissolved; the level dropped and was topped up.'); save(); L.render(); });
   on('nl', () => { A.nearLine = true; A.level = +(-rnd(0.25, 0.6)).toFixed(3); L.say('Close to the line. Now go slowly.', ''); save(); L.render(); });
-  const neck = d => { A.level = +(A.level + d).toFixed(3); if (A.level > 0.06) L.say('Above the line. Remove a little with the transfer pipet.', 'warn'); else if (A.level < -0.05) L.say('Still below the line.', ''); else L.say('Very close. Check the bottom of the meniscus against the line.', ''); save(); L.render(); };
-  on('sq', () => neck(rnd(0.12, 0.35))); on('dp', () => neck(rnd(0.02, 0.045))); on('rm', () => neck(-rnd(0.05, 0.14)));
-  on('ok', () => { if (Math.abs(A.level) > 0.035){ L.say(A.level > 0 ? 'Look again: the bottom of the meniscus is above the line.' : 'Look again: the bottom of the meniscus is below the line.', 'warn'); return; }
-    A.set = true; L.say('On the mark. Stopper it and mix.', 'ok'); save(); L.render(); });
+  on('fm', () => L.fillMark({title: 'Fill flask A to the mark', label: '50-mL flask neck', tint: '#f9a8d4', px: 260, level: A.level, kind: 'flask', tol: 0.035, rate: 0.45,
+    onLevel: l => { A.level = l; save(); }, onClose: () => L.render(),
+    onOver: l => { const keep = {label: A.label, empty: A.empty}; Object.assign(A, fresh().A, keep); offPan(); s.notes.push(`Solution A: filled ${l.toFixed(2)} mL past the mark, so it was poured out and made again.`);
+      L.say('Flask A was filled past the line. You poured it out, rinsed and dried the flask, and are starting Solution A again from weighing the salt. (Your empty-flask mass still counts.)', 'warn'); save(); L.render(); },
+    done: (l, info) => { A.level = l; A.set = true; if (info.parallax) s.notes.push(`Solution A: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`);
+      L.say('On the mark. Stopper it and mix.', 'ok'); save(); L.render(); }}));
   on('inv', () => { A.inverts++; if (A.inverts >= 10){ A.mix = 1; L.say('Mixed: 10 inversions. The color is even all the way through.', 'ok'); } save(); L.render(); });
   on('skip', () => { A.mix = +(1 + rnd(-0.06, 0.06)).toFixed(4); s.notes.push(`Solution A: inverted only ${A.inverts} times before using it.`); A.inverts = 10;
     L.say('The color is streaky near the bottom: the solution is not evenly mixed yet. Anything you take out of it will not have the average concentration.', 'warn'); save(); L.render(); });
@@ -126,12 +127,11 @@ function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
   else if (!B.empty){ PAN = 'B0'; BAL.label = 'Mass of empty 25-mL flask + stopper'; BAL.onRecord = raw => { B.empty = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   else if (B.pip !== 'delivered'){
     if (B.pip === 'empty') ctl = `<div class="grp">10-mL volumetric pipet and bulb</div><div class="btnrow"><button class="btn go" id="pd">Draw Solution A above the line with the bulb</button></div>`;
-    else if (B.pip === 'above') ctl = `<div class="grp">Set the meniscus on the line</div>${L.neckSVG(B.plev, {tint: '#f9a8d4', label: '10-mL pipet', px: 900})}<div class="btnrow"><button class="btn" id="pl">Let out a little</button><button class="btn" id="pt">Let out a tiny bit</button></div><div class="btnrow"><button class="btn go" id="ps">It’s on the line ✓</button></div>`;
+    else if (B.pip === 'above') ctl = `<div class="grp">Set the meniscus on the line</div><p class="tip">Ease your finger to let Solution A drain until the bottom of the meniscus sits on the pipet’s line.</p><div class="btnrow"><button class="btn go" id="pz">🔍 Set the pipet to the mark (zoom in)</button></div>`;
     else ctl = `<div class="grp">Deliver into flask B</div><div class="btnrow"><button class="btn go" id="pdr">Let it drain and touch the tip to the wall</button><button class="btn" id="pbl">Blow out the last drop</button></div>`; }
   else if (!B.set){ if (!B.near) ctl = `<div class="btnrow"><button class="btn go" id="bn">Fill with the wash bottle until close to the line</button></div>`;
-     else ctl = `<div class="grp">Fill to the mark</div>${L.neckSVG(B.level, {tint: '#fbcfe8', label: '25-mL flask neck', px: 330})}
-       <div class="btnrow"><button class="btn" id="bsq">Squirt from the wash bottle</button><button class="btn" id="bdp">Add 1 drop (transfer pipet)</button><button class="btn" id="brm">Remove a little</button></div>
-       <div class="btnrow"><button class="btn go" id="bok">The bottom of the meniscus is on the line ✓</button></div>`; }
+     else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
+       <div class="btnrow"><button class="btn go" id="bfm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
   else if (B.inverts < 10) ctl = `<div class="btnrow"><button class="btn go" id="binv">Invert the flask (${B.inverts}/10)</button></div>`;
   else if (!B.soln){ PAN = 'B2'; BAL.label = 'Mass of flask + stopper + Solution B'; BAL.onRecord = raw => { B.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution B is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   el.innerHTML = `<h2>💧 Make Solution B</h2><p class="tip">A dilution: 10.00 mL of Solution A made up to 25.00 mL.</p>
@@ -141,17 +141,20 @@ function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('bLab', () => { B.label = true; save(); L.render(); });
   on('pd', () => { B.pip = 'above'; B.plev = +rnd(0.05, 0.12).toFixed(3); L.say('Solution A drawn above the line, finger over the top. (Never draw liquid into the bulb.)', ''); save(); L.render(); });
-  const pmove = d => { B.plev = +(B.plev - d).toFixed(4); if (B.plev < -0.004){ B.pip = 'empty'; L.say('Below the line: draw it back up and try again.', 'warn'); } else L.say(B.plev > 0.006 ? 'Still above the line.' : 'Very close.', ''); save(); L.render(); };
-  on('pl', () => pmove(rnd(0.015, 0.035))); on('pt', () => pmove(rnd(0.002, 0.006)));
-  on('ps', () => { if (B.plev > 0.006){ L.say('The bottom of the meniscus is still above the line.', 'warn'); return; } B.pip = 'set'; save(); L.render(); });
+  on('pz', () => L.fillMark({title: 'Set the 10-mL pipet to the mark', label: '10-mL pipet', tint: '#f9a8d4', px: 900, level: B.plev, kind: 'pipet', hi: 0.006, lo: 0.004,
+    onLevel: l => { B.plev = l; save(); }, onClose: () => L.render(),
+    onUnder: () => { B.pip = 'empty'; L.say('Below the line: draw it back up and try again.', 'warn'); save(); L.render(); },
+    done: (l, info) => { B.plev = l; B.pip = 'set'; if (info.parallax) s.notes.push(`Solution B: set the pipet to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the line. Now deliver it into flask B.', 'ok'); save(); L.render(); }}));
   const deliver = blow => { B.blown = blow; B.deliv = +(s.env.pip + B.plev + (blow ? 0.03 : 0)).toFixed(4); B.pip = 'delivered';
     if (blow) s.notes.push('Solution B: blew out the last drop of the pipet (a TD pipet is calibrated to leave it).');
     L.say(blow ? 'You blew out the last drop. A volumetric pipet is marked TD (to deliver): it is calibrated to leave that drop, so a little extra went in.' : '10.00 mL delivered. The drop left in the tip is supposed to stay there.', blow ? 'warn' : 'ok'); save(); L.render(); };
   on('pdr', () => deliver(false)); on('pbl', () => deliver(true));
   on('bn', () => { B.near = true; B.level = +(-rnd(0.2, 0.5)).toFixed(3); save(); L.render(); });
-  const neck = d => { B.level = +(B.level + d).toFixed(3); L.say(B.level > 0.05 ? 'Above the line. Remove a little.' : B.level < -0.04 ? 'Still below the line.' : 'Very close.', B.level > 0.05 ? 'warn' : ''); save(); L.render(); };
-  on('bsq', () => neck(rnd(0.1, 0.3))); on('bdp', () => neck(rnd(0.015, 0.035))); on('brm', () => neck(-rnd(0.04, 0.12)));
-  on('bok', () => { if (Math.abs(B.level) > 0.03){ L.say('Look again: the meniscus is not on the line yet.', 'warn'); return; } B.set = true; save(); L.render(); });
+  on('bfm', () => L.fillMark({title: 'Fill flask B to the mark', label: '25-mL flask neck', tint: '#fbcfe8', px: 330, level: B.level, kind: 'flask', tol: 0.03, rate: 0.35,
+    onLevel: l => { B.level = l; save(); }, onClose: () => L.render(),
+    onOver: l => { const keep = {label: B.label, empty: B.empty}; Object.assign(B, fresh().B, keep); offPan(); s.notes.push(`Solution B: filled ${l.toFixed(2)} mL past the mark, so it was poured out and made again.`);
+      L.say('Flask B was filled past the line. You poured it out, rinsed and dried the flask, and are making Solution B again: pipet 10.00 mL of Solution A into it.', 'warn'); save(); L.render(); },
+    done: (l, info) => { B.level = l; B.set = true; if (info.parallax) s.notes.push(`Solution B: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the mark. Stopper it and mix.', 'ok'); save(); L.render(); }}));
   on('binv', () => { B.inverts++; save(); L.render(); });
 }
 const save = () => L.save();
@@ -247,6 +250,10 @@ L.start({id: '9a', code: 'Exp 9a', title: 'Solutions and Dilutions', key: 'chem3
    <div class="ref"><b>Yellow sheet</b><br>Na 22.99 · Cl 35.45 → NaCl 58.44 g/mol</div>`,
   sources: '<p>Procedure and report follow Exp 9a in the FCC CHEM 3A Lab Manual (Fall 2026). Solution masses come from the real density of NaCl(aq) at room temperature and Class A glassware tolerances; your technique (filling to the mark, mixing, pipetting) changes the data the way it would at the bench.</p>',
   videos: [{id: '-G1zjTVpkgU', title: 'Solution concentrations: percent, molarity, molality (Dr. Dan)'}, {id: 'oLCLggs3Zmw', title: 'What is molarity? (Dr. Dan)'}]});
-window.selfTest = () => { const out = []; if (Math.abs(rho(0.10) - 1.0707) > 0.002) out.push('rho'); const m = solnMass(5, 50); if (Math.abs(m - rho(5 / m) * 50) > 1e-6) out.push('solnMass'); return out.length ? out : 'OK'; };
+window.selfTest = () => { const out = []; if (Math.abs(rho(0.10) - 1.0707) > 0.002) out.push('rho'); const m = solnMass(5, 50); if (Math.abs(m - rho(5 / m) * 50) > 1e-6) out.push('solnMass');
+  /* fill to the mark: eye above makes the meniscus look higher (you stop short, flask underfilled); eye below the reverse; level shows the truth */
+  if (!(L.neckApparent(-0.04, -1, 260) > -0.04) || !(L.neckApparent(0.04, 1, 260) < 0.04) || L.neckApparent(0.02, 0, 260) !== 0.02) out.push('fill-mark parallax');
+  /* a buret read from above reads low, a cylinder read from above reads high */
+  if (!(L.apparent({value: 10, minor: 0.1, down: true}, -1) < 10) || !(L.apparent({value: 40, minor: 1}, -1) > 40)) out.push('scale parallax'); return out.length ? out : 'OK'; };
 </script>
 </body></html>

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12b Determination of Citric Acid in Soda · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 12b: standardize NaOH with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
-<link rel="stylesheet" href="../../shared/lab.css?v=4">
+<link rel="stylesheet" href="../../shared/lab.css?v=5">
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -24,7 +24,7 @@
 </style>
 </head><body>
 <script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=4"></script>
+<script src="../../shared/lab.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -275,16 +275,17 @@ function redoTrial(t, why){ stopHold(); const P = S()['p' + t.p]; t.status = 're
 function pipCtl(t){ const P2 = S().p2, pp = t.pip;
   if (!P2.soda) return `<div class="btnrow"><button class="btn go" id="soda">Pour about 40 mL of 6 Down soda into a 100-mL beaker</button></div>`;
   if (pp.state === 'empty') return `<div class="grp">10-mL volumetric pipet and bulb</div><div class="btnrow"><button class="btn ${P2.cond < 1 && P2.wet === 'water' ? 'go' : ''}" id="pR">Rinse the pipet with a little soda (${P2.cond})</button><button class="btn ${P2.cond >= 1 || P2.wet !== 'water' ? 'go' : ''}" id="pD">Draw soda above the line with the bulb</button></div>`;
-  if (pp.state === 'above') return `<div class="grp">Set the meniscus on the line</div>${L.neckSVG(pp.level, {tint: '#eef7d9', label: '10-mL pipet', px: 900})}<div class="btnrow"><button class="btn" id="pL">Let out a little</button><button class="btn" id="pT">Let out a tiny bit</button></div><div class="btnrow"><button class="btn go" id="pS">It’s on the line ✓</button></div>`;
+  if (pp.state === 'above') return `<div class="grp">Set the meniscus on the line</div><p class="tip">Ease your finger to let the soda drain until the bottom of the meniscus sits on the pipet’s line.</p><div class="btnrow"><button class="btn go" id="pZ">🔍 Set the pipet to the mark (zoom in)</button></div>`;
   return `<div class="grp">Deliver into the flask</div><div class="btnrow"><button class="btn go" id="pDr">Let it drain and touch the tip to the wall</button><button class="btn" id="pBl">Blow out the last drop</button></div>`; }
 function wirePip(t){ const P2 = S().p2, pp = t.pip, E = env();
   on('soda', () => { P2.soda = true; L.say('About 40 mL of flat (de-carbonated) 6 Down soda is in your 100-mL beaker.', ''); save(); L.render(); });
   on('pR', () => { P2.cond++; L.say(`You drew a little soda into the pipet, turned it to coat the inside, and let it drain into the waste. (${P2.cond} rinse${P2.cond > 1 ? 's' : ''})`, ''); save(); L.render(); });
   on('pD', () => { pp.dil = P2.wet === 'water' && P2.cond < 1 ? +rnd(0.972, 0.985).toFixed(4) : 1; if (pp.dil < 1) t.notes.push('Pipet still wet with DI water (not rinsed with soda) for this trial.');
     pp.level = +rnd(0.05, 0.12).toFixed(3); pp.state = 'above'; L.say('Soda drawn above the line, finger over the top. (Never pull liquid into the bulb.)', ''); save(); L.render(); });
-  const mv = d => { pp.level = +(pp.level - d).toFixed(4); if (pp.level < -0.004){ pp.state = 'empty'; L.say('Below the line: draw it back up and try again.', 'warn'); } else L.say(pp.level > 0.006 ? 'Still above the line.' : 'Very close.', ''); save(); L.render(); };
-  on('pL', () => mv(rnd(0.015, 0.035))); on('pT', () => mv(rnd(0.002, 0.006)));
-  on('pS', () => { if (pp.level > 0.006){ L.say('The bottom of the meniscus is still above the line.', 'warn'); return; } pp.state = 'set'; save(); L.render(); });
+  on('pZ', () => L.fillMark({title: 'Set the 10-mL pipet to the mark', label: '10-mL pipet', tint: '#eef7d9', px: 900, level: pp.level, kind: 'pipet', hi: 0.006, lo: 0.004,
+    onLevel: l => { pp.level = l; save(); }, onClose: () => L.render(),
+    onUnder: () => { pp.state = 'empty'; L.say('Below the line: draw it back up and try again.', 'warn'); save(); L.render(); },
+    done: (l, info) => { pp.level = l; pp.state = 'set'; if (info.parallax) t.notes.push(`Pipet set to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the line. Now deliver it into the flask.', 'ok'); save(); L.render(); }}));
   const del = blow => { pp.blown = blow; pp.vol = +(E.pip + pp.level + (blow ? 0.03 : 0)).toFixed(4); pp.state = 'delivered'; P2.wet = 'soda'; t.ph = 'ind';
     if (blow) t.notes.push('Blew out the last drop of the pipet.');
     L.say(blow ? 'You blew out the last drop. A volumetric pipet is marked TD (to deliver): it is calibrated to leave that drop, so a little extra soda went in.' : '10.00 mL of soda delivered. The drop left in the tip is supposed to stay there.', blow ? 'warn' : 'ok'); save(); L.render(); };
