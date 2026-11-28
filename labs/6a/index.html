@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 6a Molecular Modeling · CHEM 3A Virtual Lab Hub</title>
+<meta name="description" content="Virtual Exp 6a: build ball-and-stick models with a virtual model kit, draw Lewis structures, turn each model in 3-D, and name its electron group and molecular geometry. Ends with five unknown models.">
+<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<!-- Exp 6a Molecular Modeling (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same lab).
+     No instruments, no class data: the model kit is the instrument. Kit (manual Table 1): white H 1 hole x4, black C 4 holes x3,
+     red O 2 x2, green Cl 1 x2, orange Br 1 x2, purple I 1 x2, blue N 3 x2 (a 4-hole ball with one hole plugged); 5 short rigid
+     connectors (one single bond each) and 4 long flexible ones (a double bond takes 2, a triple bond 3). The kit limits are real:
+     the builder refuses a 5th H, a 3rd bond on O, or a 3rd double bond (6 long connectors) and notes the attempt for the report.
+     Code layout: (1) elements and kit, (2) graph model {a:[{el,lp}], b:[{i,j,o}]}, (3) molecules (manual tables, same numbers),
+     (4) isomorphism and checkers, (5) builder operations (pure), (6) 2-D auto-layout + builder and static drawings, (7) VSEPR 3-D
+     coordinates (lone pairs as invisible domains; ideal 180, 120, 109.47 degrees) + ball-and-stick SVG renderer + viewer,
+     (8) answer boxes (3-try rule), (9) stations, (10) report, (11) selfTest.
+     Grading of connectivity is by graph isomorphism (element labels + bond orders) against the intended structure, so any
+     atom order is accepted and isomers (HNCO for HOCN) are told apart. -->
+<style>
+.pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0}
+.pk .btn{text-align:left;display:grid;gap:1px;min-height:50px;padding:6px 8px;font-size:15px}
+.pk .btn small{font-weight:600;color:var(--muted);font-size:12.5px}
+.pk .btn.dn{border-color:var(--ok);background:var(--okbg)}
+.pk .btn[aria-current="true"]{box-shadow:inset 0 0 0 3px var(--navy2)}
+.pkh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips .btn{flex:0 1 auto;padding:8px 12px}
+.btn.sel{background:var(--okbg);border-color:var(--ok)}.btn.nope{background:var(--badbg);border-color:#d07a72}
+.lab2{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px}
+.rowcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#f8fafc}
+.rowcard>h3{margin:0 0 6px;font-size:18px}
+.fld{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin:8px 0}
+.fld.done{background:var(--okbg);border-color:#a7d7b9}
+.fld .ans{font-size:19px;font-weight:700}
+/* builder */
+.bld{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:8px 0}
+.tray{display:flex;flex-wrap:wrap;gap:6px}
+.tray .btn{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;flex:0 1 auto;font-size:15px;touch-action:manipulation}
+.tray .btn small{font-weight:600;color:var(--muted);font-size:12.5px}
+@media(max-width:560px){.tray .cw{display:none}.tray .btn{padding:5px 9px 5px 5px}}
+.tray .btn.out{border-style:dashed;background:#f8fafc}
+.ball{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:800;border:1px solid #64748b;flex:none;background:#fff;color:#14232f}
+.tools{display:flex;gap:5px;margin-top:8px}.tools .btn{flex:1 1 auto;min-width:0;white-space:nowrap;padding:6px 3px;font-size:13.5px;touch-action:manipulation}
+.tools .btn[aria-pressed="true"]{background:#e3eef8;border-color:var(--navy2);box-shadow:inset 0 0 0 2px var(--navy2)}
+.btip{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+.bstat{font-size:14.5px;margin:8px 0 0;padding:6px 10px;background:#f8fafc;border:1px solid var(--line);border-radius:9px}
+.bmsg{min-height:1.4em;font-size:14.5px;margin:4px 0 0}.bmsg.warn{color:var(--warn);font-weight:600}
+.area{position:relative;margin:8px auto 0;background:#fbfcfe;border:1px dashed #b8c6d2;border-radius:12px;touch-action:manipulation;width:100%}
+.area svg{position:absolute;inset:0;width:100%;height:100%}
+.area.empty{display:grid;place-items:center;min-height:120px;color:var(--muted);font-size:14.5px;text-align:center;padding:10px}
+.ab{position:absolute;transform:translate(-50%,-50%);border-radius:50%;aspect-ratio:1/1;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;font-weight:800;font-size:19px;cursor:pointer;border:2px solid #cbd5e1;background:#fff;color:#14232f;line-height:1;z-index:2;touch-action:manipulation}
+.ab.lw{border-color:#e2e8f0;background:#fff}
+.ab.mb{box-shadow:0 2px 4px #0003;font-size:17px}
+.ab.sel{outline:4px solid #f59e0b;outline-offset:2px}
+.ab:focus-visible,.bh:focus-visible{outline:3px solid var(--navy2);outline-offset:3px}
+.ab small{position:absolute;right:-4px;bottom:-5px;font-size:10.5px;font-weight:800;color:#334155;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:0 3px;line-height:1.3}
+.bh{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:1.5px solid #64748b;background:rgba(255,255,255,.88);font-size:14px;font-weight:800;padding:0;z-index:1;cursor:pointer;color:#334155;line-height:1;touch-action:manipulation}
+.bh::before{content:"";position:absolute;inset:-8px;border-radius:50%}
+.blist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.blist .btn{flex:0 1 auto;padding:5px 10px;font-size:14px;min-height:44px;touch-action:manipulation}
+/* 3-D viewer */
+.v3{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#f7fafc,#e8eef3);padding:8px;margin:8px 0}
+.v3box{touch-action:pan-y;cursor:grab;border-radius:10px;outline-offset:2px}
+.v3box:focus-visible{outline:3px solid var(--navy2)}
+.v3box svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;user-select:none;-webkit-user-select:none}
+.v3ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}.v3ctl .btn{flex:0 1 auto;padding:6px 8px;font-size:14px;touch-action:manipulation}
+.v3ctl .btn[aria-pressed="true"]{background:#efe9fb;border-color:#7c3aed}
+.v3 .tip{margin:6px 2px 0}
+.nb{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:12px 0}
+.nb h3{margin:0 0 6px}
+.nbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
+.nbg>div{min-width:0}.nbg svg{display:block;width:100%;height:auto;max-width:220px}
+.kitt td,.kitt th{vertical-align:middle}
+.ex{border:2px solid #c9d8e6;border-radius:12px;padding:10px;background:#fff;margin:10px 0}
+#report svg{max-width:130px;height:auto}
+#report .rt td{vertical-align:middle}
+#report .rt svg{display:block}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+</head><body>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=7"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, fb, clamp} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+const SHOW = 3;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const ORD = n => ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][n] || n + 'th';
+const fm = f => esc(f).replace(/(\d+)/g, '<sub>$1</sub>');
+const cap1 = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+/* ======================= (1) elements and the kit (manual Table 1) ======================= */
+const EL = {
+  H: {name: 'Hydrogen', color: 'white', c: '#f4f4f1', tx: '#1e293b', holes: 1, kit: 4, ve: 1, r: .30, cov: .37},
+  C: {name: 'Carbon', color: 'black', c: '#2a2e33', tx: '#ffffff', holes: 4, kit: 3, ve: 4, r: .42, cov: .77},
+  O: {name: 'Oxygen', color: 'red', c: '#cf2f2b', tx: '#ffffff', holes: 2, kit: 2, ve: 6, r: .42, cov: .73},
+  Cl: {name: 'Chlorine', color: 'green', c: '#46ad4f', tx: '#0b1f10', holes: 1, kit: 2, ve: 7, r: .50, cov: .99},
+  Br: {name: 'Bromine', color: 'orange', c: '#ef8d2c', tx: '#2a1600', holes: 1, kit: 2, ve: 7, r: .54, cov: 1.14},
+  I: {name: 'Iodine', color: 'purple', c: '#7d47b8', tx: '#ffffff', holes: 1, kit: 2, ve: 7, r: .58, cov: 1.33},
+  N: {name: 'Nitrogen', color: 'blue', c: '#2f62d0', tx: '#ffffff', holes: 3, kit: 2, ve: 5, r: .42, cov: .73}};
+const ELS = ['H', 'C', 'O', 'Cl', 'Br', 'I', 'N'];
+const KIT = {short: 5, long: 4};
+const KITLIM = Object.fromEntries(ELS.map(e => [e, EL[e].kit]));
+const capOf = el => el === 'H' ? 2 : 8;
+
+/* ======================= (2) graph model ======================= */
+const G0 = () => ({a: [], b: []});
+const cp = g => ({a: g.a.map(x => ({el: x.el, lp: x.lp || 0})), b: g.b.map(x => ({i: x.i, j: x.j, o: x.o}))});
+const bsum = (g, i) => g.b.reduce((s, x) => s + (x.i === i || x.j === i ? x.o : 0), 0);
+const nbrs = (g, i) => g.b.filter(x => x.i === i || x.j === i).map(x => ({k: x.i === i ? x.j : x.i, o: x.o}));
+const findB = (g, i, j) => g.b.findIndex(x => (x.i === i && x.j === j) || (x.i === j && x.j === i));
+const elec = (g, i) => 2 * bsum(g, i) + 2 * (g.a[i].lp || 0);
+const usedE = g => 2 * g.b.reduce((s, x) => s + x.o, 0) + 2 * g.a.reduce((s, x) => s + (x.lp || 0), 0);
+const conn = g => ({short: g.b.filter(x => x.o === 1).length, long: g.b.reduce((s, x) => s + (x.o > 1 ? x.o : 0), 0)});
+const counts = g => { const m = {}; g.a.forEach(x => { m[x.el] = (m[x.el] || 0) + 1; }); return m; };
+const holesLeft = (g, i) => EL[g.a[i].el].holes - bsum(g, i);
+const idealLP = (g, i) => g.a[i].el === 'H' ? 0 : Math.max(0, (8 - 2 * bsum(g, i)) / 2);
+const veOf = g => g.a.reduce((s, x) => s + EL[x.el].ve, 0);
+function pieces(g){ const n = g.a.length, seen = new Array(n).fill(false); let c = 0;
+  for (let s = 0; s < n; s++){ if (seen[s]) continue; c++; const st = [s]; seen[s] = true; while (st.length){ const v = st.pop(); nbrs(g, v).forEach(x => { if (!seen[x.k]){ seen[x.k] = true; st.push(x.k); } }); } }
+  return c; }
+/* short names: C1, C2 ... (just C when there is only one) */
+function idxOf(g, i){ const el = g.a[i].el; let k = 0, tot = 0; g.a.forEach((x, j) => { if (x.el === el){ tot++; if (j <= i) k++; } }); return {k, tot}; }
+const nm = (g, i) => { const {k, tot} = idxOf(g, i); return g.a[i].el + (tot > 1 ? k : ''); };
+const longNm = (g, i) => { const {k, tot} = idxOf(g, i); return EL[g.a[i].el].name + (tot > 1 ? ' ' + k : ''); };
+/* a molecule from a compact spec: atoms 'C O H', bonds '0=1 0-2' (- single, = double, # triple); lone pairs from the octet rule */
+function T(atoms, bonds){ const g = {a: atoms.split(' ').map(el => ({el, lp: 0})), b: []};
+  (bonds || '').split(' ').filter(Boolean).forEach(t => { const m = /^(\d+)([-=#])(\d+)$/.exec(t); g.b.push({i: +m[1], j: +m[3], o: {'-': 1, '=': 2, '#': 3}[m[2]]}); });
+  g.a.forEach((x, i) => { x.lp = idealLP(g, i); }); return g; }
+const noLP = g => { const h = cp(g); h.a.forEach(x => { x.lp = 0; }); return h; };
+/* formula parser (any order, repeats allowed: CH3OH = CH4O) */
+const SUBD = '₀₁₂₃₄₅₆₇₈₉';
+function parseF(raw){ const s = String(raw ?? '').replace(/[₀-₉]/g, d => SUBD.indexOf(d)).replace(/\s+/g, '');
+  if (!s) return {msg: 'Type a formula first.'};
+  if (/^[a-z]/.test(s) || /(^|[^A-Z])[a-z]/.test(s.replace(/[A-Z][a-z]/g, 'X'))) return {msg: 'Element symbols start with a capital letter (Cl, not cl).'};
+  const m = {}; let rest = s.replace(/([A-Z][a-z]?)(\d*)/g, (all, el, n) => { m[el] = (m[el] || 0) + (n === '' ? 1 : +n); return ''; });
+  if (rest) return {msg: 'Use element symbols and numbers only (no charges or parentheses needed).'};
+  for (const el in m){ if (!EL[el]) return {msg: `“${esc(el)}” is not one of the kit’s elements. Check Table 1 for the colors.`}; if (!m[el]) return {msg: 'A subscript cannot be 0.'}; }
+  return {m}; }
+const sameCounts = (a, b) => { const k = new Set([...Object.keys(a), ...Object.keys(b)]); for (const x of k) if ((a[x] || 0) !== (b[x] || 0)) return false; return true; };
+function hill(g){ const c = counts(g), ks = Object.keys(c); const ord = c.C ? ['C', 'H', ...ks.filter(x => x !== 'C' && x !== 'H').sort()] : ks.sort();
+  return ord.filter(x => c[x]).map(x => x + (c[x] > 1 ? c[x] : '')).join(''); }
+
+/* ======================= (3) molecules (manual data tables, same numbering and order) ======================= */
+const MOL = {};
+const def = (id, n, f, part, atoms, bonds, o = {}) => { MOL[id] = {id, n, f, part, g: T(atoms, bonds), c: o.c || 0, cl: o.cl || null, given: o.given || null, sec: o.sec || ''}; };
+def('m0', 0, 'OCl2', 0, 'O Cl Cl', '0-1 0-2', {sec: 'Worked example'});
+def('m1', 1, 'H2', 1, 'H H', '0-1', {given: ['Linear', 'Linear'], sec: 'Single bonds only'});
+def('m2', 2, 'HCl', 1, 'H Cl', '0-1', {given: ['Linear', 'Linear'], sec: 'Single bonds only'});
+def('m3', 3, 'CH2Cl2', 1, 'C H H Cl Cl', '0-1 0-2 0-3 0-4', {sec: 'Single bonds only'});
+def('m4', 4, 'H2O', 1, 'O H H', '0-1 0-2', {sec: 'Single bonds only'});
+def('m5', 5, 'NH3', 1, 'N H H H', '0-1 0-2 0-3', {sec: 'Single bonds only'});
+def('m6', 6, 'O2', 1, 'O O', '0=1', {given: ['Trigonal planar', 'Linear'], sec: 'One double bond'});
+def('m7', 7, 'C2H4', 1, 'C C H H H H', '0=1 0-2 0-3 1-4 1-5', {cl: 'C', sec: 'One double bond'});
+def('m8', 8, 'C2H3Cl', 1, 'C C H H H Cl', '0=1 0-2 0-3 1-4 1-5', {cl: 'C', sec: 'One double bond'});
+def('m9', 9, 'N2', 1, 'N N', '0#1', {given: ['Linear', 'Linear'], sec: 'One triple bond'});
+def('m10', 10, 'C2H2', 1, 'C C H H', '0#1 0-2 1-3', {cl: 'C', sec: 'One triple bond'});
+def('m11', 11, 'H2O2', 2, 'O O H H', '0-1 0-2 1-3', {cl: 'O', sec: 'Single bonds only'});
+def('m12', 12, 'N2H4', 2, 'N N H H H H', '0-1 0-2 0-3 1-4 1-5', {cl: 'N', sec: 'Single bonds only'});
+def('m13', 13, 'NH2OH', 2, 'N O H H H', '0-1 0-2 0-3 1-4', {cl: 'N', sec: 'Single bonds only'});
+def('m14', 14, 'HONO', 2, 'N O O H', '0=1 0-2 2-3', {cl: 'N', sec: 'One double bond'});
+def('m15', 15, 'HCOOH', 2, 'C O O H H', '0=1 0-2 0-3 2-4', {cl: 'C', sec: 'One double bond'});
+def('m16', 16, 'HOCN', 2, 'C O N H', '0-1 0#2 1-3', {cl: 'C', sec: 'One triple bond'});
+def('m17', 17, 'CO2', 2, 'C O O', '0=1 0=2', {cl: 'C', sec: 'Two double bonds'});
+def('m18', 18, 'C3H4', 2, 'C C C H H H H', '0=1 0=2 1-3 1-4 2-5 2-6', {cl: 'central C', sec: 'Two double bonds'});
+const P1 = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'], P2 = ['m11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18'];
+/* unknown models the "instructor provides": every one fits the kit (4 H, 3 C, 2 each of N O Cl Br I, 5 short + 4 long connectors) */
+const POOL = {CH4: ['C H H H H', '0-1 0-2 0-3 0-4'], CH3OH: ['C O H H H H', '0-1 0-2 0-3 0-4 1-5'], CH3Cl: ['C Cl H H H', '0-1 0-2 0-3 0-4'],
+  CH3Br: ['C Br H H H', '0-1 0-2 0-3 0-4'], CH3I: ['C I H H H', '0-1 0-2 0-3 0-4'], CH2ClBr: ['C Cl Br H H', '0-1 0-2 0-3 0-4'],
+  HCN: ['C N H', '0#1 0-2'], CH2O: ['C O H H', '0=1 0-2 0-3'], CH3CN: ['C C N H H H', '0-1 1#2 0-3 0-4 0-5'],
+  NH2Cl: ['N Cl H H', '0-1 0-2 0-3'], HOCl: ['O Cl H', '0-1 0-2'], C2H3Br: ['C C Br H H H', '0=1 1-2 0-3 0-4 1-5']};
+const POOLK = Object.keys(POOL);
+const UTC = {};
+const UT = i => { const f = S().unk[i]; return UTC[f] || (UTC[f] = {id: 'u' + i, f, g: T(...POOL[f])}); };
+const centerOf = g => { let r = 0; const sc = i => nbrs(g, i).length * 10 + (g.a[i].el !== 'H' ? 1 : 0); for (let i = 1; i < g.a.length; i++) if (sc(i) > sc(r)) r = i; return r; };
+/* VSEPR answer for one atom */
+const EGN = {1: 'linear', 2: 'linear', 3: 'trigonal planar', 4: 'tetrahedral'};
+function vsepr(g, i){ const nb = nbrs(g, i).length, lp = idealLP(g, i), n = nb + lp;
+  const mg = nb === 1 ? 'linear' : ({'2,0': 'linear', '3,0': 'trigonal planar', '3,1': 'bent', '4,0': 'tetrahedral', '4,1': 'trigonal pyramidal', '4,2': 'bent'})[n + ',' + lp];
+  return {n, nb, lp, eg: EGN[n], mg}; }
+const aroundTxt = D => D.cl || MOL[D.id].g.a[D.c].el;
+
+/* ======================= (4) isomorphism and checkers ======================= */
+/* backtracking match of two small graphs on element labels (+ bond orders, + lone pairs) */
+function iso(A, B, useOrder = true, useLP = false){ const n = A.a.length;
+  if (n !== B.a.length || A.b.length !== B.b.length) return false;
+  const adj = g => { const m = g.a.map(() => new Map()); g.b.forEach(b => { m[b.i].set(b.j, b.o); m[b.j].set(b.i, b.o); }); return m; };
+  const aA = adj(A), aB = adj(B);
+  const sig = (g, m, i) => g.a[i].el + '|' + [...m[i]].map(([j, o]) => g.a[j].el + (useOrder ? o : '')).sort().join(',') + (useLP ? '|' + (g.a[i].lp || 0) : '');
+  const sA = A.a.map((_, i) => sig(A, aA, i)), sB = B.a.map((_, i) => sig(B, aB, i));
+  if ([...sA].sort().join(';') !== [...sB].sort().join(';')) return false;
+  const order = [], seen = new Set(); for (let s = 0; s < n; s++){ if (seen.has(s)) continue; const q = [s]; seen.add(s); while (q.length){ const v = q.shift(); order.push(v); aA[v].forEach((_, w) => { if (!seen.has(w)){ seen.add(w); q.push(w); } }); } }
+  const map = new Array(n).fill(-1), used = new Array(n).fill(false);
+  const rec = k => { if (k === n) return true; const i = order[k];
+    for (let j = 0; j < n; j++){ if (used[j] || sA[i] !== sB[j]) continue; let ok = true;
+      for (const [p, o] of aA[i]){ if (map[p] < 0) continue; const q = map[p]; if (!aB[j].has(q) || (useOrder && aB[j].get(q) !== o)){ ok = false; break; } }
+      if (!ok) continue; map[i] = j; used[j] = true; if (rec(k + 1)) return true; map[i] = -1; used[j] = false; }
+    return false; };
+  return rec(0); }
+function baseCheck(g, Tg, f, what){
+  if (!g.a.length) return {msg: what === 'model' ? 'Add balls from the kit first.' : 'Add the atoms first.', empty: true};
+  const ca = counts(g), ct = counts(Tg);
+  for (const el of new Set([...Object.keys(ct), ...Object.keys(ca)])) if ((ca[el] || 0) !== (ct[el] || 0))
+    return {msg: `${fm(f)} has ${plural(ct[el] || 0, el + ' atom')}. Your ${what} has ${ca[el] || 0}.`};
+  const p = pieces(g); if (p > 1) return {msg: `Every atom has to be joined into one molecule. Your ${what} is in ${p} separate pieces.`};
+  return null; }
+function holesText(g){ const L2 = g.a.map((_, i) => [i, holesLeft(g, i)]).filter(x => x[1] > 0), tot = L2.reduce((s, x) => s + x[1], 0);
+  return {tot, txt: L2.map(([i, h]) => (h > 1 ? h + ' on ' : 'on ') + nm(g, i)).join(', ')}; }
+const ISOMER = 'That is a real molecule, but a different one (an isomer). Read the formula left to right: it shows which atoms are bonded.';
+function checkModel(g, Tg, f){ const b = baseCheck(g, Tg, f, 'model'); if (b) return b;
+  const h = holesText(g); if (h.tot) return {msg: `Holes left: ${h.tot} (${h.txt}). A correct model has every hole filled.`};
+  if (iso(g, Tg, true)) return {ok: true};
+  return {msg: ISOMER, isomer: true}; }
+const BONDRULE = 'Count how many bonds each atom usually makes: C 4, N 3, O 2, H and the halogens 1 (the same as the holes on the kit balls).';
+function checkLewis(g, Tg, f, VE){ const b = baseCheck(g, Tg, f, 'structure'); if (b) return b;
+  if (!iso(g, Tg, false)) return {msg: 'Check which atoms are bonded to which. Read the formula left to right: it shows which atoms are bonded.', skeleton: true};
+  const u = usedE(g), short = g.a.map((x, i) => i).filter(i => elec(g, i) < capOf(g.a[i].el));
+  const shortTxt = () => { const i = short[0]; return `${nm(g, i)} has ${elec(g, i)} electrons around it; it needs ${capOf(g.a[i].el)}.`; };
+  if (u > VE) return {msg: `Too many electrons: you used ${u}, but ${fm(f)} has ${VE} valence electrons.`};
+  if (u < VE) return {msg: `You used ${u} of ${VE} electrons. ${short.length ? shortTxt() + ' ' : ''}Place the rest as lone pairs.`};
+  if (short.length) return {msg: `${short.length > 1 ? short.slice(0, 3).map(i => nm(g, i)).join(' and ') + ' do not have octets. ' : ''}${shortTxt()} Every atom except H needs an octet; H needs a duet. You have the right number of electrons, so try sharing more of them: turn a lone pair into another bond.`};
+  if (!iso(g, Tg, true, true)) return {msg: 'Every atom has an octet, but this is not the best structure. ' + BONDRULE};
+  return {ok: true}; }
+function checkFormula(raw, Tg){ const p = parseF(raw); if (p.msg) return {msg: p.msg, empty: !String(raw || '').trim()};
+  const c = counts(Tg); if (sameCounts(p.m, c)) return {ok: true};
+  const sameEls = Object.keys(p.m).sort().join() === Object.keys(c).sort().join();
+  return {msg: sameEls ? 'You have the right elements. Count the balls of each color again.' : 'Check the colors: Table 1 (📋 References) shows which element each color is.'}; }
+
+/* ======================= (5) builder operations (pure: they return a new graph or a message) ======================= */
+/* cfg = {mode: 'model' | 'lewis' | 'lp', lim: {el: most allowed}} */
+function canAdd(g, i, add, cfg){ const A = g.a[i], E = EL[A.el];
+  if (cfg.mode === 'model'){ const have = bsum(g, i); if (have + add > E.holes) return {msg: `${E.name} has only ${plural(E.holes, 'hole')}.`, note: `Tried a ${ORD(have + add)} bond on ${A.el}.`}; return null; }
+  const e = elec(g, i) + 2 * add;
+  if (e > capOf(A.el)) return A.el === 'H' ? {msg: 'Hydrogen shares only 2 electrons: one single bond.', note: 'Tried a 2nd bond on H.'}
+    : {msg: `${nm(g, i)} would have ${e} electrons around it, but ${E.name.toLowerCase()} holds at most 8 (an octet).${A.lp ? ' Take a lone pair off it first.' : ''}`, note: `Tried to put more than 8 electrons on ${A.el}.`};
+  return null; }
+function opAdd(g, el, cfg, sel){ const have = counts(g)[el] || 0, max = cfg.lim[el] || 0, E = EL[el];
+  if (have >= max) return cfg.mode === 'model' ? {msg: `No more ${E.color} balls: the kit has only ${max} ${E.name.toLowerCase()}.`, note: `Ran out of ${E.color} ${E.name.toLowerCase()} balls (the kit has ${max}).`}
+    : {msg: `The formula has only ${plural(max, el + ' atom')}.`};
+  const h = cp(g); h.a.push({el, lp: 0}); const i = h.a.length - 1;
+  if (sel != null && sel < g.a.length){ const r = opBond(h, sel, i, cfg);
+    if (r.g) return {g: r.g, msg: `Added ${nm(r.g, i)}, bonded to ${nm(r.g, sel)}.`, keepSel: true};
+    return {g: h, msg: `Added ${nm(h, i)} on its own: ${r.msg}`, note: r.note, selNew: i}; }
+  return {g: h, msg: `Added ${nm(h, i)}. It is selected: tap a ball to bond another atom to it.`, selNew: i}; }
+function opBond(g, i, j, cfg){ if (i === j) return {msg: ''};
+  const bi = findB(g, i, j); if (bi >= 0) return opCycle(g, bi, cfg);
+  if (cfg.mode === 'model' && conn(g).short >= KIT.short) return {msg: `No short connectors left: the kit has ${KIT.short}.${g.b.some(x => x.o === 1) ? ' Turning a single bond into a double or triple bond frees its short connector.' : ''}`, note: 'Ran out of short connectors.'};
+  const x = canAdd(g, i, 1, cfg) || canAdd(g, j, 1, cfg); if (x) return x;
+  const h = cp(g); h.b.push({i, j, o: 1});
+  return {g: h, msg: `Bonded ${nm(h, i)} and ${nm(h, j)} with a single bond${cfg.mode === 'model' ? ' (one short connector)' : ''}.`}; }
+const BW = ['', 'single', 'double', 'triple'];
+function opCycle(g, bi, cfg){ const b = g.b[bi], o = b.o, o2 = o % 3 + 1, h = cp(g), lab = `${nm(g, b.i)}–${nm(g, b.j)}`, model = cfg.mode === 'model';
+  const toSingle = (pre, note) => { if (model && conn(g).short >= KIT.short) return {msg: pre + 'No short connector is free for a single bond. Remove a bond first.', note};
+    h.b[bi].o = 1; return {g: h, msg: pre + `${lab} is a single bond again.`, note}; };
+  if (o2 === 1) return toSingle('');
+  const add = o2 - o; let z = canAdd(g, b.i, add, cfg) || canAdd(g, b.j, add, cfg);
+  if (!z && model){ const longNow = conn(g).long - (o > 1 ? o : 0); if (longNow + o2 > KIT.long){ const left = KIT.long - longNow, dbl = g.b.filter((x, k) => k !== bi && x.o === 2).length;
+    z = {msg: `A ${BW[o2]} bond needs ${o2} long connectors, but only ${left} ${left === 1 ? 'is' : 'are'} left (the kit has ${KIT.long}).`, note: o2 === 2 ? `Ran out of long connectors (tried a ${ORD(dbl + 1)} double bond).` : 'Ran out of long connectors (tried a triple bond).'}; } }
+  if (!z){ h.b[bi].o = o2; return {g: h, msg: `${lab} is now a ${BW[o2]} bond${model ? ` (${o2} long connectors)` : ''}.`}; }
+  if (o === 1) return {msg: z.msg + ' It stays single.', note: z.note};
+  return toSingle(z.msg + ' ', z.note); }
+function opLP(g, i){ const A = g.a[i], lp = A.lp || 0, h = cp(g);
+  if (A.el === 'H') return {msg: 'Hydrogen never has a lone pair: its one bond already gives it a duet.'};
+  if (lp + 1 > 3 || elec(g, i) + 2 > 8){ if (!lp) return {msg: `${nm(g, i)} already has 8 electrons from its bonds: there is no room for a lone pair.`};
+    h.a[i].lp = 0; return {g: h, msg: `${nm(g, i)}: back to 0 lone pairs (one more would give it more than 8 electrons).`}; }
+  h.a[i].lp = lp + 1; return {g: h, msg: `${nm(g, i)}: ${plural(lp + 1, 'lone pair')}, ${elec(h, i)} electrons around it.`}; }
+function opRmAtom(g, i){ const lab = nm(g, i);
+  const h = {a: g.a.filter((_, k) => k !== i).map(x => ({...x})), b: g.b.filter(x => x.i !== i && x.j !== i).map(x => ({i: x.i > i ? x.i - 1 : x.i, j: x.j > i ? x.j - 1 : x.j, o: x.o}))};
+  return {g: h, msg: `Removed ${lab} and its bonds.`}; }
+function opRmBond(g, bi){ const b = g.b[bi], h = cp(g); h.b.splice(bi, 1); return {g: h, msg: `Removed the ${nm(g, b.i)}–${nm(g, b.j)} bond.`}; }
+
+/* ======================= (6) 2-D auto-layout and drawings ======================= */
+/* Lewis-style grid layout: each component is a tree walk on a square grid (bonds along the 4 directions), heavy atoms keep
+   going straight, H and halogens go to the sides; loose atoms are packed in rows. Lone pairs and empty holes take the free directions. */
+const narrow = () => (($('station') || document.body).clientWidth || innerWidth) < 560;
+function layout2d(g, maxCols){ const n = g.a.length, P = new Array(n), heavy = i => g.a[i].el !== 'H' && nbrs(g, i).length > 1, adjl = i => nbrs(g, i).map(x => x.k);
+  const seen = new Array(n).fill(false), comps = [];
+  for (let s = 0; s < n; s++){ if (seen[s]) continue; const comp = [], st = [s]; seen[s] = true; while (st.length){ const v = st.pop(); comp.push(v); adjl(v).forEach(w => { if (!seen[w]){ seen[w] = true; st.push(w); } }); } comps.push(comp.sort((a, b) => a - b)); }
+  const blocks = comps.map(comp => { const occ = new Map(), Q = [], pos = new Map(), key = (x, y) => x + ',' + y;
+    const put = (v, x, y) => { pos.set(v, [x, y]); occ.set(key(x, y), v); };
+    const crowd = (x, y) => { let c = 0; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (occ.has(key(x + dx, y + dy))) c++; return c; };
+    const ecc = i => { const d = new Map([[i, 0]]), q = [i]; let m = 0; while (q.length){ const v = q.shift(); adjl(v).forEach(w => { if (!d.has(w)){ d.set(w, d.get(v) + 1); m = Math.max(m, d.get(w)); q.push(w); } }); } return m; };
+    let root = comp[0]; const sc = i => -ecc(i) * 100 + adjl(i).length * 10 + (g.a[i].el !== 'H' ? 1 : 0); comp.forEach(i => { if (sc(i) > sc(root)) root = i; });
+    put(root, 0, 0); Q.push({v: root, d: null});
+    while (Q.length){ const {v, d} = Q.shift(), [x, y] = pos.get(v);
+      const kids = adjl(v).filter(w => !pos.has(w)).sort((a, b) => heavy(b) - heavy(a) || a - b);
+      for (const w of kids){ let cand;
+        if (!d) cand = [[1, 0], [-1, 0], [0, -1], [0, 1]];
+        else { const p1 = [-d[1], d[0]], p2 = [d[1], -d[0]], pp = crowd(x + p1[0], y + p1[1]) <= crowd(x + p2[0], y + p2[1]) ? [p1, p2] : [p2, p1]; cand = heavy(w) ? [d, ...pp] : [...pp, d]; }
+        let done = false;
+        for (const dd of cand){ if (!occ.has(key(x + dd[0], y + dd[1]))){ put(w, x + dd[0], y + dd[1]); Q.push({v: w, d: dd}); done = true; break; } }
+        if (!done){ outer: for (let r = 1; r < 6; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || occ.has(key(x + dx, y + dy))) continue;
+            put(w, x + dx, y + dy); Q.push({v: w, d: [Math.sign(dx), dx ? 0 : Math.sign(dy)]}); break outer; } } } }
+    let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity; pos.forEach(([x, y]) => { mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); });
+    return {pos, mx, my, w: Mx - mx + 1, h: My - my + 1, single: comp.length === 1}; });
+  const order = [...blocks.filter(b => !b.single), ...blocks.filter(b => b.single)];
+  let cx = 0, cy = 0, rowH = 0, W = 0, H = 0, prevSingle = null;
+  order.forEach(b => { const gap = cx > 0 ? (prevSingle && b.single ? 0.15 : 0.45) : 0;
+    if (cx > 0 && cx + gap + b.w > maxCols + 0.01){ cx = 0; cy += rowH + 0.35; rowH = 0; }
+    const ox = cx + (cx > 0 ? gap : 0); b.pos.forEach(([x, y], v) => { P[v] = [ox + x - b.mx, cy + y - b.my]; });
+    cx = ox + b.w; rowH = Math.max(rowH, b.h); W = Math.max(W, cx); H = Math.max(H, cy + b.h); prevSingle = b.single; });
+  return {P, W, H}; }
+/* frame: grid units -> viewBox units (100 per bond), with margins; small drawings are centered in a minimum frame */
+function frame(Lo, m = .75, minW = 300, minH = 170){ let VW = (Lo.W - 1 + 2 * m) * 100, VH = (Lo.H - 1 + 2 * m) * 100; const ox = Math.max(0, (minW - VW) / 2), oy = Math.max(0, (minH - VH) / 2);
+  VW = Math.max(VW, minW); VH = Math.max(VH, minH); const C = Lo.P.map(p => p ? [(p[0] + m) * 100 + ox, (p[1] + m) * 100 + oy] : [VW / 2, VH / 2]); return {VW, VH, C}; }
+/* free directions around atom i (for lone pairs and empty holes), as far from its bonds as possible */
+const CANDS = [-90, 90, 180, 0, -135, -45, 135, 45].map(d => d * Math.PI / 180);
+const adiff = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+function slotAngles(g, C, i, count){ const B = nbrs(g, i).map(x => Math.atan2(C[x.k][1] - C[i][1], C[x.k][0] - C[i][0])), out = [];
+  for (let k = 0; k < count; k++){ let best = null, bs = -1;
+    CANDS.forEach(a => { if (out.some(o => adiff(o, a) < 0.1)) return; const taken = [...B, ...out]; const s = taken.length ? Math.min(...taken.map(t => adiff(t, a))) : Math.PI; if (s > bs + 1e-6){ bs = s; best = a; } });
+    out.push(best == null ? k : best); }
+  return out; }
+const f1 = v => (+v).toFixed(1);
+const lineS = (x1, y1, x2, y2, c, w) => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+/* bonds, lone pairs (Lewis) or empty holes (model) */
+function core(g, C, mode, o = {}){ let s = ''; const trim = o.trim || 0, dist = o.dist || 46, model = mode === 'model';
+  g.b.forEach(b => { const [x1, y1] = C[b.i], [x2, y2] = C[b.j]; let dx = x2 - x1, dy = y2 - y1; const L0 = Math.hypot(dx, dy) || 1; dx /= L0; dy /= L0; const nx = -dy, ny = dx;
+    const ax = x1 + dx * trim, ay = y1 + dy * trim, bx = x2 - dx * trim, by = y2 - dy * trim, offs = b.o === 1 ? [0] : b.o === 2 ? [-1, 1] : [-1, 0, 1];
+    if (model){ if (b.o === 1) s += lineS(ax, ay, bx, by, '#4b5563', 13) + lineS(ax, ay, bx, by, '#aab2bb', 8.5) + lineS(ax + nx * 2, ay + ny * 2, bx + nx * 2, by + ny * 2, '#e5e9ed', 2);
+      else offs.forEach(k => { const off = k * (b.o === 2 ? 9 : 11), mx = (ax + bx) / 2 + nx * off * 1.7, my = (ay + by) / 2 + ny * off * 1.7, p = `M${f1(ax + nx * off * .5)} ${f1(ay + ny * off * .5)} Q${f1(mx)} ${f1(my)} ${f1(bx + nx * off * .5)} ${f1(by + ny * off * .5)}`;
+        s += `<path d="${p}" stroke="#4b5563" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${p}" stroke="#b9c0c8" stroke-width="4.2" fill="none" stroke-linecap="round"/>`; }); }
+    else offs.forEach(k => { const off = k * (b.o === 2 ? 6 : 8); s += lineS(ax + nx * off, ay + ny * off, bx + nx * off, by + ny * off, '#1e293b', 3.6); }); });
+  g.a.forEach((x, i) => { const n = model ? Math.max(0, holesLeft(g, i)) : (x.lp || 0); if (!n) return;
+    slotAngles(g, C, i, n).forEach(a => { const px = C[i][0] + Math.cos(a) * dist, py = C[i][1] + Math.sin(a) * dist;
+      if (model) s += `<circle cx="${f1(px)}" cy="${f1(py)}" r="7.5" fill="#fff" stroke="#334155" stroke-width="2.4"/>`;
+      else { const qx = -Math.sin(a) * 6.5, qy = Math.cos(a) * 6.5; s += `<circle cx="${f1(px + qx)}" cy="${f1(py + qy)}" r="4.6" fill="#1e293b"/><circle cx="${f1(px - qx)}" cy="${f1(py - qy)}" r="4.6" fill="#1e293b"/>`; } }); });
+  return s; }
+const ballGrad = el => { const c = EL[el].c; return el === 'H' ? 'radial-gradient(circle at 35% 30%,#ffffff,#eceee9 55%,#a9aea6)' : `radial-gradient(circle at 35% 30%,${Art.light(c, .5)},${c} 55%,${Art.dark(c, .38)})`; };
+let GID = 0;
+function gradDefs(p, els){ return [...new Set(els)].map(el => { const c = EL[el].c, hi = el === 'H' ? '#ffffff' : Art.light(c, .55), lo = el === 'H' ? '#a3a89f' : Art.dark(c, .45);
+  return `<radialGradient id="${p}${el}" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="${hi}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${lo}"/></radialGradient>`; }).join(''); }
+/* static picture of a graph: 'lewis' (symbols, lines, dots) or 'model' (kit balls, connectors, empty holes) */
+function drawSVG(g, mode, o = {}){ if (!g.a.length) return '<p class="tip">—</p>';
+  const Lo = layout2d(g, o.cols || 5), F = frame(Lo, .62, 220, 150), C = F.C, p = 'd' + (++GID) + '_', model = mode === 'model';
+  let s = core(g, C, mode, {trim: model ? 0 : 23, dist: model ? 38 : 31});
+  g.a.forEach((x, i) => { const [cx, cy] = C[i];
+    if (model){ const r = 15 + EL[x.el].r * 30; s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#7b8178' : Art.dark(EL[x.el].c, .5)}" stroke-width="1.5"/><text x="${f1(cx)}" y="${f1(cy + 8)}" text-anchor="middle" font-size="22" font-weight="800" fill="${EL[x.el].tx}">${x.el}</text>`; }
+    else s += `<text x="${f1(cx)}" y="${f1(cy + 12)}" text-anchor="middle" font-size="34" font-weight="800" fill="#14232f">${x.el}</text>`; });
+  return `<svg viewBox="0 0 ${f1(F.VW)} ${f1(F.VH)}" role="img" aria-label="${esc(o.label || (model ? 'Model drawing' : 'Lewis structure'))}" style="width:100%;max-width:${o.max || 220}px;height:auto"><defs>${model ? gradDefs(p, g.a.map(x => x.el)) : ''}</defs>${s}</svg>`; }
+const bondListTxt = g => g.b.map(b => `${nm(g, b.i)}–${nm(g, b.j)} ${BW[b.o]}`).join(', ');
+const lewisLabel = (g, f) => `Lewis structure of ${f}. Bonds: ${bondListTxt(g) || 'none'}. Lone pairs: ${g.a.map((x, i) => x.lp ? `${nm(g, i)} ${x.lp}` : '').filter(Boolean).join(', ') || 'none'}.`;
+
+/* ======================= (7) VSEPR 3-D coordinates, renderer and viewer ======================= */
+const V3 = {add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len: a => Math.hypot(a[0], a[1], a[2])};
+const unit = a => V3.mul(a, 1 / (V3.len(a) || 1));
+const ALPHA = {2: Math.PI, 3: 2 * Math.PI / 3, 4: Math.acos(-1 / 3)};
+const IDEAL = {2: 180, 3: 120, 4: 109.5};
+/* k electron domains: the first along a, the rest at the ideal angle from it, spread around a starting at azimuth th from u */
+function idealSet(k, a, u, th){ const w = V3.cross(a, u), out = [a]; if (k < 2) return out; const al = ALPHA[k];
+  for (let j = 0; j < k - 1; j++){ const ph = th + j * 2 * Math.PI / (k - 1);
+    out.push(unit(V3.add(V3.mul(a, Math.cos(al)), V3.mul(V3.add(V3.mul(u, Math.cos(ph)), V3.mul(w, Math.sin(ph))), Math.sin(al))))); }
+  return out; }
+const perpOf = a => unit(V3.cross(a, Math.abs(a[0]) < .9 ? [1, 0, 0] : [0, 1, 0]));
+const BR = el => EL[el].r * 1.3;
+const blen = (g, i, j, o) => (EL[g.a[i].el].cov + EL[g.a[j].el].cov) * [1, .87, .78][o - 1] * 1.45;
+function geom3d(g){ const n = g.a.length, P = new Array(n), LPD = g.a.map(() => []), lp = g.a.map((_, i) => idealLP(g, i)), F = new Array(n);
+  const heavy = i => g.a[i].el !== 'H', steric = i => nbrs(g, i).length + lp[i];
+  const sorted = i => nbrs(g, i).sort((x, y) => heavy(y.k) - heavy(x.k) || x.k - y.k);
+  let compX = 0;
+  for (let s0 = 0; s0 < n; s0++){ if (P[s0]) continue;
+    let root = s0; /* best root in this component */
+    const comp = [], st = [s0], vis = new Set([s0]); while (st.length){ const v = st.pop(); comp.push(v); nbrs(g, v).forEach(x => { if (!vis.has(x.k)){ vis.add(x.k); st.push(x.k); } }); }
+    const sc = i => nbrs(g, i).length * 10 + (heavy(i) ? 1 : 0); comp.forEach(i => { if (sc(i) > sc(root)) root = i; });
+    P[root] = [compX, 0, 0]; F[root] = {ax: null, u: [0, 1, 0], th: 0, par: -1, po: 0}; compX += 6;
+    const Q = [root];
+    while (Q.length){ const i = Q.shift(), fr = F[i], k = Math.max(1, steric(i)), nb = sorted(i), kids = nb.filter(x => x.k !== fr.par && !P[x.k]);
+      if (!nb.length && !lp[i]) continue;
+      const set = fr.ax ? idealSet(k, fr.ax, fr.u, fr.th) : idealSet(k, [1, 0, 0], [0, 1, 0], 0);
+      const doms = fr.ax ? set.slice(1) : set.slice();
+      kids.forEach((x, m) => { const d = doms[m]; if (!d) return; P[x.k] = V3.add(P[i], V3.mul(d, blen(g, i, x.k, x.o)));
+        const ax = V3.mul(d, -1); let u = null, th = Math.PI;
+        const pool = [...(fr.ax ? [set[0]] : []), ...doms.slice(0, kids.length).filter(v => v !== d), ...doms.slice(kids.length)];
+        for (const v of pool){ const pr = V3.sub(v, V3.mul(d, V3.dot(v, d))); if (V3.len(pr) > .2){ u = unit(pr); break; } }
+        if (!u){ /* i is linear: carry the reference plane through it; cumulated double bonds (allene, CO2) turn it a quarter turn */
+          u = V3.len(V3.sub(fr.u, V3.mul(d, V3.dot(fr.u, d)))) > .2 ? unit(V3.sub(fr.u, V3.mul(d, V3.dot(fr.u, d)))) : perpOf(d);
+          const other = fr.ax ? fr.po : (m > 0 ? kids[0].o : 0); th = (fr.ax ? fr.th : 0) + (other === 2 && x.o === 2 ? Math.PI / 2 : 0) + (fr.ax ? 0 : Math.PI); }
+        else if (steric(i) === 4 && steric(x.k) === 4 && lp[i] && lp[x.k]) th = 2 * Math.PI / 3; /* gauche, like H2O2 and N2H4 */
+        F[x.k] = {ax, u, th, par: i, po: x.o}; Q.push(x.k); });
+      LPD[i] = doms.slice(kids.length, kids.length + lp[i]); } }
+  const cen = P.reduce((s, p) => V3.add(s, p), [0, 0, 0]).map(v => v / Math.max(1, n));
+  const Pc = P.map(p => V3.sub(p, cen)); let rad = 2.3;
+  Pc.forEach((p, i) => { rad = Math.max(rad, V3.len(p) + BR(g.a[i].el) + (lp[i] ? .8 : .1)); });
+  return {P: Pc, LPD, lp, rad}; }
+function angleList(g, geo){ const out = []; g.a.forEach((_, i) => { const nb = nbrs(g, i); if (nb.length < 2) return; const k = nb.length + geo.lp[i];
+  for (let a = 0; a < nb.length; a++) for (let b = a + 1; b < nb.length; b++){ const u = V3.sub(geo.P[nb[a].k], geo.P[i]), v = V3.sub(geo.P[nb[b].k], geo.P[i]);
+    out.push({i, k, got: Math.acos(clamp(V3.dot(u, v) / V3.len(u) / V3.len(v), -1, 1)) * 180 / Math.PI, want: ALPHA[k] * 180 / Math.PI}); } }); return out; }
+const rotP = (yaw, pitch) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cpp = Math.cos(pitch), sp = Math.sin(pitch);
+  return p => { const x = p[0] * cy + p[2] * sy, z = -p[0] * sy + p[2] * cy, y = p[1]; return [x, y * cpp - z * sp, y * sp + z * cpp]; }; };
+/* ball-and-stick picture: balls with shading and their symbol, gray connectors (1 short rigid, or 2-3 long flexible), depth-sorted */
+function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rotP(v.yaw, v.pitch), s = Math.min(W, H) * .49 / geo.rad, p = 'q' + (++GID) + '_', items = [];
+  const Q = geo.P.map(R), X = q => W / 2 + s * q[0], Y = q => H / 2 - s * q[1];
+  g.a.forEach((x, i) => { const q = Q[i], r = BR(x.el) * s, cx = X(q), cy = Y(q), E = EL[x.el];
+    items.push({z: q[2], d: `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#868b83' : Art.dark(E.c, .55)}" stroke-width="1.2"/><ellipse cx="${f1(cx - r * .33)}" cy="${f1(cy - r * .38)}" rx="${f1(r * .3)}" ry="${f1(r * .2)}" fill="#fff" opacity=".45"/><text x="${f1(cx)}" y="${f1(cy + r * .34)}" text-anchor="middle" font-size="${f1(r * .95)}" font-weight="800" fill="${E.tx}">${x.el}</text>`});
+    if (o.lp) geo.LPD[i].forEach(d => { const q2 = R(d), lc = V3.add(q, V3.mul(q2, BR(x.el) + .36)), ex = X(lc), ey = Y(lc), sxy = Math.hypot(q2[0], q2[1]);
+      const rot = Math.atan2(-q2[1], q2[0]) * 180 / Math.PI, rx = .42 * s * (.42 + .58 * sxy), ry = .27 * s;
+      items.push({z: q[2] + q2[2] * .6, d: `<g transform="translate(${f1(ex)} ${f1(ey)}) rotate(${f1(rot)})"><ellipse rx="${f1(rx)}" ry="${f1(ry)}" fill="#8b5cf6" fill-opacity=".22" stroke="#7c3aed" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="4 3"/><circle cx="${f1(rx * .25)}" cy="-4" r="2.6" fill="#5b21b6" opacity=".7"/><circle cx="${f1(rx * .25)}" cy="4" r="2.6" fill="#5b21b6" opacity=".7"/></g>`}); }); });
+  g.b.forEach(b => { const qa = Q[b.i], qb = Q[b.j], ax = X(qa), ay = Y(qa), bx = X(qb), by = Y(qb), mx = (ax + bx) / 2, my = (ay + by) / 2; let dx = bx - ax, dy = by - ay; const l = Math.hypot(dx, dy);
+    let nx = 0, ny = 1; if (l > 1e-3){ nx = -dy / l; ny = dx / l; }
+    const half = (x1, y1, x2, y2, side) => { if (b.o === 1) return lineS(x1, y1, x2, y2, '#4b5563', f1(.17 * s)) + lineS(x1, y1, x2, y2, '#a9b1ba', f1(.11 * s)) + lineS(x1 + nx * .03 * s, y1 + ny * .03 * s, x2 + nx * .03 * s, y2 + ny * .03 * s, '#e8ecef', f1(.025 * s));
+      return (b.o === 2 ? [-1, 1] : [-1, 0, 1]).map(k => { const off = k * .12 * s, c1x = x1 + nx * off * .5, c1y = y1 + ny * off * .5, ex = x2 + nx * off * 1.5, ey = y2 + ny * off * 1.5, kx = (x1 + x2) / 2 + nx * off * 1.25, ky = (y1 + y2) / 2 + ny * off * 1.25;
+        const d = `M${f1(c1x)} ${f1(c1y)} Q${f1(kx)} ${f1(ky)} ${f1(ex)} ${f1(ey)}`; return `<path d="${d}" stroke="#4b5563" stroke-width="${f1(.09 * s)}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#bcc3ca" stroke-width="${f1(.05 * s)}" fill="none" stroke-linecap="round"/>`; }).join(''); };
+    items.push({z: qa[2] - 1e-3, d: half(ax, ay, mx, my)}); items.push({z: qb[2] - 1e-3, d: half(bx, by, mx, my)}); });
+  items.sort((a, b) => a.z - b.z);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || 'Ball-and-stick model')}"${o.style ? ` style="${o.style}"` : ''}><defs>${gradDefs(p, g.a.map(x => x.el))}</defs>${items.map(x => x.d).join('')}</svg>`; }
+/* a view angle that keeps the balls apart, for snapshots */
+function bestView(g, geo){ let best = {yaw: .6, pitch: .35}, bs = -1;
+  [.3, .65, 1.0, 1.35, 1.9, 2.5].forEach(yaw => [.3, .55, -.35, .85].forEach(pitch => { const R = rotP(yaw, pitch), Q = geo.P.map(R); let m = 9;
+    for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++){ const d = Math.hypot(Q[i][0] - Q[j][0], Q[i][1] - Q[j][1]) / (BR(g.a[i].el) + BR(g.a[j].el)); m = Math.min(m, d); }
+    if (m > bs + .02){ bs = m; best = {yaw, pitch}; } }));
+  return best; }
+const snapSVG = (g, label, w = 220, h = 165) => { if (!g.a.length) return '—'; const geo = geom3d(g); return svg3d(g, geo, bestView(g, geo), {w, h, label: label || 'Model sketch', style: 'width:100%;max-width:' + w + 'px;height:auto'}); };
+/* what the model looks like, in words (the shape name is given only once it is answered) */
+function desc3d(g, ci, o = {}){ const c = counts(g), at = g.a[ci], nb = nbrs(g, ci), lp = idealLP(g, ci), k = nb.length + lp, X = at.el;
+  let t = 'Atoms: ' + ELS.filter(e => c[e]).map(e => `${c[e]} ${EL[e].color} ${e}`).join(', ') + '. Bonds: ' + (bondListTxt(g) || 'none') + '. ';
+  if (o.reveal) t = `${cap1(o.reveal)} around ${X}. ` + t;
+  const ne = {}; nb.forEach(x => { const e = g.a[x.k].el; ne[e] = (ne[e] || 0) + 1; });
+  const nbTxt = Object.keys(ne).map(e => `${ne[e]} ${e}`).join(' and ');
+  if (nb.length === 1) t += `The two atoms are joined in a straight line.`;
+  else if (nb.length >= 2){ t += `${X} is bonded to ${nbTxt}. The bond angles around ${X} are about ${IDEAL[k]}°. `;
+    if (nb.length === 2) t += k === 2 ? 'The three atoms are in a straight line.' : 'The three atoms are not in a straight line.';
+    else if (nb.length === 3) t += k === 3 ? `${X} and the three atoms bonded to it lie flat, in one plane.` : `${X} sits above the plane of the three atoms bonded to it.`;
+    else t += 'The four bonded atoms point as far apart as they can in 3-D.'; }
+  if (o.lp && lp) t += ` Lone pairs shown: ${X} has ${plural(lp, 'lone pair')}, drawn as faint lobes.`;
+  return t; }
+const VIEWS = {}, VIEWERS = {};
+function viewerHTML(vk, g, o = {}){ const geo = geom3d(g), V = VIEWS[vk] || (VIEWS[vk] = Object.assign({lp: false, turned: 0}, bestView(g, geo)));
+  if (!o.allowLP) V.lp = false; const ci = o.ci != null ? o.ci : centerOf(g);
+  VIEWERS[vk] = {g, geo, ci, o};
+  const d = desc3d(g, ci, {lp: V.lp, reveal: o.reveal});
+  return `<div class="v3" id="v3_${vk}"><div class="v3box" id="v3b_${vk}" tabindex="0" role="group" aria-label="3-D model. Drag sideways, use the turn buttons, or press the arrow keys to turn it." aria-describedby="v3d_${vk}">${svg3d(g, geo, V, {lp: V.lp, label: o.label || '3-D ball-and-stick model'})}</div>
+   <div class="v3ctl"><button type="button" class="btn" data-rot="l" aria-label="Turn left">↺ Left</button><button type="button" class="btn" data-rot="r" aria-label="Turn right">↻ Right</button><button type="button" class="btn" data-rot="u" aria-label="Tilt the top away">⤒ Tilt</button><button type="button" class="btn" data-rot="d" aria-label="Tilt the top toward you">⤓ Tilt</button>${o.allowLP ? `<button type="button" class="btn" data-lpt="1" aria-pressed="${V.lp}">${V.lp ? '◉' : '○'} Show lone pairs</button>` : ''}</div>
+   <p class="tip" id="v3d_${vk}">${esc(d)}</p></div>`; }
+function wireViewer(vk, onTurn){ const box = $('v3b_' + vk), W0 = VIEWERS[vk]; if (!box || !W0) return; const V = VIEWS[vk], wrap = $('v3_' + vk);
+  let raf = 0; const draw = () => { raf = 0; box.innerHTML = svg3d(W0.g, W0.geo, V, {lp: V.lp, label: W0.o.label || '3-D ball-and-stick model'}); };
+  const sched = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  const turned = () => { if (!V.turned){ V.turned = 1; if (onTurn) onTurn(); } };
+  const turn = (dy, dp) => { V.yaw += dy; V.pitch = clamp(V.pitch + dp, -1.45, 1.45); turned(); draw(); };
+  wrap.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { const r = b.dataset.rot; turn(r === 'l' ? -.4 : r === 'r' ? .4 : 0, r === 'u' ? -.35 : r === 'd' ? .35 : 0); });
+  const lb = wrap.querySelector('[data-lpt]'); if (lb) lb.onclick = () => { V.lp = !V.lp; lb.setAttribute('aria-pressed', String(V.lp)); lb.textContent = (V.lp ? '◉' : '○') + ' Show lone pairs'; draw(); $('v3d_' + vk).textContent = desc3d(W0.g, W0.ci, {lp: V.lp, reveal: W0.o.reveal}); };
+  box.addEventListener('keydown', e => { const m = {ArrowLeft: [-.3, 0], ArrowRight: [.3, 0], ArrowUp: [0, -.3], ArrowDown: [0, .3]}[e.key]; if (m){ e.preventDefault(); turn(m[0], m[1]); } });
+  let dr = null;
+  box.addEventListener('pointerdown', e => { if (e.button > 0) return; dr = {x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, t: e.pointerType}; try { box.setPointerCapture(e.pointerId); } catch (_) {} });
+  box.addEventListener('pointermove', e => { if (!dr) return; V.yaw = dr.yaw + (e.clientX - dr.x) * .012; if (dr.t !== 'touch') V.pitch = clamp(dr.pitch + (e.clientY - dr.y) * .012, -1.45, 1.45); if (Math.abs(e.clientX - dr.x) > 6) turned(); sched(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => box.addEventListener(t, () => { dr = null; })); }
+
+/* ======================= (8) answer boxes (3-try rule) ======================= */
+const fresh = () => ({introSeen: 0, mol: {}, ck: {}, cur: {p1: null, p2: null, u: null}, unk: shuffle(POOLK).slice(0, 5)});
+const mol = id => S().mol[id] || (S().mol[id] = {g: G0(), notes: [], built: 0, seen: 0, given: 0});
+const note = (id, t) => { const n = mol(id).notes; if (t && !n.includes(t) && n.length < 14) n.push(t); };
+const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
+function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); if (/^[LMF]_/.test(k)) L.toast('✅ ' + String(msg || 'Correct.').replace(/<[^>]+>/g, '')); }
+function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' (marked as Show Answer in your report)', 'info'); }
+const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+const HINTS = {}, CHECKS = {}, SHOWS = {}, CHOICE = {};
+function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
+  return `<div class="btnrow">${label ? `<button type="button" class="btn primary" data-kc="${k}">${label}</button>` : ''}<button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
+function wireFoot(root){
+  root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at the 📋 References panel.']; c.h = Math.min(H.length, (c.h || 0) + 1);
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc; CHECKS[k](); save(); rer(); refocus(`[data-kc="${k}"]`); });
+  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHOWS[b.dataset.ks](); save(); rer(); refocus(); }); }
+/* keep keyboard focus in the work area after a full re-render */
+function refocus(sel){ const el = (sel && document.querySelector('#station ' + sel)) || document.querySelector('#mw input.num:not([readonly]), #mw .chips .btn:not([disabled]), #mw .bld [data-add], #mw .bld [data-a], #mw .btn.go, #mw .v3box'); if (el) el.focus({preventScroll: true}); }
+const GEOS = ['Linear', 'Trigonal planar', 'Bent', 'Tetrahedral', 'Trigonal pyramidal'];
+function choiceHTML(k, opts, label){ const c = CK(k);
+  return `<div class="lab2" id="lb_${k}">${esc(label)}${SAk(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
+    return `<button type="button" class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}`; }
+function wireChoice(root){ root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, d = CHOICE[k], c = CK(k); if (c.ok) return;
+  c.v = v; if (v === d.want()){ passK(k, esc(v) + '.'); } else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); refocus(c.ok ? null : `[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); }); }
+function regChoice(k, want, why){ CHOICE[k] = {want, why}; SHOWS[k] = () => { CK(k).v = want(); showK(k, esc(want()) + '.'); }; }
+/* typed text box (unknown formulas) */
+function textHTML(k, lab, check){ const c = CK(k);
+  if (c.ok) return `<div class="fld done"><div class="lab2">${esc(lab)}</div><div class="ans">${fm(c.v)}${SAk(k)}</div>${footHTML(k)}</div>`;
+  return `<div class="fld"><label class="f" for="t_${k}">${esc(lab)}</label><div class="inline"><input class="num ${c.t ? 'no' : ''}" id="t_${k}" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(c.v || '')}"><button type="button" class="btn primary" data-kc="${k}" aria-label="Check ${esc(lab)}">✓ Check</button></div>${footHTML(k)}</div>`; }
+function wireText(root){ root.querySelectorAll('input[id^="t_"]').forEach(el => { const k = el.id.slice(2); el.oninput = () => { CK(k).v = el.value; save(); };
+  el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); CK(k).v = el.value; CHECKS[k](); save(); rer(); const n = $('t_' + k); if (n) n.focus({preventScroll: true}); } }; }); }
+
+/* --- calculations (toolkit boxes): valence electrons and electron groups --- */
+const CALC = {};
+function veDef(getG, getF){ return {lab: 'Valence electrons', want: () => veOf(getG()), dec: 0, tolAbs: 0, sci: false,
+  hints: () => { const g = getG(), c = counts(g); return [`Add up the valence electrons of every atom in ${fm(getF())}. An element’s main-group number tells you its valence electrons (📋 References).`,
+    'Set it up: ' + ELS.filter(e => c[e]).map(e => `${e}: ${WORDS[c[e]]} atom${c[e] > 1 ? 's' : ''} × ${EL[e].ve}`).join(' + ') + '. Then add.']; },
+  wrong: v => { const g = getG(), c = counts(g), oct = g.a.reduce((s, x) => s + capOf(x.el), 0), noMult = Object.keys(c).reduce((s, e) => s + EL[e].ve, 0);
+    if (!Number.isInteger(v) || v < 0) return 'Valence electrons are a whole number.';
+    if (v === oct) return 'That is how many electrons the atoms need for full octets and duets. Count the electrons the atoms bring: their valence electrons.';
+    if (v === noMult && Object.values(c).some(x => x > 1)) return 'Count every atom: the subscripts tell you how many of each there are.';
+    if (v === g.a.length) return 'Each atom brings all of its valence electrons, not just one.';
+    return v > veOf(g) ? 'Too many. Check the valence electrons of each element.' : 'Too few. Check the valence electrons of each element and count every atom.'; }}; }
+function grDef(D){ const X = aroundTxt(D), x = () => vsepr(D.g, D.c);
+  return {lab: `Electron groups around ${X}`, want: () => x().n, dec: 0, tolAbs: 0, sci: false,
+    hints: () => [`Count the electron groups around ${X}: each atom bonded to it is one group, whatever the bond (single, double or triple), and each lone pair on it is one group.`, 'Turn on “Show lone pairs” in the 3-D view to see the lone pairs.'],
+    wrong: v => { const z = x(), bo = bsum(D.g, D.c); if (v === z.nb && z.lp) return `You counted the atoms bonded to ${X}. Lone pairs on ${X} count as electron groups too.`;
+      if (v === bo + z.lp && bo !== z.nb) return 'A double or triple bond counts as one electron group, not two or three.';
+      if (v === z.nb + 2 * z.lp && z.lp) return 'A lone pair is two electrons but only one electron group.';
+      return null; }}; }
+const WHYEG = (D, v) => { const n = vsepr(D.g, D.c).n; if (/bent|pyramidal/i.test(v)) return 'Bent and trigonal pyramidal name the shape of the atoms only. Electron group geometry counts every group, lone pairs included.';
+  return `You found ${n} electron groups. Which electron group geometry in Table 2 goes with ${n} groups?`; };
+const WHYMG = (D, v) => { const z = vsepr(D.g, D.c), X = aroundTxt(D);
+  if (v.toLowerCase() === z.eg && z.lp) return `That is the electron group geometry. Lone pairs are invisible in the model: name the shape that ${X} and its bonded atoms make.`;
+  if (!z.lp) return `Look at the 3-D model: does ${X} have any lone pairs? If not, its bonded atoms sit on every electron group.`;
+  return `${X} has lone pairs. In Table 2, use the column for that number of lone pairs.`; };
+const EG_H = ['Electron group geometry depends only on the number of electron groups. Find your number in Table 2 (📋 References).'];
+const MG_H = ['Molecular geometry names the shape of the atoms only. Lone pairs push the atoms but are not part of the name.', 'In Table 2, find the row for your number of groups and the column for the number of lone pairs on that atom.'];
+const LEWIS_H = ['Start with the skeleton: bond the atoms in the order the formula shows. H, Cl, Br and I make one bond each.', 'Give each outer atom (not H) lone pairs until it has an octet, then put any electrons that are left on the inner atoms.', 'An inner atom still short of an octet? Share more: tap a bond to make it double (or triple) and take a lone pair off a neighbor.'];
+const MODEL_H = ['Every hole must be filled: H, Cl, Br and I take 1 connector, O takes 2, N takes 3 and C takes 4.', 'Read the formula left to right: it shows which atoms are bonded to each other.', 'Two bonded atoms that both still have an open hole? Tap their bond to make it double (two long connectors).'];
+const LP_H = ['Lone pairs go on atoms. Add pairs until every atom except H has 8 electrons around it (bonds count 2 electrons each).', 'Check the counter: the electrons you place must add up to the valence electrons.'];
+Object.values(MOL).forEach(D => { const id = D.id; if (D.part === 0) return;
+  CALC['ve_' + id] = Object.assign(veDef(() => D.g, () => D.f), {lab: `Valence electrons in ${D.f}`});
+  if (!D.given){ CALC['gr_' + id] = grDef(D);
+    regChoice('EG_' + id, () => cap1(vsepr(D.g, D.c).eg), v => WHYEG(D, v)); regChoice('MG_' + id, () => cap1(vsepr(D.g, D.c).mg), v => WHYMG(D, v));
+    HINTS['EG_' + id] = () => EG_H; HINTS['MG_' + id] = () => MG_H; }
+  const VE = veOf(D.g);
+  if (D.part === 1){ HINTS['L_' + id] = () => LEWIS_H;
+    CHECKS['L_' + id] = () => { const r = checkLewis(mol(id).g, D.g, D.f, VE); if (r.ok) passK('L_' + id, `Every atom has an octet (H a duet), and you used all ${VE} electrons.`); else if (r.empty) CK('L_' + id).fb = fb(r.msg, 'bad'); else failK('L_' + id, r.msg); };
+    SHOWS['L_' + id] = () => { mol(id).g = cp(D.g); showK('L_' + id, 'Here is the Lewis structure.'); }; }
+  else { HINTS['M_' + id] = () => MODEL_H; HINTS['L_' + id] = () => LP_H;
+    CHECKS['M_' + id] = () => { const r = checkModel(mol(id).g, D.g, D.f); if (r.ok) passK('M_' + id, 'Every hole is filled, and the atoms are bonded the way the formula shows.'); else if (r.empty) CK('M_' + id).fb = fb(r.msg, 'bad'); else failK('M_' + id, r.msg); };
+    SHOWS['M_' + id] = () => { mol(id).g = noLP(D.g); showK('M_' + id, 'Here is the model.'); };
+    CHECKS['L_' + id] = () => { const r = checkLewis(mol(id).g, D.g, D.f, VE); if (r.ok) passK('L_' + id, `Every atom has an octet (H a duet), and you used all ${VE} electrons.`); else if (r.empty) CK('L_' + id).fb = fb(r.msg, 'bad'); else failK('L_' + id, r.msg); };
+    SHOWS['L_' + id] = () => { const g = mol(id).g; g.a.forEach((x, i) => { x.lp = idealLP(g, i); }); showK('L_' + id, 'Here are the lone pairs.'); }; } });
+for (let i = 0; i < 5; i++){ const u = 'u' + i;
+  CALC['ve_' + u] = Object.assign(veDef(() => UT(i).g, () => UT(i).f), {lab: 'Valence electrons'});
+  HINTS['F_' + u] = () => ['Count the balls of each color. Table 1 (📋 References) shows which element each color is, and every ball shows its symbol.', 'Any order is fine (CH₃OH and CH₄O are both correct): just count every atom.'];
+  CHECKS['F_' + u] = () => { const c = CK('F_' + u), r = checkFormula(c.v, UT(i).g); if (r.ok) passK('F_' + u, 'That formula matches the model.'); else if (r.empty) c.fb = fb(r.msg, 'bad'); else failK('F_' + u, r.msg); };
+  SHOWS['F_' + u] = () => { CK('F_' + u).v = UT(i).f; showK('F_' + u, fm(UT(i).f) + '.'); };
+  HINTS['L_' + u] = () => LEWIS_H;
+  CHECKS['L_' + u] = () => { const T0 = UT(i), r = checkLewis(mol(u).g, T0.g, T0.f, veOf(T0.g)); if (r.ok) passK('L_' + u, 'Correct Lewis structure.'); else if (r.empty) CK('L_' + u).fb = fb(r.msg, 'bad'); else failK('L_' + u, r.msg); };
+  SHOWS['L_' + u] = () => { mol(u).g = cp(UT(i).g); showK('L_' + u, 'Here is the Lewis structure.'); }; }
+L.setCalc(CALC);
+
+/* ======================= builder UI ======================= */
+/* ctx = {key, id, mode, lim, VE, ck, label, f} ; the graph lives in mol(id).g */
+const UIS = {};
+const ui = key => UIS[key] || (UIS[key] = {sel: null, tool: 'bond', hist: [], msg: '', cls: ''});
+const atomAria = (g, i, mode, sel) => { const x = g.a[i], E = EL[x.el], nb = nbrs(g, i).length;
+  if (mode === 'model'){ const f = bsum(g, i); return `${longNm(g, i)} (${E.color} ball), ${f} of ${plural(E.holes, 'hole')} filled${sel ? ', selected' : ''}`; }
+  return `${longNm(g, i)}, ${plural(nb, 'bonded atom')}, ${plural(x.lp || 0, 'lone pair')}, ${elec(g, i)} electrons around it${sel ? ', selected' : ''}`; };
+const TIPS = {bond: 'Tap a ball to add an atom; it is selected (orange ring), and each ball you tap next is bonded to it. Tap two atoms to bond them. Tap a bond (or the same two atoms) again for double, then triple.',
+  lp: 'Tap an atom to add a lone pair. Tap again for more; after 3 it goes back to 0.', rm: 'Tap an atom or a bond to remove it.'};
+function builderHTML(ctx){ const g = mol(ctx.id).g, U = ui(ctx.key), mode = ctx.mode, model = mode === 'model';
+  if (mode === 'lp') U.tool = 'lp'; else if (model && U.tool === 'lp') U.tool = 'bond';
+  const cn = counts(g), cc = conn(g);
+  const tray = mode === 'lp' ? '' : `<div class="lab2" id="ty_${ctx.key}">${model ? 'Model kit' : 'Atoms'}</div><div class="tray" role="group" aria-labelledby="ty_${ctx.key}">${ELS.filter(e => ctx.lim[e]).map(e => { const left = ctx.lim[e] - (cn[e] || 0), E = EL[e];
+    return `<button type="button" class="btn ${left ? '' : 'out'}" data-add="${e}" aria-label="Add ${E.name.toLowerCase()}${model ? ` (${E.color} ball, ${plural(E.holes, 'hole')})` : ''}: ${left} left"><span class="ball" style="${model ? `background:${ballGrad(e)};color:${E.tx}` : ''}" aria-hidden="true">${e}</span><span>${model ? `<span class="cw">${cap1(E.color)} </span>` : e + ' '}<small>${left} left</small></span></button>`; }).join('')}</div>`;
+  const tl = mode === 'lp' ? [] : model ? [['bond', '🔗 Bond'], ['rm', '✕ Remove']] : [['bond', '🔗 Bond'], ['lp', '•• Pairs'], ['rm', '✕ Remove']];
+  const tools = `<div class="tools" role="group" aria-label="Tools">${tl.map(([t, l]) => `<button type="button" class="btn" data-tool="${t}" aria-pressed="${U.tool === t}">${l}</button>`).join('')}<button type="button" class="btn" data-undo="1" ${U.hist.length ? '' : 'disabled'}>↶ Undo</button></div>`;
+  const clr = g.a.length ? `<div class="btnrow"><button type="button" class="btn danger" data-clear="1" style="flex:0 1 auto">${mode === 'lp' ? 'Clear all lone pairs' : 'Clear: start over'}</button></div>` : '';
+  let stat;
+  if (model){ const h = holesText(g); stat = `<b>Holes left: ${h.tot}</b>${h.tot ? ` (${esc(h.txt)})` : g.a.length ? ' ✓ every hole is filled' : ''} · Short connectors left: ${KIT.short - cc.short} of ${KIT.short} · Long: ${KIT.long - cc.long} of ${KIT.long}`; }
+  else stat = `<b>Electrons used: ${usedE(g)}${ctx.VE != null ? ' of ' + ctx.VE : ''}</b>${mode === 'lewis' ? ` · Atoms placed: ${g.a.length} of ${Object.values(ctx.lim).reduce((s, x) => s + x, 0)}` : ''}`;
+  const area = areaHTML(ctx, g, U);
+  const lists = g.a.length ? `<div class="lab2" id="bl_${ctx.key}">Bonds ${U.tool === 'rm' ? '(tap one to remove it)' : mode === 'lp' ? '' : '(tap one to change it)'}</div><div class="blist" role="group" aria-labelledby="bl_${ctx.key}">${g.b.length ? g.b.map((b, bi) => `<button type="button" class="btn" data-b="${bi}" data-w="list">${nm(g, b.i)}–${nm(g, b.j)}: ${BW[b.o]}</button>`).join('') : '<span class="tip">No bonds yet.</span>'}</div>
+    <div class="lab2" id="al_${ctx.key}">Atoms</div><div class="blist" role="group" aria-labelledby="al_${ctx.key}">${g.a.map((x, i) => `<button type="button" class="btn" data-a="${i}" data-w="list" aria-pressed="${U.sel === i}" aria-label="${esc(atomAria(g, i, mode, U.sel === i))}">${nm(g, i)}: ${model ? `${Math.max(0, holesLeft(g, i))} open` : `${x.lp || 0} pair${x.lp === 1 ? '' : 's'}, ${elec(g, i)} e⁻`}</button>`).join('')}</div>` : '';
+  return `<div class="bld" id="bld_${ctx.key}">${tray}${tools}<div class="bstat" aria-live="polite">${stat}</div><div class="bmsg ${U.cls}" role="status">${U.msg}</div>
+   ${area}<p class="btip">${TIPS[U.tool]}</p>${footHTML(ctx.ck, ctx.label)}${lists}${clr}</div>`; }
+function areaHTML(ctx, g, U){ const model = ctx.mode === 'model';
+  if (!g.a.length) return `<div class="area empty" role="group" aria-label="Work area">${model ? 'Tap a ball in the kit to put an atom here.' : 'Tap an atom above to put it here.'}</div>`;
+  const Lo = layout2d(g, narrow() ? 4 : 6), F = frame(Lo), C = F.C, pc = (v, t) => (v / t * 100).toFixed(2), wB = `max(44px,${(50 / F.VW * 100).toFixed(2)}%)`;
+  const svg = `<svg viewBox="0 0 ${f1(F.VW)} ${f1(F.VH)}" aria-hidden="true" focusable="false">${core(g, C, model ? 'model' : 'lewis', {dist: 47})}</svg>`;
+  const hs = g.b.map((b, bi) => { const mx = (C[b.i][0] + C[b.j][0]) / 2, my = (C[b.i][1] + C[b.j][1]) / 2;
+    return `<button type="button" class="bh" data-b="${bi}" data-w="area" style="left:${pc(mx, F.VW)}%;top:${pc(my, F.VH)}%" aria-label="Bond ${nm(g, b.i)} to ${nm(g, b.j)}, ${BW[b.o]}. ${U.tool === 'rm' ? 'Tap to remove it.' : ctx.mode === 'lp' ? '' : 'Tap to change it.'}">${['', '–', '=', '≡'][b.o]}</button>`; }).join('');
+  const as = g.a.map((x, i) => { const {k, tot} = idxOf(g, i);
+    return `<button type="button" class="ab ${model ? 'mb' : 'lw'} ${U.sel === i ? 'sel' : ''}" data-a="${i}" data-w="area" style="left:${pc(C[i][0], F.VW)}%;top:${pc(C[i][1], F.VH)}%;width:${wB};${model ? `background:${ballGrad(x.el)};color:${EL[x.el].tx};border-color:${x.el === 'H' ? '#9aa097' : Art.dark(EL[x.el].c, .45)}` : ''}" aria-pressed="${U.sel === i}" aria-label="${esc(atomAria(g, i, ctx.mode, U.sel === i))}">${x.el}${tot > 1 ? `<small aria-hidden="true">${k}</small>` : ''}</button>`; }).join('');
+  return `<div class="area" role="group" aria-label="Work area: ${model ? 'model' : 'Lewis structure'}" style="max-width:${Math.round(F.VW * .96)}px;aspect-ratio:${f1(F.VW)}/${f1(F.VH)}">${svg}${hs}${as}</div>`; }
+const cfgOf = ctx => ({mode: ctx.mode === 'model' ? 'model' : 'lewis', lim: ctx.lim});
+function bApply(ctx, r, focus){ const U = ui(ctx.key), m = mol(ctx.id);
+  if (r.note) note(ctx.id, r.note);
+  if (r.g){ U.hist.push(cp(m.g)); if (U.hist.length > 40) U.hist.shift(); m.g = r.g; }
+  U.msg = r.msg || ''; U.cls = r.note ? 'warn' : ''; save(); bRebuild(ctx, focus); }
+function bRebuild(ctx, focus){ const host = $('bld_' + ctx.key); if (!host) return; const t = document.createElement('div'); t.innerHTML = builderHTML(ctx); const nb = t.firstElementChild; host.replaceWith(nb); wireBuilder(ctx);
+  if (focus){ const el = nb.querySelector(focus) || nb.querySelector('[data-add]') || nb.querySelector('[data-a]'); if (el) el.focus({preventScroll: true}); } }
+function wireBuilder(ctx){ const root = $('bld_' + ctx.key); if (!root) return; const U = ui(ctx.key), m = () => mol(ctx.id), cfg = cfgOf(ctx);
+  root.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const el = b.dataset.add, sel = U.tool === 'bond' ? U.sel : null, r = opAdd(m().g, el, cfg, sel); U.tool = 'bond';
+    if (r.g){ if (r.selNew != null) U.sel = r.selNew; else if (!r.keepSel) U.sel = null; }
+    bApply(ctx, r, `[data-add="${el}"]`); });
+  root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { U.tool = b.dataset.tool; U.sel = null; U.msg = ''; U.cls = ''; bRebuild(ctx, `[data-tool="${U.tool}"]`); });
+  const ub = root.querySelector('[data-undo]'); if (ub) ub.onclick = () => { if (!U.hist.length) return; m().g = U.hist.pop(); U.sel = null; U.msg = 'Undone.'; U.cls = ''; save(); bRebuild(ctx, '[data-undo]'); };
+  const cb = root.querySelector('[data-clear]'); if (cb) cb.onclick = () => { const g = m().g; U.hist.push(cp(g)); if (ctx.mode === 'lp'){ const h = cp(g); h.a.forEach(x => { x.lp = 0; }); m().g = h; U.msg = 'All lone pairs cleared. ↶ Undo brings them back.'; } else { m().g = G0(); U.msg = 'Cleared. ↶ Undo brings it back.'; } U.sel = null; U.cls = ''; save(); bRebuild(ctx, '[data-clear]'); };
+  root.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const i = +b.dataset.a, w = b.dataset.w, g = m().g, f = `[data-a="${i}"][data-w="${w}"]`;
+    if (U.tool === 'lp' || ctx.mode === 'lp') return bApply(ctx, opLP(g, i), f);
+    if (U.tool === 'rm'){ U.sel = null; return bApply(ctx, opRmAtom(g, i), `[data-w="${w}"]`); }
+    if (U.sel == null || U.sel >= g.a.length){ U.sel = i; U.msg = `${nm(g, i)} is selected. Tap a ball to add an atom bonded to it, or tap another atom to bond them. Tap ${nm(g, i)} again to let go.`; U.cls = ''; return bRebuild(ctx, f); }
+    if (U.sel === i){ U.sel = null; U.msg = `${nm(g, i)} is no longer selected.`; U.cls = ''; return bRebuild(ctx, f); }
+    const r = opBond(g, U.sel, i, cfg); U.sel = null; bApply(ctx, r, f); });
+  root.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const bi = +b.dataset.b, w = b.dataset.w, g = m().g;
+    if (U.tool === 'rm') return bApply(ctx, opRmBond(g, bi), `[data-w="${w}"]`);
+    if (U.tool === 'lp' || ctx.mode === 'lp'){ U.msg = 'Lone pairs go on atoms: tap an atom.'; U.cls = ''; return bRebuild(ctx, `[data-b="${bi}"][data-w="${w}"]`); }
+    U.sel = null; bApply(ctx, opCycle(g, bi, cfg), `[data-b="${bi}"][data-w="${w}"]`); });
+  wireFoot(root); }
+</script>
+<script>
+'use strict';
+/* ======================= (9) stations ======================= */
+const isGiven = id => !!MOL[id].given;
+const geoDone = id => isGiven(id) ? !!mol(id).given : L.cdone('gr_' + id) && CK('EG_' + id).ok && CK('MG_' + id).ok;
+function molDone(id){ const D = MOL[id], m = mol(id);
+  if (D.part === 1) return L.cdone('ve_' + id) && CK('L_' + id).ok && !!m.built && !!m.seen && geoDone(id);
+  return CK('M_' + id).ok && !!m.seen && L.cdone('ve_' + id) && CK('L_' + id).ok && geoDone(id); }
+const unkDone = i => CK('F_u' + i).ok && L.cdone('ve_u' + i) && CK('L_u' + i).ok;
+const p1Done = () => P1.every(molDone), p2Done = () => P2.every(molDone), uDone = () => [0, 1, 2, 3, 4].every(unkDone);
+const started = id => { const m = S().mol[id]; return !!(m && (m.g.a.length || m.seen)) || L.cdone('ve_' + id) || CK('M_' + id).t > 0; };
+const stepsHTML = st => { const now = st.findIndex(x => !x.done); return `<div class="ctl"><ol class="steps">${st.map((x, i) => `<li class="${x.done ? 'ok' : i === now ? 'now' : ''}">${x.txt}</li>`).join('')}</ol></div>`; };
+const calcBox = k => `<div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,440px)">${L.cInput(k)}</div></div>`;
+function ctxFor(id, mode){ const D = MOL[id] || null, U = /^u/.test(id) ? UT(+id.slice(1)) : D;
+  const lim = mode === 'model' ? KITLIM : counts(U.g), VE = mode === 'model' ? null : veOf(U.g);
+  return {key: id + '_' + mode, id, mode, lim, VE, ck: mode === 'model' ? 'M_' + id : 'L_' + id, label: mode === 'model' ? '✓ Check my model' : '✓ Check my Lewis structure'}; }
+/* the steps of one molecule */
+function molSteps(id){ const D = MOL[id], m = mol(id), X = aroundTxt(D);
+  const ve = {txt: `Count the valence electrons in ${fm(D.f)}.`, done: L.cdone('ve_' + id), html: () => calcBox('ve_' + id)};
+  const view = {txt: 'Look at your model in 3-D. Turn it to see its shape from several sides.', done: !!m.seen, html: () => viewerHTML(id + '_v', m.g, {allowLP: D.part === 1, label: `3-D model of ${D.f}`, ci: D.c})
+    + `<div class="btnrow"><button type="button" class="btn go" id="seenBtn">I have looked at its shape →</button></div>`};
+  const geo = isGiven(id) ? {txt: 'Read the geometry the manual gives for this molecule.', done: !!m.given, html: () => `<div class="fld"><p style="margin:0">The manual fills these in for ${fm(D.f)}:</p><p style="margin:6px 0 0"><b>Electron group geometry:</b> ${D.given[0]}<br><b>Molecular geometry:</b> ${D.given[1]}</p></div><div class="btnrow"><button type="button" class="btn go" id="givenBtn">Got it →</button></div>`}
+    : {txt: `Count the electron groups around ${esc(X)}, then name the electron group geometry and the molecular geometry around ${esc(X)}.`, done: geoDone(id), html: () => geoHTML(id)};
+  if (D.part === 1) return [ve,
+    {txt: 'Draw the Lewis structure: atoms, bonds and lone pairs. Every atom except H needs an octet; H needs a duet.', done: CK('L_' + id).ok, html: () => builderHTML(ctxFor(id, 'lewis'))},
+    {txt: 'Build the model from your Lewis structure with the kit. Every hole must be filled.', done: !!m.built, html: () => builtHTML(id)},
+    view, geo];
+  return [{txt: 'Build the model with the kit first. You will know it is right when every hole is filled.', done: CK('M_' + id).ok, html: () => builderHTML(ctxFor(id, 'model'))},
+    view, ve,
+    {txt: 'Turn your model into a Lewis structure: add the lone pairs.', done: CK('L_' + id).ok, html: () => builderHTML(ctxFor(id, 'lp'))}, geo]; }
+function geoHTML(id){ const D = MOL[id], m = mol(id), X = aroundTxt(D); let h = calcBox('gr_' + id);
+  if (L.cdone('gr_' + id)) h += `<div class="fld">${choiceHTML('EG_' + id, GEOS, `Electron group geometry around ${X}`)}</div>`;
+  if (CK('EG_' + id).ok) h += `<div class="fld">${choiceHTML('MG_' + id, GEOS, `Molecular geometry around ${X}`)}</div>`;
+  return h + viewerHTML(id + '_v', m.g, {allowLP: true, label: `3-D model of ${D.f}`, ci: D.c, reveal: CK('MG_' + id).ok ? vsepr(D.g, D.c).mg : null}); }
+function builtHTML(id){ const D = MOL[id], g = mol(id).g, cc = conn(g), h = holesText(g);
+  return `<div class="fld"><p style="margin:0 0 6px">Your Lewis structure as kit balls and connectors:</p>${drawSVG(g, 'model', {label: `Model of ${D.f} built from the Lewis structure`, max: 300})}
+   <p class="tip" style="margin:6px 0 0">${plural(cc.short, 'short connector')} (single bonds) and ${plural(cc.long, 'long connector')} (${cc.long ? 'double and triple bonds' : 'none needed'}). Holes left: ${h.tot}${h.tot ? '' : ' ✓ every hole is filled'}.</p></div>
+   <div class="btnrow"><button type="button" class="btn go" id="builtBtn">✓ My model is built: every hole is filled</button></div>`; }
+function notebookHTML(id){ const D = MOL[id], m = mol(id), done = k => L.cdone(k) || CK(k).ok, z = vsepr(D.g, D.c), X = aroundTxt(D);
+  const lew = CK('L_' + id).ok, mod = D.part === 1 ? m.built : CK('M_' + id).ok;
+  if (!done('ve_' + id) && !lew && !mod) return '';
+  const geoT = isGiven(id) ? (m.given ? `EG ${D.given[0]}, MG ${D.given[1]} <small>(given)</small>` : '—') : `${L.cdone('gr_' + id) ? L.cv('gr_' + id) + L.SA('gr_' + id) + ' groups' : '—'}${CK('EG_' + id).ok ? ' · EG ' + esc(CK('EG_' + id).v) + SAk('EG_' + id) : ''}${CK('MG_' + id).ok ? ' · MG ' + esc(CK('MG_' + id).v) + SAk('MG_' + id) : ''}`;
+  return `<div class="nb"><h3>📓 Notebook: #${D.n} ${fm(D.f)}</h3><div class="nbg">
+   <div><div class="lab2">Valence electrons</div>${done('ve_' + id) ? L.cv('ve_' + id) + L.SA('ve_' + id) : '—'}<div class="lab2">Geometry ${isGiven(id) ? '' : 'around ' + esc(X)}</div>${geoT}</div>
+   <div><div class="lab2">Lewis structure${SAk('L_' + id)}</div>${lew ? drawSVG(m.g, 'lewis', {label: lewisLabel(m.g, D.f)}) : '—'}</div>
+   <div><div class="lab2">Molecular model sketch${D.part === 2 ? SAk('M_' + id) : ''}</div>${mod ? snapSVG(m.g, `Model sketch of ${D.f}`) : '—'}</div></div>${m.notes.length ? `<p class="tip"><b>Notes:</b> ${esc(m.notes.join(' '))}</p>` : ''}</div>`; }
+function molWork(id){ const D = MOL[id], st = molSteps(id), now = st.find(x => !x.done), ids = D.part === 1 ? P1 : P2, nx = ids.find(x => x !== id && !molDone(x));
+  return `<div class="rowcard" id="mw"><h3>#${D.n} ${fm(D.f)}</h3>${stepsHTML(st)}${now ? now.html() : fb(`✅ #${D.n} ${fm(D.f)} is done.`, 'good') + (nx ? `<div class="btnrow"><button type="button" class="btn go" data-pick="${nx}">Next: #${MOL[nx].n} ${fm(MOL[nx].f)} →</button></div>` : '')}</div>${notebookHTML(id)}`; }
+function wireMolWork(el, id){ const m = mol(id), D = MOL[id];
+  L.wireCalc(el); wireChoice(el); wireFoot(el);
+  ['lewis', 'model', 'lp'].forEach(md => { if ($('bld_' + id + '_' + md)) wireBuilder(ctxFor(id, md)); });
+  if ($('v3b_' + id + '_v')) wireViewer(id + '_v');
+  on('seenBtn', () => { m.seen = 1; save(); rer(); focusWork(); });
+  on('givenBtn', () => { m.given = 1; save(); rer(); focusWork(); });
+  on('builtBtn', () => { m.built = 1; save(); rer(); focusWork(); }); }
+const focusWork = () => { const w = $('mw'); if (!w) return; const t = w.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) scrollBy(0, t - 10); const f = w.querySelector('input.num:not([readonly]), .bld [data-add], .bld [data-a], .v3box, .btn.go'); if (f) f.focus({preventScroll: true}); };
+function pickerHTML(ids, cur){ let h = '', sec = '';
+  ids.forEach(id => { const D = MOL[id]; if (D.sec !== sec){ if (sec) h += '</div>'; sec = D.sec; h += `<p class="pkh">${esc(sec)}</p><div class="pk" role="group" aria-label="${esc(sec)}">`; }
+    const dn = molDone(id); h += `<button type="button" class="btn ${dn ? 'dn' : ''}" data-pick="${id}" aria-current="${id === cur}"><b>#${D.n} ${fm(D.f)}</b><small>${dn ? '✓ done' : started(id) ? 'in progress' : D.cl ? 'around ' + esc(D.cl) : ' '}</small></button>`; });
+  return h + '</div>'; }
+function renderPart(el, part){ const ids = part === 1 ? P1 : P2, k = 'p' + part; let cur = S().cur[k]; if (!ids.includes(cur)) cur = S().cur[k] = ids.find(x => !molDone(x)) || ids[0];
+  const head = part === 1 ? `<h2>🧩 Part 1: Lewis structure first</h2><p class="tip">For each molecule: count the valence electrons, draw the Lewis structure, build it with the kit, look at it in 3-D, then name its geometry.</p>`
+    : `<h2>🧩 Part 2: Build the model first</h2><p class="tip">Now build the model before you draw anything. The kit tells you when it is right: every hole filled. Then look at it in 3-D, count the valence electrons, add the lone pairs, and name its geometry.</p>`;
+  const all = part === 1 ? p1Done() : p2Done();
+  el.innerHTML = head + pickerHTML(ids, cur) + molWork(cur) + (all ? fb(`✅ Part ${part} is done.`, 'good') + L.nextBtn(part === 1 ? 'p2' : 'unk', part === 1 ? 'Go to Part 2' : 'Go to the unknown models') : '');
+  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S().cur[k] = b.dataset.pick; save(); rer(); focusWork(); });
+  wireMolWork(el, cur); }
+
+/* ---- intro ---- */
+function kitTable(){ return `<div class="tablewrap"><table class="t kitt"><tr><th>Color</th><th>Element</th><th># holes</th><th># per kit</th></tr>${ELS.map(e => `<tr><td><span class="ball" style="background:${ballGrad(e)};color:${EL[e].tx};vertical-align:middle" aria-hidden="true">${e}</span> ${EL[e].color}</td><td>${EL[e].name.toLowerCase()}${e === 'N' ? ' *' : ''}</td><td>${EL[e].holes}</td><td>${EL[e].kit}</td></tr>`).join('')}
+  <tr><td colspan="4"><small>Connectors: 5 short rigid ones (one single bond each) and 4 long flexible ones (a double bond uses 2, a triple bond uses 3).<br>* Many blue nitrogen balls have 4 holes with one plugged, so only 3 are open.</small></td></tr></table></div>`; }
+const VSEPR_T = `<div class="tablewrap"><table class="t"><tr><th>Electron groups</th><th>Electron group geometry</th><th>Ideal angles</th><th>0 lone pairs</th><th>1 lone pair</th><th>2 lone pairs</th></tr>
+  <tr><td>2</td><td>Linear</td><td>180°</td><td>Linear</td><td></td><td></td></tr><tr><td>3</td><td>Trigonal planar</td><td>120°</td><td>Trigonal planar</td><td>Bent</td><td></td></tr>
+  <tr><td>4</td><td>Tetrahedral</td><td>109.5°</td><td>Tetrahedral</td><td>Trigonal pyramidal</td><td>Bent</td></tr></table></div><p class="tip">The last three columns are the molecular geometry.</p>`;
+function renderIntro(el){ const D = MOL.m0;
+  el.innerHTML = `<h2>🧪 Molecular Modeling</h2>
+  <p>Lewis structures show which atoms are bonded and where the lone pairs are, but they are flat. Ball-and-stick models show the real 3-D shape. In this lab you draw Lewis structures, build the same molecules with a virtual model kit, turn each model in 3-D, and name its shape with VSEPR. Both editions of the FCC CHEM 3A lab manual (the department edition and Dr. Dan’s) have the same lab, and this page follows it.</p>
+  <p class="tip"><b>Safety:</b> No safety equipment needed.</p>
+  <h3>The model kit (Table 1)</h3>${kitTable()}
+  <p class="tip">A model is built correctly when every hole has a connector in it. The kit limits are real: if you run out of balls or connectors, or try to put a 3rd bond on an oxygen, the kit will not let you.</p>
+  <h3>Table 2: geometry from electron groups</h3>${VSEPR_T}
+  <h3>Worked example: #0 ${fm(D.f)}</h3><div class="ex">
+   <div class="nbg"><div><div class="lab2">Valence electrons</div><b>20</b><br><small>O: one atom × 6 + Cl: two atoms × 7</small></div>
+    <div><div class="lab2">Lewis structure</div>${drawSVG(D.g, 'lewis', {label: lewisLabel(D.g, D.f)})}</div>
+    <div><div class="lab2">Model (kit balls)</div>${drawSVG(D.g, 'model', {label: 'Model of OCl2 with kit balls: a red O with two green Cl'})}</div></div>
+   <p style="margin:8px 0 4px">The Lewis structure looks like a straight line, but the 3-D model is not. O has 4 electron groups (2 bonds and 2 lone pairs), so its <b>electron group geometry is tetrahedral</b>. The lone pairs cannot be seen in the model, so the <b>molecular geometry is bent</b>. Turn the model and switch on the lone pairs to see why.</p>
+   ${viewerHTML('m0_v', D.g, {allowLP: true, ci: 0, reveal: 'bent', label: '3-D model of OCl2'})}
+   <p class="tip" style="margin:4px 0 0"><b>Number of electron groups:</b> 4 · <b>Electron group geometry:</b> Tetrahedral · <b>Molecular geometry:</b> Bent</p></div>
+  <div class="btnrow"><button type="button" class="btn go" id="introGo">Start Part 1 →</button></div>`;
+  wireViewer('m0_v');
+  on('introGo', () => { S().introSeen = 1; save(); L.go('p1'); }); }
+
+/* ---- unknown models ---- */
+function unkSteps(i){ const u = 'u' + i, T0 = UT(i);
+  return [{txt: 'Look at the unknown model. Turn it to see every ball.', done: true},
+    {txt: 'Write its chemical formula.', done: CK('F_' + u).ok, html: () => textHTML('F_' + u, 'Chemical formula', true)},
+    {txt: 'Count its valence electrons.', done: L.cdone('ve_' + u), html: () => calcBox('ve_' + u)},
+    {txt: 'Draw its Lewis structure.', done: CK('L_' + u).ok, html: () => builderHTML(ctxFor(u, 'lewis'))}]; }
+function renderUnk(el){ let cur = S().cur.u; if (cur == null || cur > 4) cur = S().cur.u = [0, 1, 2, 3, 4].find(i => !unkDone(i)) ?? 0;
+  const u = 'u' + cur, T0 = UT(cur), st = unkSteps(cur), now = st.find(x => !x.done), nx = [0, 1, 2, 3, 4].find(i => i !== cur && !unkDone(i));
+  el.innerHTML = `<h2>🔍 Unknown molecular models</h2><p class="tip">Your instructor hands you five models. For each one, write the chemical formula, count its valence electrons, and draw its Lewis structure.</p>
+   <div class="pk" role="group" aria-label="Unknown models">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="btn ${unkDone(i) ? 'dn' : ''}" data-pu="${i}" aria-current="${i === cur}"><b>Unknown #${i + 1}</b><small>${CK('F_u' + i).ok ? fm(CK('F_u' + i).v) : unkDone(i) ? '✓ done' : 'not done'}${unkDone(i) ? ' ✓' : ''}</small></button>`).join('')}</div>
+   <div class="rowcard" id="mw"><h3>Unknown #${cur + 1}</h3>${stepsHTML(st)}${now ? now.html() : fb(`✅ Unknown #${cur + 1} is done.`, 'good') + (nx != null ? `<div class="btnrow"><button type="button" class="btn go" data-pu="${nx}">Next: Unknown #${nx + 1} →</button></div>` : '')}
+   ${viewerHTML(u + '_v', T0.g, {allowLP: false, label: `Unknown model #${cur + 1}`, ci: centerOf(T0.g)})}</div>
+   ${CK('L_' + u).ok ? `<div class="nb"><h3>📓 Notebook: Unknown #${cur + 1}</h3><div class="nbg"><div><div class="lab2">Formula</div>${fm(CK('F_' + u).v)}${SAk('F_' + u)}<div class="lab2">Valence electrons</div>${L.cv('ve_' + u)}${L.SA('ve_' + u)}</div><div><div class="lab2">Lewis structure${SAk('L_' + u)}</div>${drawSVG(mol(u).g, 'lewis', {label: lewisLabel(mol(u).g, T0.f)})}</div></div>${mol(u).notes.length ? `<p class="tip"><b>Notes:</b> ${esc(mol(u).notes.join(' '))}</p>` : ''}</div>` : ''}
+   ${uDone() ? fb('✅ All five unknown models are done.', 'good') + L.nextBtn('report', 'Make my report') : ''}`;
+  el.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => { S().cur.u = +b.dataset.pu; save(); rer(); focusWork(); });
+  L.wireCalc(el); wireFoot(el); wireText(el); if ($('bld_' + u + '_lewis')) wireBuilder(ctxFor(u, 'lewis')); wireViewer(u + '_v'); }
+
+/* ======================= (10) report ======================= */
+function rowHTML(id){ const D = MOL[id], m = mol(id), ex = D.part === 0;
+  const g = ex ? D.g : m.g, lew = ex || CK('L_' + id).ok, mod = ex || (D.part === 1 ? m.built : CK('M_' + id).ok), X = aroundTxt(D);
+  const ve = ex ? '20 <small>(example)</small>' : L.cdone('ve_' + id) ? L.cv('ve_' + id) + L.SA('ve_' + id) : '—';
+  const geo = ex ? 'Groups: 4<br>EG: Tetrahedral<br>MG: Bent' : isGiven(id) ? `EG: ${D.given[0]}<br>MG: ${D.given[1]}<br><small>(given in the manual)</small>`
+    : `Groups around ${esc(X)}: ${L.cdone('gr_' + id) ? L.cv('gr_' + id) + L.SA('gr_' + id) : '—'}<br>EG: ${CK('EG_' + id).ok ? esc(CK('EG_' + id).v) + SAk('EG_' + id) : '—'}<br>MG: ${CK('MG_' + id).ok ? esc(CK('MG_' + id).v) + SAk('MG_' + id) : '—'}`;
+  return `<tr><td>#${D.n}</td><td><b>${fm(D.f)}</b></td><td>${ve}</td><td>${lew ? drawSVG(g, 'lewis', {label: lewisLabel(g, D.f), max: 130}) + (ex ? '' : SAk('L_' + id)) : '—'}</td><td>${mod ? snapSVG(g, `Model sketch of ${D.f}`, 160, 120) + (D.part === 2 ? SAk('M_' + id) : '') : '—'}</td><td>${geo}</td></tr>`; }
+const RTH = '<tr><th>#</th><th>Formula</th><th>Valence electrons</th><th>Lewis structure</th><th>Molecular model sketch</th><th>Electron groups and geometry</th></tr>';
+function notesHTML(ids){ const rows = ids.map(id => { const m = S().mol[id]; return m && m.notes.length ? `<li><b>${/^u/.test(id) ? 'Unknown #' + (+id.slice(1) + 1) : '#' + MOL[id].n + ' ' + fm(MOL[id].f)}:</b> ${esc(m.notes.join(' '))}</li>` : ''; }).join('');
+  return rows ? `<ul>${rows}</ul>` : '<p>None: no kit-limit or hole errors.</p>'; }
+function dataHTML(){ return L.reportHeader('Data')
+  + `<section><h2>Part 1: Draw the Lewis structure first</h2><table class="rt">${RTH}${['m0', ...P1].map(rowHTML).join('')}</table></section>`
+  + `<section><h2>Part 2: Build the model first</h2><table class="rt">${RTH}${P2.map(rowHTML).join('')}</table></section>`
+  + `<section><h2>Notebook notes (kit limits and holes)</h2>${notesHTML([...P1, ...P2])}</section>`; }
+function helpList(){ const lab = {ve: 'valence electrons', gr: 'electron groups', EG: 'electron group geometry', MG: 'molecular geometry', L: 'Lewis structure', M: 'model', F: 'formula'};
+  const ks = Object.keys(S().calc.as).filter(k => S().calc.as[k]);
+  return ks.length ? '<ul>' + ks.map(k => { const [t, id] = k.split('_'); const who = /^u/.test(id) ? 'Unknown #' + (+id.slice(1) + 1) : MOL[id] ? '#' + MOL[id].n + ' ' + fm(MOL[id].f) : id; return `<li>${who}: ${lab[t] || t}</li>`; }).join('') + '</ul>' : '<p>No Show Answer used.</p>'; }
+function calcHTML(){ return L.reportHeader('Unknown Models and Summary')
+  + `<section><h2>Unknown molecular models</h2><table class="rt"><tr><th>Molecule</th><th>Molecular model</th><th>Chemical formula</th><th>Valence electrons</th><th>Lewis structure</th></tr>${[0, 1, 2, 3, 4].map(i => { const u = 'u' + i, T0 = UT(i);
+    return `<tr><td>#${i + 1}</td><td>${snapSVG(T0.g, `Unknown model #${i + 1}`, 160, 120)}</td><td>${CK('F_' + u).ok ? fm(CK('F_' + u).v) + SAk('F_' + u) : '—'}</td><td>${L.cdone('ve_' + u) ? L.cv('ve_' + u) + L.SA('ve_' + u) : '—'}</td><td>${CK('L_' + u).ok ? drawSVG(mol(u).g, 'lewis', {label: lewisLabel(mol(u).g, T0.f), max: 130}) + SAk('L_' + u) : '—'}</td></tr>`; }).join('')}</table>
+    ${notesHTML([0, 1, 2, 3, 4].map(i => 'u' + i)).replace('<p>None: no kit-limit or hole errors.</p>', '')}</section>`
+  + `<section><h2>Summary</h2><p>Part 1: ${P1.filter(molDone).length} of ${P1.length} molecules done. Part 2: ${P2.filter(molDone).length} of ${P2.length}. Unknown models: ${[0, 1, 2, 3, 4].filter(unkDone).length} of 5.</p>
+    <p><b>Help used (Show Answer):</b></p>${helpList()}</section>`; }
+
+/* ======================= start ======================= */
+L.start({id: '6a', code: 'Exp 6a', title: 'Molecular Modeling', key: 'chem3a.6a.v1', source: 'CHEM 3A Lab Manual',
+  blurb: 'Build ball-and-stick models with a virtual model kit, draw Lewis structures, turn each model in 3-D, and name its electron group and molecular geometry.', fresh,
+  howto: '<li>Read the intro, then work through Part 1, Part 2 and the unknown models. Each one unlocks the next.</li><li>The model kit has real limits: 4 H, 3 C, 2 each of the others, 5 short and 4 long connectors.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  stations: [
+    {id: 'intro', title: 'Intro and the kit', short: 'Kit, VSEPR, #0', done: () => !!S().introSeen, open: () => true, render: renderIntro},
+    {id: 'p1', title: 'Part 1', short: 'Lewis first', done: p1Done, open: () => !!S().introSeen, render: el => renderPart(el, 1)},
+    {id: 'p2', title: 'Part 2', short: 'Model first', done: p2Done, open: p1Done, render: el => renderPart(el, 2)},
+    {id: 'unk', title: 'Unknown models', short: '5 models', done: uDone, open: p2Done, render: renderUnk},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: uDone, render: el => { L.reportStation(el); /* the preview box scrolls sideways on phones: make it reachable by keyboard */ const d = el.querySelector('details > div[style*="overflow"]'); if (d){ d.tabIndex = 0; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Report preview'); } }}],
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Part 1 ${P1.filter(molDone).length}/10, Part 2 ${P2.filter(molDone).length}/8, unknowns ${[0, 1, 2, 3, 4].filter(unkDone).length}/5 (${S().unk.join(', ')})`,
+    payload: () => ({unk: S().unk, as: S().calc.as, notes: Object.fromEntries(Object.entries(S().mol).map(([k, m]) => [k, m.notes])), formulas: [0, 1, 2, 3, 4].map(i => CK('F_u' + i).v)})},
+  refs: `<div class="ref"><b>Valence electrons</b> (main-group number)<br>H 1 · C 4 · N 5 · O 6 · Cl, Br, I 7</div>
+   <div class="ref"><b>Model kit</b> (Table 1)<table><tr><th>Ball</th><th>Holes</th><th>Kit</th></tr>${ELS.map(e => `<tr><td>${EL[e].color} ${e}</td><td>${EL[e].holes}</td><td>${EL[e].kit}</td></tr>`).join('')}</table><small>Short connector = single bond (5). Long connectors (4): 2 for a double bond, 3 for a triple bond.</small></div>
+   <div class="ref"><b>Table 2: VSEPR</b><table><tr><th>Groups</th><th>EG geometry</th><th>0 LP</th><th>1 LP</th><th>2 LP</th></tr><tr><td>2</td><td>Linear, 180°</td><td>Linear</td><td></td><td></td></tr><tr><td>3</td><td>Trigonal planar, 120°</td><td>Trigonal planar</td><td>Bent</td><td></td></tr><tr><td>4</td><td>Tetrahedral, 109.5°</td><td>Tetrahedral</td><td>Trigonal pyramidal</td><td>Bent</td></tr></table><small>LP = lone pairs on the atom. A double or triple bond is one electron group.</small></div>
+   <div class="ref"><b>Lewis rules</b><br>Use exactly the valence electrons. Every atom except H gets an octet (8 electrons around it); H gets a duet (2). Each bond is 2 shared electrons.</div>`,
+  sources: '<p>Procedure, data tables and molecules follow Exp 6a in the FCC CHEM 3A Lab Manual (Fall 2026), department and Dr. Dan editions (the same lab). The 3-D models use VSEPR with ideal angles (180°, 120°, 109.5°); real molecules with lone pairs squeeze a little (water is about 104.5°). Ball and connector colors follow the kit in Table 1.</p>',
+  videos: [{id: 'oxbd7aS8ROg', title: 'How to count valence electrons and draw Lewis structures (Dr. Dan)'}, {id: 'CGmbd2YwflY', title: 'How to draw Lewis structures (Dr. Dan)'}, {id: 'wD3b-7J0Xy0', title: 'Introduction to VSEPR theory (Dr. Dan)'}]});
+window.lab6a = {MOL, POOL, vsepr, CHOICE, iso, checkModel, checkLewis, checkFormula, geom3d, angleList, layout2d, opAdd, opBond, opCycle, opLP, T, cp, noLP, UT, mol, CK};
+
+/* ======================= (11) self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  const VEX = {m0: 20, m1: 2, m2: 8, m3: 20, m4: 8, m5: 8, m6: 12, m7: 12, m8: 18, m9: 10, m10: 10, m11: 14, m12: 14, m13: 14, m14: 18, m15: 18, m16: 16, m17: 16, m18: 16};
+  const GEO = {m0: [4, 'tetrahedral', 'bent'], m3: [4, 'tetrahedral', 'tetrahedral'], m4: [4, 'tetrahedral', 'bent'], m5: [4, 'tetrahedral', 'trigonal pyramidal'], m7: [3, 'trigonal planar', 'trigonal planar'],
+    m8: [3, 'trigonal planar', 'trigonal planar'], m10: [2, 'linear', 'linear'], m11: [4, 'tetrahedral', 'bent'], m12: [4, 'tetrahedral', 'trigonal pyramidal'], m13: [4, 'tetrahedral', 'trigonal pyramidal'],
+    m14: [3, 'trigonal planar', 'bent'], m15: [3, 'trigonal planar', 'trigonal planar'], m16: [2, 'linear', 'linear'], m17: [2, 'linear', 'linear'], m18: [2, 'linear', 'linear']};
+  const TG = [...Object.values(MOL).map(D => [D.id, D.f, D.g]), ...POOLK.map(f => ['pool ' + f, f, T(...POOL[f])])];
+  const perm = g => { const n = g.a.length, p = shuffle([...Array(n).keys()]), h = {a: new Array(n), b: []}; g.a.forEach((x, i) => { h.a[p[i]] = {...x}; }); h.b = shuffle(g.b.map(b => Math.random() < .5 ? {i: p[b.i], j: p[b.j], o: b.o} : {i: p[b.j], j: p[b.i], o: b.o})); return h; };
+  TG.forEach(([nmx, f, g]) => {
+    g.a.forEach((x, i) => { if (bsum(g, i) !== EL[x.el].holes) bad(nmx + ': hole not filled on ' + nm(g, i)); if (elec(g, i) !== capOf(x.el)) bad(nmx + ': no octet on ' + nm(g, i)); });
+    const c = counts(g), cc = conn(g); for (const e in c) if (c[e] > EL[e].kit) bad(nmx + ': needs more ' + e + ' than the kit has');
+    if (cc.short > KIT.short || cc.long > KIT.long) bad(nmx + ': needs more connectors than the kit has');
+    if (pieces(g) !== 1) bad(nmx + ' not connected');
+    const pf = parseF(f); if (!pf.m || !sameCounts(pf.m, c)) bad(nmx + ': formula does not match the graph');
+    if (usedE(g) !== veOf(g)) bad(nmx + ': Lewis electrons do not add up');
+    if (!checkLewis(cp(g), g, f, veOf(g)).ok) bad(nmx + ': Lewis checker rejects the answer');
+    if (!checkModel(noLP(g), g, f).ok) bad(nmx + ': model checker rejects the answer');
+    for (let r = 0; r < 4; r++){ const h = perm(g); if (!iso(h, g, true, true)) bad(nmx + ': relabeled build not accepted'); if (!checkModel(noLP(h), g, f).ok) bad(nmx + ': relabeled model rejected'); if (!checkLewis(h, g, f, veOf(g)).ok) bad(nmx + ': relabeled Lewis rejected'); }
+    const geo = geom3d(g); angleList(g, geo).forEach(a => { if (Math.abs(a.got - a.want) > 3) bad(`${nmx}: angle ${a.got.toFixed(1)} at ${nm(g, a.i)} should be ${a.want.toFixed(1)}`); });
+    geo.P.forEach((p, i) => geo.P.forEach((q, j) => { if (j > i && V3.len(V3.sub(p, q)) < .5) bad(nmx + ': 3-D atoms overlap'); }));
+    const Lo = layout2d(g, 4), seen = new Set(); Lo.P.forEach(p => { const k = p.join(); if (seen.has(k)) bad(nmx + ': 2-D layout puts two atoms in one spot'); seen.add(k); }); });
+  for (const id in VEX) if (veOf(MOL[id].g) !== VEX[id]) bad(id + ' valence electrons ' + veOf(MOL[id].g) + ' vs ' + VEX[id]);
+  for (const id in GEO){ const z = vsepr(MOL[id].g, MOL[id].c), w = GEO[id]; if (z.n !== w[0] || z.eg !== w[1] || z.mg !== w[2]) bad(`${id} geometry ${z.n}/${z.eg}/${z.mg}`);
+    if (id !== 'm0' && (CALC['gr_' + id].want() !== w[0] || CHOICE['EG_' + id].want().toLowerCase() !== w[1] || CHOICE['MG_' + id].want().toLowerCase() !== w[2])) bad(id + ' answer keys'); }
+  [...P1, ...P2].forEach(id => { if (!GEO[id] && !MOL[id].given) bad(id + ' has no geometry key'); });
+  if (MOL.m6.given[0] !== 'Trigonal planar' || MOL.m6.given[1] !== 'Linear' || MOL.m1.given.join() !== 'Linear,Linear' || MOL.m9.given.join() !== 'Linear,Linear') bad('given geometries');
+  /* isomers and wrong bond orders */
+  const hnco = T('C N O H', '0=1 0=2 1-3'); if (iso(hnco, MOL.m16.g)) bad('HNCO accepted as HOCN'); if (!checkModel(noLP(hnco), MOL.m16.g, 'HOCN').isomer) bad('HNCO should get the isomer message');
+  const ho = T('O O N H', '0-1 1=2 0-3'); /* H-O-O=N: wrong order for HONO */ if (checkModel(noLP(ho), MOL.m14.g, 'HONO').ok) bad('H-O-O=N accepted for HONO');
+  const co2b = T('C O O', '0#1 0-2'); co2b.a[1].lp = 1; co2b.a[2].lp = 3; const r1 = checkLewis(co2b, MOL.m17.g, 'CO2', 16); if (r1.ok || !/best structure/.test(r1.msg)) bad('O≡C–O should be "not the best structure": ' + (r1.msg || 'ok'));
+  const meoh = T('C O H H H H', '0-1 0-2 0-3 0-4 1-5'), meoh2 = T('C O H H H H', '0-1 0-2 0-3 1-4 1-5'); if (iso(meoh, meoh2)) bad('CH2-OH2 should not match CH3OH');
+  const w1 = T('O H H', '0-1 0-2'); w1.a[0].lp = 1; if (!/of 8/.test(checkLewis(w1, MOL.m4.g, 'H2O', 8).msg || '')) bad('missing lone pair should report electrons used');
+  w1.a[0].lp = 3; /* 10 electrons on O is blocked by the builder, but the checker still says too many */ if (!/Too many/.test(checkLewis(w1, MOL.m4.g, 'H2O', 8).msg || '')) bad('too many electrons message');
+  const o2 = T('O O', '0-1'); o2.a[0].lp = 3; o2.a[1].lp = 2; const r2 = checkLewis(o2, MOL.m6.g, 'O2', 12); if (r2.ok || !/O2 has 6/.test(r2.msg)) bad('O2 octet message: ' + r2.msg);
+  if (!/Holes left/.test(checkModel(T('O H', '0-1'), T('O H H', '0-1 0-2'), 'H2O').msg || '') && !/has 2/.test(checkModel(T('O H', '0-1'), T('O H H', '0-1 0-2'), 'H2O').msg || '')) bad('composition message');
+  /* kit limits enforced by the builder */
+  const MC = {mode: 'model', lim: KITLIM}, LC = l => ({mode: 'lewis', lim: l}); let g = G0(), r;
+  for (let k = 0; k < 4; k++){ r = opAdd(g, 'H', MC, null); g = r.g; } r = opAdd(g, 'H', MC, null); if (r.g || !/kit has only 4/.test(r.msg) || !r.note) bad('5th H should be refused with a note');
+  g = G0(); g = opAdd(g, 'O', MC, null).g; g = opAdd(g, 'O', MC, 0).g; if (g.b.length !== 1) bad('add-and-bond'); g = opCycle(g, 0, MC).g; if (g.b[0].o !== 2) bad('O=O');
+  r = opCycle(g, 0, MC); if (!r.g || r.g.b[0].o !== 1 || !/only 2 holes/.test(r.msg) || !/3rd bond on O/.test(r.note)) bad('O triple should be refused (holes) and go back to single: ' + r.msg);
+  g = G0(); ['C', 'C', 'C', 'C'].forEach(e => { r = opAdd(g, e, MC, null); if (r.g) g = r.g; }); if (g.a.length !== 3) bad('4th C should be refused');
+  g = opBond(g, 0, 1, MC).g; g = opBond(g, 1, 2, MC).g; g = opCycle(g, 0, MC).g; g = opCycle(g, 1, MC).g; if (conn(g).long !== 4) bad('allene uses 4 long connectors');
+  g = opAdd(g, 'O', MC, null).g; g = opBond(g, 0, 3, MC).g; r = opCycle(g, 2, MC); if (r.g || !/long connectors/.test(r.msg) || !/3rd double bond/.test(r.note || '')) bad('3rd double bond should be refused for lack of long connectors: ' + r.msg);
+  g = G0(); g = opAdd(g, 'C', MC, null).g; for (let k = 0; k < 4; k++) g = opAdd(g, 'H', MC, 0).g; r = opAdd(g, 'Cl', MC, 0); if (!r.g || r.g.b.length !== 4 || !/only 4 holes/.test(r.msg)) bad('5th bond on C should be refused: ' + r.msg);
+  g = G0(); g = opAdd(g, 'N', MC, null).g; g = opAdd(g, 'N', MC, null).g; ['C', 'C'].forEach(e => { g = opAdd(g, e, MC, null).g; }); g = opBond(g, 0, 2, MC).g; g = opBond(g, 0, 3, MC).g; g = opBond(g, 1, 2, MC).g; g = opBond(g, 1, 3, MC).g; g = opBond(g, 2, 3, MC).g; r = opBond(g, 0, 1, MC); if (r.g || !/short connectors/.test(r.msg)) bad('6th short connector should be refused');
+  g = T('H Cl', '0-1'); g = noLP(g); r = opLP(g, 0); if (r.g) bad('H lone pair should be refused'); r = opLP(g, 1); if (!r.g || r.g.a[1].lp !== 1) bad('Cl lone pair');
+  const l1 = LC({O: 1, H: 2}); g = noLP(T('O H H', '0-1 0-2')); g.a[0].lp = 2; r = opBond(g, 1, 2, l1); if (r.g) bad('H-H second bond on H should be refused in Lewis mode');
+  g = noLP(T('C H H H H', '0-1 0-2 0-3 0-4')); if (opLP(g, 0).g) bad('lone pair on a 4-bond C should be refused');
+  /* formula checker */
+  const mt = T(...POOL.CH3OH); if (!checkFormula('CH3OH', mt).ok || !checkFormula('CH4O', mt).ok || !checkFormula('H4CO', mt).ok || checkFormula('CH3O', mt).ok || checkFormula('ch3oh', mt).ok || !checkFormula('CH₃OH', mt).ok) bad('formula checker');
+  /* hints never contain the answer */
+  Object.values(MOL).forEach(D => { if (!D.part) return; const id = D.id, ve = veOf(D.g), hv = CALC['ve_' + id].hints().join(' ');
+    if (new RegExp('(^|[^0-9])' + ve + '([^0-9]|$)').test(hv.replace(/<sub>\d+<\/sub>/g, '').replace(/<[^>]+>/g, ' ').replace(/×\s*\d/g, '×'))) bad(id + ' VE hint shows the total');
+    for (let v = 0; v < 40; v++) if (v !== ve){ const w = CALC['ve_' + id].wrong(v) || ''; if (new RegExp('(^|[^0-9])' + ve + '([^0-9]|$)').test(w)) bad(id + ' VE feedback shows the total'); }
+    if (D.given) return; const z = vsepr(D.g, D.c);
+    if (new RegExp('(^|[^0-9])' + z.n + '([^0-9-]|$)').test(CALC['gr_' + id].hints().join(' ').replace(/<[^>]+>/g, ''))) bad(id + ' group hint shows the number');
+    const hh = [...EG_H, ...MG_H].join(' ').toLowerCase(); GEOS.forEach(gname => { if (hh.includes(gname.toLowerCase())) bad('geometry hint names a geometry: ' + gname); });
+    GEOS.forEach(v => { if (v.toLowerCase() === z.eg) return; const w = WHYEG(D, v).toLowerCase(); if (w.includes(z.eg)) bad(id + ' EG feedback names the answer'); });
+    GEOS.forEach(v => { if (v.toLowerCase() === z.mg) return; const w = WHYMG(D, v).toLowerCase(); if (w.includes(z.mg)) bad(id + ' MG feedback names the answer: ' + v); });
+    for (let v = 0; v < 9; v++) if (v !== z.n){ const w = CALC['gr_' + id].wrong(v) || ''; if (new RegExp('(^|[^0-9])' + z.n + '([^0-9]|$)').test(w)) bad(id + ' group feedback shows the number'); } });
+  [...LEWIS_H, ...MODEL_H, ...LP_H].forEach(h => { if (/\b(bent|linear|tetrahedral|pyramidal|planar)\b/i.test(h)) bad('builder hint names a geometry'); });
+  /* 3-D descriptions do not name the shape until it is answered */
+  [...P1, ...P2].forEach(id => { const D = MOL[id]; if (D.given) return; const d = desc3d(D.g, D.c, {lp: true}).toLowerCase(); if (/bent|pyramidal|tetrahedral|trigonal|linear/.test(d)) bad(id + ' 3-D description names the shape'); });
+  return out.length ? [...new Set(out)] : 'OK'; };
+</script>
+</body></html>
