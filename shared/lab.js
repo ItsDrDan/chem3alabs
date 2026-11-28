@@ -79,14 +79,14 @@ function chrome(){
    <nav aria-label="Hub"><a href="${HUB}#labs">All labs</a><a href="${HUB}#skills">Lab skills</a><a href="${HUB}faculty.html">For instructors</a></nav></div></header>
   <main class="wrap">
    <div class="labhead"><div><div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3A Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
-    <details class="panel" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
+    <div class="labhow"><details class="panel" id="howBox" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
      <li>Work through the stations in order. Each one unlocks the next.</li><li>You read every instrument yourself, so your numbers are your own data. Your calculations use them.</li>
-     <li>💡 gives hints. 👀 Show Answer opens only after 3 tries, and your report shows when you used it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details></div>
+     <li>💡 gives hints. 👀 Show Answer opens only after 3 tries, and your report shows when you used it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>
    <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
    <nav class="stations" id="stations" aria-label="Lab stations"></nav>
    <div class="main"><section class="card" id="station" tabindex="-1" aria-live="polite"></section>
-    <aside class="side">${CFG.refs ? `<details open><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}
-     ${CFG.videos && CFG.videos.length ? `<details><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
+    <aside class="side">${CFG.refs ? `<details open id="refBox"><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}
+     ${CFG.videos && CFG.videos.length ? `<details id="vidBox"><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
      <details><summary>📚 About this simulation</summary><div class="body">${CFG.sources || ''}<p class="tip">Part of the <a href="${HUB}">FCC CHEM 3A Virtual Lab Hub</a>. Created by Dr. Dan Kwasniewski, Fresno City College.</p></div></details></aside></div>
    <div id="report"></div></main>
   <footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Free for instructors and students to use.</footer>
@@ -437,7 +437,19 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
 /* ---------------- start ---------------- */
 /* keeps a Canvas iframe the right height */
 function canvasResize(){(function(){if(window.parent===window)return;const c=document.querySelector('main')||document.body;let last=0,p=false;const sync=()=>{p=false;const h=Math.ceil(document.documentElement.scrollHeight+20);if(Math.abs(h-last)<2)return;last=h;window.parent.postMessage({subject:'lti.frameResize',height:h},'*')};const s=()=>{if(!p){p=true;requestAnimationFrame(sync)}};new ResizeObserver(s).observe(document.body);new MutationObserver(s).observe(document.body,{childList:true,subtree:true,attributes:true});addEventListener('resize',s);document.addEventListener('toggle',s,true);s()})();}
-function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); return S; }
+/* first-time tour (games/brand/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
+   No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
+function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];
+  const isNew = () => S.station === first.id && !first.done() && !Object.keys(S.calc.tried).length && !S.ans.some(Boolean);
+  ddTour.init({id: 'chem3alabs-' + CFG.id, button: '#tourSlot', isNew, steps:()=>[
+    ['#howBox', `Tap <b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b> to read the rules for hints, 👀 Show Answer, and saving.`],
+    ['#stations', 'These are the stations. Do them in order. A 🔒 station opens when you finish the one before it.'],
+    ['#prog', `This bar fills as you finish stations. The last one, <b>${esc(last.title)}</b>, makes your PDFs.`],
+    ['#station', 'This box is the station you are on. Work through it from the top. When you read an instrument, the number is your own data.'],
+    ['#station .steps', 'The yellow step is what to do now. It turns green with a ✓ when you finish it.'],
+    ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
+    ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
+function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); return S; }
 return {start, render, go, save, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,

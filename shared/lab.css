@@ -27,6 +27,7 @@ a{color:var(--navy2)}
 .labhead .kicker{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
 .labhead h1{margin:2px 0 2px;font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.01em}
 .labhead p{margin:0;color:var(--muted);max-width:760px}
+.labhow{display:flex;gap:8px;align-items:flex-start;max-width:100%}.labhow>details{flex:1 1 auto;min-width:0}.labhow #tourSlot{flex:none}
 .progress{height:8px;background:#e2e8ee;border-radius:99px;overflow:hidden;margin:4px 0 12px}
 .progress>div{height:100%;background:linear-gradient(90deg,var(--teal),#2f7fc1);transition:width .3s}
 /* ---------- station tabs ---------- */
