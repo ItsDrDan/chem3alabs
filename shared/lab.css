@@ -139,3 +139,4 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
  .st{flex:0 0 auto;min-width:132px;min-height:48px;padding:7px 9px;scroll-snap-align:start}.st small{display:none}
  .card{padding:14px}
 }
+#station,.main>.side{min-width:0} /* keeps wide tables inside their .tablewrap on phones */

@@ -126,7 +126,8 @@ function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); i
     if ((ok || Math.abs(r.v - w) <= 0.5 * 10 ** -decs(r) + 1e-12) && decs(r) !== def.dec){ ok = false; msg = `Right value: report it to <b>${def.dec} decimal place${def.dec === 1 ? '' : 's'}</b>.`; } }
   else if (def.tolAbs != null) ok = Math.abs(r.v - w) <= def.tolAbs;
   else { const want = [].concat(sfOf(def) || []); const n = sigFigs(r); const valOK = Math.abs(r.v - w) <= Math.max((def.tol || 0.002) * Math.abs(w), want.length ? halfUnit(w, Math.max(n, want[0])) * 1.0001 : 0);
-    ok = valOK && (!want.length || want.includes(n)); if (valOK && !ok) msg = `Right value: give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`; }
+    ok = valOK && (!want.length || want.includes(n)); if (valOK && !ok) msg = `Right value: give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`;
+    else if (!valOK && want.length && n && n < Math.min(...want) && Math.abs(r.v - +sfmt(w, n)) <= Math.abs(w) * 1e-9 + 1e-15) msg = `Right value, but give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`; }
   if (!ok && !msg) msg = (def.wrong && def.wrong(r.v)) || 'Not quite. Tap 💡 for the next step.';
   c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.', 'good') : fb(msg + tryNote(k, true), 'bad'); }
 function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); const w = def.want();
