@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHEM 3A Virtual Lab Hub · Fresno City College</title>
+<meta name="description" content="Interactive simulations and practice for every CHEM 3A lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
+<link rel="stylesheet" href="shared/lab.css">
+<style>
+.hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
+.hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero .kick{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ffd7d2}
+.hero h1{margin:8px 0 10px;font-size:clamp(30px,4.6vw,48px);line-height:1.08;letter-spacing:-.02em}
+.hero p{margin:0 0 18px;color:#dbe7f1;font-size:17.5px;max-width:620px}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap}
+.hero .cta a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;font-weight:700;text-decoration:none}
+.hero .cta .a1{background:#fff;color:#12324a}.hero .cta .a2{border:1px solid #ffffff66;color:#fff}
+.hero .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;max-width:560px}
+.hero .facts div{background:#ffffff14;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px}.hero .facts b{display:block;font-size:24px}.hero .facts span{font-size:13px;color:#dbe7f1}
+.art{background:#ffffff10;border:1px solid #ffffff22;border-radius:18px;padding:10px}
+@media(max-width:860px){.hero .in{grid-template-columns:1fr;padding:30px 18px}.art{display:none}}
+.sect{margin:30px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sect h2{margin:0;font-size:26px;letter-spacing:-.01em}.sect p{margin:4px 0 0;color:var(--muted)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid #c5d1db;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:#12324a;color:#fff;border-color:#12324a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:12px}
+.lab{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px}
+.lab .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lab .code{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.lab h3{margin:2px 0 0;font-size:18.5px;line-height:1.25}
+.lab p{margin:0;color:#3d4b57;font-size:14.5px}
+.badge{font-size:12px;font-weight:800;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.badge.sim{background:var(--okbg);color:var(--ok)}.badge.prac{background:#eaf2f9;color:var(--navy2)}
+.eds{display:flex;gap:6px;flex-wrap:wrap}.ed{font-size:12px;font-weight:700;color:#55636f;background:#f1f5f8;border-radius:6px;padding:2px 7px}
+.lab .links{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:6px}
+.lab .links a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14.5px;border:1px solid #c5d1db;color:var(--ink)}
+.lab .links a.main{background:#1d4a6b;border-color:#1d4a6b;color:#fff}
+.lab .links a:hover{border-color:#8fa6b8}.lab .links a.main:hover{background:#12324a}
+.lab .links small{font-weight:600;color:inherit;opacity:.75}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.skill{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);min-height:44px}
+.skill:hover{border-color:#8fa6b8}.skill .ic{font-size:26px;line-height:1}.skill b{display:block}.skill span{font-size:14px;color:var(--muted)}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;counter-reset:h}
+.how div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;counter-increment:h}
+.how div:before{content:counter(h);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#12324a;color:#fff;font-weight:800;margin-bottom:6px}
+.how b{display:block}.how span{font-size:14px;color:var(--muted)}
+@media(max-width:860px){.how{grid-template-columns:1fr 1fr}}@media(max-width:480px){.how{grid-template-columns:1fr}}
+.fac{margin-top:30px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--red);border-radius:16px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;box-shadow:var(--shadow)}
+.fac h2{margin:0 0 4px}.fac p{margin:0;color:#3d4b57}
+.fac a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;background:#b3261e;color:#fff;font-weight:700;text-decoration:none}
+@media(max-width:640px){.fac{grid-template-columns:1fr}}
+</style></head><body>
+<a class="sr" href="#labs">Skip to the labs</a>
+<header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
+ <nav aria-label="Hub"><a href="#labs" aria-current="page">All labs</a><a href="#skills">Lab skills</a><a href="faculty.html">For instructors</a></nav></div></header>
+
+<section class="hero"><div class="in"><div>
+ <div class="kick">CHEM 3A · Introductory General Chemistry</div>
+ <h1>Every CHEM 3A lab, as an interactive simulation</h1>
+ <p>Weigh, pour, pipet and read the instruments yourself. Your numbers are your own data: you do the calculations, answer the questions, and print a lab report, just like at the bench.</p>
+ <div class="cta"><a class="a1" href="#labs">Browse the labs</a><a class="a2" href="faculty.html">Instructor guide</a></div>
+ <div class="facts"><div><b id="nLabs">16</b><span>experiments</span></div><div><b id="nSims">5</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
+ <div class="art" aria-hidden="true"><svg viewBox="0 0 360 240" width="100%"><defs><linearGradient id="lq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+  <rect x="246" y="18" width="12" height="150" rx="3" fill="#ffffff22" stroke="#ffffffaa"/><rect x="248" y="60" width="8" height="106" fill="#bfdbfe" opacity=".8"/>
+  <g stroke="#ffffffaa" stroke-width="1"><path d="M246 40h5M246 52h5M246 64h7M246 76h5M246 88h5M246 100h7M246 112h5M246 124h5M246 136h7M246 148h5M246 160h5"/></g>
+  <rect x="238" y="168" width="28" height="8" rx="3" fill="#93c5fd"/><path d="M249 176h6l-1 24h-4z" fill="#ffffffaa"/>
+  <path d="M222 236 l14-28 v-16 h28 v16 l14 28 z" fill="#ffffff18" stroke="#ffffffcc" stroke-width="2"/><path d="M226 232 l9-18 h30 l9 18 z" fill="url(#lq)" opacity=".85"/>
+  <path d="M70 60 h28 v40 l26 92 q4 14 -10 14 h-60 q-14 0 -10 -14 l26 -92 z" fill="#ffffff14" stroke="#ffffffcc" stroke-width="2"/><path d="M50 170 h68 l8 26 q3 10 -8 10 h-68 q-11 0 -8 -10 z" fill="#7dd3fc" opacity=".7"/>
+  <rect x="140" y="150" width="70" height="56" rx="6" fill="#ffffff18" stroke="#ffffffcc" stroke-width="2"/><rect x="150" y="160" width="50" height="18" rx="3" fill="#0d1b24"/><text x="196" y="173" font-family="ui-monospace,Menlo" font-size="11" fill="#7ef0b0" text-anchor="end">4.9168 g</text>
+  <circle cx="300" cy="70" r="18" fill="#ffffff10" stroke="#ffffff66"/><circle cx="318" cy="96" r="10" fill="#ffffff10" stroke="#ffffff55"/><circle cx="292" cy="112" r="6" fill="#ffffff10" stroke="#ffffff44"/></svg></div></div></section>
+
+<main class="wrap">
+ <div class="sect"><div><h2>How a virtual lab works</h2><p>Same procedure, data tables and calculations as the lab manual.</p></div></div>
+ <div class="how"><div><b>Do the procedure</b><span>Each station walks through the manual’s steps, one at a time.</span></div><div><b>Record your own data</b><span>Read the balance, scales and meniscus yourself. Mistakes change your data, like the real lab.</span></div><div><b>Calculate and explain</b><span>Checked step by step. Answers open only after 3 honest tries.</span></div><div><b>Print your report</b><span>Two PDFs that match the manual’s Data and Results pages.</span></div></div>
+
+ <div class="sect" id="labs"><div><h2>Labs</h2><p>In lab-manual order. Labs from both the department edition and Dr. Dan’s edition are included.</p></div>
+  <div class="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="sim">Full simulations</button><button aria-pressed="false" data-f="dept">Department manual</button><button aria-pressed="false" data-f="dk">Dr. Dan’s manual</button></div></div>
+ <div class="grid" id="grid"></div>
+
+ <div class="sect" id="skills"><div><h2>Lab skills and references</h2><p>Practice the skills every lab uses.</p></div></div>
+ <div class="skills" id="skillGrid"></div>
+
+ <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3A section. Assign a lab with one link, optionally collect copies in your own Google Sheet, and see exactly where students used help.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
+</main>
+<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Procedures follow the FCC CHEM 3A Lab Manual (Fall 2026). Free for instructors and students to use.</footer>
+<script>
+'use strict';
+const G = 'https://itsdrdan.github.io/';
+/* status: 'sim' = full simulation in this hub. ed: which manual editions include the lab. */
+const LABS = [
+ {c:'Exp 0a', t:'Lab Exploration', ed:['dept','dk'], sim:'labs/0a/', d:'Find the equipment, then use a buret, a graduated cylinder, a volumetric flask and a volumetric pipet.', p:[['Reading glassware', G + 'sigfig/?topic=glass']]},
+ {c:'Exp 1a', t:'Making Measurements', ed:['dept','dk'], sim:'labs/1a/', d:'Measure a metal bar by ruler and by water displacement, then use density to identify the metal.', p:[['Reading glassware', G + 'sigfig/?topic=glass'], ['Metric prefixes', G + 'metric/']]},
+ {c:'Exp 2a', t:'Atomic Mass', ed:['dept'], sim:'labs/2a/', d:'Sort and count the isotopes of “Fresnocitium” to find its weighted average atomic mass.', p:[['Element symbols', G + 'elements/']]},
+ {c:'Exp 3a', t:'Electrons in Atoms', ed:['dept'], d:'Use a spectroscope to see line spectra and connect them to electron energy levels.', p:[['Light and spectra bench', G + 'quantumchemistry/?course=1A&mode=light&bench=1'], ['Orbitals', G + 'quantumchemistry/?mode=orbitals']]},
+ {c:'Exp 3z', t:'Found or Forgery: A Case Study', ed:['dk'], d:'A case study from Dr. Dan’s manual: weigh the evidence and decide whether it was found or forged.', p:[['Density and measurement', G + 'sigfig/?topic=glass']]},
+ {c:'Exp 4a', t:'Law of Constant Composition', ed:['dept'], d:'Compare the properties and masses of elements and the compound they form.', p:[['The mole', G + 'moles/?open=molemachine']]},
+ {c:'Exp 4b', t:'Rolling for Compound Initiative', ed:['dept','dk'], d:'Roll for mystery ions and compounds, then name them and write their formulas.', p:[['Naming builder', G + 'ionicformula/?open=builder'], ['Polyatomic ions table', G + 'polyatomic/?mode=table']]},
+ {c:'Exp 5a', t:'Empirical Formula', ed:['dept','dk'], sim:'labs/5a/', d:'Burn magnesium in a crucible and find the empirical formula of magnesium oxide.', p:[['The mole', G + 'moles/?open=molemachine']]},
+ {c:'Exp 6a', t:'Molecular Modeling', ed:['dept','dk'], d:'Draw Lewis structures and build 3-D models to find shape and polarity.', p:[['VSEPR shapes', G + 'lewisstructures/?mode=geometry'], ['Polarity', G + 'lewisstructures/?mode=polarity']]},
+ {c:'Exp 7a', t:'Calorimetry', ed:['dept','dk'], d:'Measure temperature changes to find heats of solution and reaction.', p:[['Thermochemistry lab', G + 'thermochemistry/?topic=explore']]},
+ {c:'Exp 8a', t:'Determination of the Gas Constant R', ed:['dept','dk'], d:'Collect hydrogen from magnesium and acid, then calculate R from P, V, n and T.', p:[['Gas laws piston lab', G + 'gaslaws/?quest=lab']]},
+ {c:'Exp 9a', t:'Solutions and Dilutions', ed:['dept','dk'], sim:'labs/9a/', d:'Make a NaCl stock solution and a dilution, then express each concentration five ways.', p:[['Stoichiometry tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
+ {c:'Exp 10a', t:'Types of Reactions', ed:['dept','dk'], d:'Carry out and classify synthesis, decomposition, single and double replacement, and combustion reactions.', p:[['Reaction mixing bench', G + 'reactions/?mode=bench']]},
+ {c:'Exp 11a', t:'Synthesis of Alum', ed:['dept'], d:'Turn aluminum foil into alum crystals and find the percent yield.', p:[['Limiting reactant tray', G + 'stoichiometry/?quest=limiting&tray=1']]},
+ {c:'Exp 12b', t:'Determination of Citric Acid in Soda', ed:['dept','dk'], d:'Standardize NaOH with oxalic acid, then titrate soda to find its citric acid.', p:[['Acid-base titrations', G + 'acidbase/'], ['Titration technique (vinegar lab)', G + 'virtuallabs/vinegar/']]},
+ {c:'Exp 12a', t:'pH of Household Items', ed:['dept','dk'], d:'Use red cabbage indicator to estimate the pH of household products.', p:[['pH dial', G + 'pHcharge/'], ['Acids and bases', G + 'acidbase/']]}];
+const SKILLS = [
+ ['📏', 'Reading analog measurements', 'Read cylinders, burets and thermometers to the right decimal place.', 'skills/reading/'],
+ ['🧪', 'Find the equipment', 'Learn the names and uses of the 20 pieces of lab equipment.', 'labs/0a/'],
+ ['🔢', 'Significant figures', 'Measured digits, rounding and calculations.', G + 'sigfig/'],
+ ['🧾', 'Green sheet: polyatomic ions', 'Practice the ions and the solubility rules.', G + 'polyatomic/?mode=table'],
+ ['🧮', 'Yellow sheet: elements', 'Symbols and the periodic table.', G + 'elements/'],
+ ['🧑‍🔬', 'Lab practical practice', 'Station rotation practice for the CHEM 3A lab practical.', G + 'labpractical/']];
+const edName = {dept: 'Department manual', dk: 'Dr. Dan’s manual'};
+function card(L){ const sim = !!L.sim;
+  return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><div><div class="code">${L.c}</div><h3>${L.t}</h3></div><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div>
+  <p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
+  <div class="links">${sim ? `<a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a>` : ''}${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div></article>`; }
+function draw(f){ document.getElementById('grid').innerHTML = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))).map(card).join(''); }
+document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); });
+draw('all');
+document.getElementById('nLabs').textContent = LABS.length; document.getElementById('nSims').textContent = LABS.filter(L => L.sim).length;
+document.getElementById('skillGrid').innerHTML = SKILLS.map(([i, t, d, u]) => `<a class="skill" href="${u}"><span class="ic" aria-hidden="true">${i}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('');
+</script>
+<script id="canvasAutoResize">/* keeps the Canvas iframe the right height */
+(function(){if(window.parent===window)return;const c=document.querySelector('main')||document.body;let last=0,p=false;const sync=()=>{p=false;const h=Math.ceil(document.documentElement.scrollHeight+20);if(Math.abs(h-last)<2)return;last=h;window.parent.postMessage({subject:'lti.frameResize',height:h},'*')};const s=()=>{if(!p){p=true;requestAnimationFrame(sync)}};new ResizeObserver(s).observe(document.body);new MutationObserver(s).observe(document.body,{childList:true,subtree:true,attributes:true});addEventListener('resize',s);document.addEventListener('toggle',s,true);s()})();
+</script>
+</body></html>
