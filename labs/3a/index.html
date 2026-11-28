@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 3a Electrons in Atoms · CHEM 3A Virtual Lab Hub</title>
+<meta name="description" content="Virtual Exp 3a: aim a hand-held spectroscope at element lamps, read each line on the wavelength scale, identify air and a mystery gas, then compare hydrogen's lines with the Rydberg equation.">
+<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<!-- Exp 3a Electrons in Atoms (FCC CHEM 3A Lab Manual, department edition only). No class data is used.
+     Instrument: a hand-held diffraction-grating spectroscope with a printed scale (ticks every 10 nm from 380 to 720, numbered every 50 from
+     400 to 700). Per student: the scale runs left to right or reversed (50 %), a calibration offset of −6 to +6 nm (a line at true λ sits on
+     the scale at λ + offset), and a resolution of 8 to 12 nm FWHM (Gaussian, σ = FWHM/2.355). Band spectra (N2, air) add an intrinsic band
+     width (σ 3 nm). Screen position u (0-340) maps to the scale value 380 + u, or 720 − u when reversed, so a reversed reading taken as if the
+     numbers increased left to right is 1100 − (true reading).
+     Spectra: real visible lines (NIST, rounded) with relative intensities; the seen profile is the sum of the blurred lines times an aim
+     factor (on target 1, one step off 0.45, two 0.15, three 0.04, four 0.01). A feature is visible when its peak is above a threshold:
+     0.05 in a dark room, 0.20 with the room lights on (He 471/706 and H 410 vanish). Close lines merge into one peak (Hg 577/579 always).
+     Reading: the student puts a hairline on a line (within 4 nm of the peak; anywhere on a band for N2/air), reads the scale and types a
+     whole number within 2 nm of the hairline's scale value. On a reversed scale the mirrored value is also taken (the "assumed the scale
+     direction" mistake); it is flagged and must be re-read. Moving the spectroscope after aiming swings the aim 3 steps off (lines fade).
+     Rydberg: 1/λ = R_H(1/nf² − 1/ni²), R_H = 1.097 × 10^7 m⁻¹. Pure functions are tested by selfTest(). -->
+<style>
+.pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.pk .btn{text-align:left;display:grid;gap:2px;min-height:58px}
+.pk .btn small{font-weight:600;color:var(--muted);font-size:12.5px}
+.pk .btn.dn{border-color:var(--ok);background:var(--okbg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips .btn{flex:0 1 auto;padding:8px 11px}
+.btn.sel{background:var(--okbg);border-color:var(--ok)}
+.lab2{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid #0005}
+.scene .ev{margin-top:6px;border-radius:10px}
+.scene .ev svg,.zoomw svg{display:block;width:100%;height:auto;max-height:none}
+.zoomw{border-radius:10px;margin:4px 0}
+.live{margin:4px 0;font-size:14.5px}
+.hm .btn{flex:1 1 60px;min-width:60px;padding:6px}
+.recl{list-style:none;padding:0;margin:6px 0}.recl li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 8px;border:1px solid var(--line);border-radius:9px;margin:4px 0;background:#fff;font-size:14.5px}
+.recl li .btn{min-height:44px;padding:4px 10px;font-size:14px}
+.recl li.warn{background:var(--warnbg);border-color:#e0b24c}
+.cmp{border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0;background:#fff}
+.cmp svg{display:block;width:100%;height:auto;max-width:620px}
+.cmp p{margin:2px 0 6px;font-size:13.5px}
+.cgrid.one{grid-template-columns:1fr}
+@media print{#report svg{max-width:100%;height:auto}}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+</head><body>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=7"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
+const S = () => L.S, save = () => L.save(), env = () => S().env;
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+const gnote = m => { if (!S().notes.includes(m)) S().notes.push(m); };
+const O = (l, f) => ({l, f, go: true}), W = (l, f) => ({l, f, go: false});
+const RH = 1.097e7;
+
+/* ======================= lamps (real visible lines, relative intensity) ======================= */
+const N2B = [[399.8, .55, 3], [405.9, .7, 3], [420.0, .45, 3], [426.9, .55, 3], [434.4, .45, 3], [441.7, .3, 3], [449.0, .22, 3], [457.4, .2, 3], [470.9, .2, 3], [491.7, .12, 3],
+  [575.5, .3, 3], [580.4, .35, 3], [585.4, .35, 3], [590.6, .4, 3], [595.9, .35, 3], [601.4, .35, 3], [606.9, .45, 3], [612.7, .4, 3], [625.3, .45, 3], [632.3, .5, 3],
+  [646.9, .5, 3], [654.5, .5, 3], [662.4, .45, 3], [670.5, .45, 3], [678.9, .4, 3], [687.5, .3, 3]];
+const N2V = [399.8, 405.9, 420.0, 426.9, 434.4, 441.7], N2R = [601.4, 606.9, 612.7, 625.3, 632.3, 646.9, 654.5, 662.4, 670.5, 678.9];
+const LAMPS = {
+  He: {n: 'Helium (He)', s: 'He', nm: 'Helium', glow: '#ffd2b0', lines: [[447.1, .45], [471.3, .12], [492.2, .3], [501.6, .4], [587.6, 1], [667.8, .55], [706.5, .15]],
+    need: [{at: [447.1], c: 'violet'}, {at: [492.2, 501.6], c: 'blue-green'}, {at: [587.6], c: 'yellow'}, {at: [667.8], c: 'red'}], min: 5,
+    feat: 'one very bright yellow line, plus a few weaker blue, blue-green and red lines'},
+  N: {n: 'Nitrogen (N₂)', s: 'N₂', nm: 'Nitrogen', glow: '#d9a8f2', band: 1, lines: N2B, need: [{at: N2V, c: 'violet'}, {at: N2R, c: 'orange-red'}], min: 4,
+    feat: 'fuzzy bands across the violet-blue and again across the orange-red'},
+  Ne: {n: 'Neon (Ne)', s: 'Ne', nm: 'Neon', glow: '#ff6a3a', lines: [[540.1, .1], [585.2, .6], [588.2, .35], [594.5, .45], [603.0, .4], [607.4, .5], [616.4, .5], [621.7, .4], [626.6, .45],
+    [633.4, .55], [640.2, 1], [650.6, .6], [659.9, .45], [667.8, .5], [692.9, .35], [703.2, .4]], need: [{at: [585.2, 588.2, 594.5], c: 'yellow-orange'}, {at: [633.4, 640.2, 650.6], c: 'red'}], min: 5,
+    feat: 'a crowd of orange and red lines'},
+  Hg: {n: 'Mercury (Hg)', s: 'Hg', nm: 'Mercury', glow: '#b8c4ff', lines: [[404.7, .5], [435.8, .9], [546.1, 1], [577.0, .55], [579.1, .55]],
+    need: [{at: [404.7], c: 'violet'}, {at: [435.8], c: 'blue'}, {at: [546.1], c: 'green'}, {at: [577.0, 579.1], c: 'yellow'}], min: 4,
+    feat: 'a violet line, a bright blue line, a bright green line and a yellow line'},
+  air: {n: 'Air', s: 'Air', glow: '#e3a9e9', band: 1, lines: N2B.map(([l, a, b]) => [l, +(a * .85).toFixed(3), b]).concat([[615.8, .06], [696.5, .12], [706.7, .1]]),
+    need: [{at: N2V, c: 'violet'}, {at: N2R, c: 'orange-red'}], min: 4},
+  H: {n: 'Hydrogen (H₂)', s: 'H₂', glow: '#ff86cf', lines: [[410.2, .07], [434.0, .25], [486.1, .55], [656.3, 1]],
+    need: [{at: [434.0], c: 'violet'}, {at: [486.1], c: 'blue-green'}, {at: [656.3], c: 'red'}], min: 3}};
+const KNOWN = ['He', 'N', 'Ne', 'Hg'], UNK = ['air', 'mys'], ALL = [...KNOWN, ...UNK, 'H'];
+const CHO_NM = {He: 'Helium', N: 'Nitrogen', Ne: 'Neon', Hg: 'Mercury'}, NM_ID = {Helium: 'He', Nitrogen: 'N', Neon: 'Ne', Mercury: 'Hg'};
+const dataOf = id => id === 'mys' ? LAMPS[env().mys] : LAMPS[id];
+const lname = id => id === 'mys' ? 'Mystery lamp' : LAMPS[id].n;
+const lshort = id => id === 'mys' ? 'Mystery' : LAMPS[id].s;
+const lamp = id => S().lamps[id];
+
+/* ======================= colors ======================= */
+const COLS = ['violet', 'blue', 'blue-green', 'green', 'yellow', 'orange', 'red'];
+const CH = {violet: '#7c3aed', blue: '#2563eb', 'blue-green': '#0d9488', green: '#16a34a', yellow: '#eab308', orange: '#f97316', red: '#dc2626'};
+const bandIx = l => l < 450 ? 0 : l < 485 ? 1 : l < 505 ? 2 : l < 565 ? 3 : l < 590 ? 4 : l < 625 ? 5 : 6;
+const colName = l => COLS[bandIx(l)];
+function wlRGB(l){ l = clamp(l, 380, 750); let r = 0, g = 0, b = 0;
+  if (l < 440){ r = (440 - l) / 60; b = 1; } else if (l < 490){ g = (l - 440) / 50; b = 1; } else if (l < 510){ g = 1; b = (510 - l) / 20; } else if (l < 580){ r = (l - 510) / 70; g = 1; } else if (l < 645){ r = 1; g = (645 - l) / 65; } else r = 1;
+  const f = l < 420 ? .35 + .65 * (l - 380) / 40 : l > 700 ? .35 + .65 * (750 - l) / 50 : 1;
+  return [r, g, b].map(c => Math.round(255 * Math.pow(c * f, .8))); }
+
+/* ======================= scale, spectra (pure) ======================= */
+const scaleAt = (u, rev) => rev ? 720 - u : 380 + u;
+const uOf = (v, rev) => rev ? 720 - v : v - 380;
+const AIMF = [1, .45, .15, .04, .01];
+const aimF = a => AIMF[Math.min(4, Math.abs(a))];
+const THR = lit => lit ? 0.2 : 0.05;
+function profile(lines, s, o){ let I = 0; for (const ln of lines){ const sg = ln[2] ? Math.hypot(o.sig, ln[2]) : o.sig, x = s - (ln[0] + o.off); if (Math.abs(x) < 4.5 * sg) I += ln[1] * Math.exp(-x * x / (2 * sg * sg)); } return I * (o.aim == null ? 1 : o.aim); }
+function contrib(lines, s, o){ const c = lines.map(ln => { const sg = ln[2] ? Math.hypot(o.sig, ln[2]) : o.sig, x = s - (ln[0] + o.off); return [ln[0], ln[1] * Math.exp(-x * x / (2 * sg * sg))]; });
+  const tot = c.reduce((a, x) => a + x[1], 0); return {tot, top: c.filter(x => x[1] >= 0.25 * tot && x[1] > 1e-4).sort((a, b) => b[1] - a[1]).map(x => x[0])}; }
+function peaks(lines, o){ const G = []; for (let s = 377; s <= 723.001; s += 0.5) G.push([s, profile(lines, s, o)]); const out = [];
+  for (let i = 1; i < G.length - 1; i++){ const [s, I] = G[i]; if (s < 380 || s > 720 || I <= o.thr) continue;
+    if (I >= G[i - 1][1] && I > G[i + 1][1]) out.push({s, I, top: contrib(lines, s, o).top}); }
+  return out; }
+/* a recorded reading r matches a real line when it is within ±12 nm of that line on the shifted scale */
+const lineMatch = (r, lines, off, tol = 12) => lines.some(ln => Math.abs(r - (ln[0] + off)) <= tol);
+/* readings that fit the mirror image of the scale far better than the scale itself: read as if the numbers ran the other way */
+function mirroredLamp(rs, lines, off){ if (!rs.length) return false; const near = r => Math.min(15, ...lines.map(ln => Math.abs(r - (ln[0] + off))));
+  const d = rs.reduce((a, r) => a + near(r), 0), m = rs.reduce((a, r) => a + near(1100 - r), 0); return m < d && d > 5 * rs.length; }
+const invW = ni => RH * (1 / 4 - 1 / (ni * ni));
+const lamNm = ni => 1e9 / invW(ni);
+const optsFor = id => { const l = lamp(id), E = env(); return {off: E.off, sig: E.w / 2.355, aim: l.on ? aimF(l.aim) : 0, thr: THR(S().lights === 'on')}; };
+
+/* ======================= state ======================= */
+const newLamp = () => ({on: 0, lt: '', aim: pick([-3, -2, -1, 1, 2, 3]), aimed: 0, look: 0, moved: 0, u: rint(30, 310), recs: [], done: 0, sel: '', fb: '', colWarn: '', mirWarn: 0, litRec: 0});
+const fresh = () => ({env: {rev: Math.random() < 0.5, off: rint(-6, 6), w: +rnd(8, 12).toFixed(1), mys: pick(['He', 'Ne', 'Hg'])},
+  lights: 'on', lamps: Object.fromEntries(ALL.map(id => [id, newLamp()])), cur: null, introSeen: false, detSeen: false});
+
+/* ======================= pictures ======================= */
+const X0 = 10, ZP = 4.2;
+function benchSVG(id){ const K = Art.kit(), l = lamp(id), lit = S().lights === 'on', g = dataOf(id).glow, a = l.aim, tx = 286 + a * 13;
+  let o = `<rect width="360" height="96" rx="10" fill="${lit ? '#eef3f7' : '#18202b'}"/><rect x="0" y="84" width="360" height="12" fill="${lit ? '#c9d3dc' : '#2a3442'}"/>`;
+  o += `<rect x="248" y="60" width="78" height="25" rx="4" fill="#334155" stroke="#0f172a"/><circle cx="260" cy="72.5" r="4" fill="${l.on ? '#22c55e' : '#475569'}" stroke="#0f172a"/>` + K.label(294, 76, 'power supply', {fs: 7.5, fill: '#e2e8f0'});
+  o += `<rect x="280" y="6" width="12" height="6" rx="2" fill="#64748b"/><rect x="280" y="54" width="12" height="7" rx="2" fill="#64748b"/>`;
+  if (l.on) o += `<rect x="276" y="12" width="20" height="42" rx="8" fill="${g}" opacity=".35"/><rect x="284" y="14" width="4" height="38" rx="2" fill="${g}"/><rect x="285" y="16" width="2" height="34" fill="#fff" opacity=".7"/>`;
+  o += K.glass('M281 12 H291 V54 H281 Z', {sw: 1.1});
+  o += `<g transform="rotate(${(a * -2.2).toFixed(1)} 30 56)"><rect x="24" y="47" width="104" height="18" rx="2" fill="#c9a66b" stroke="#7c5a2a"/><rect x="24" y="47" width="104" height="5" fill="#dcbd88"/><rect x="126" y="50" width="3" height="12" fill="#1e293b"/><rect x="18" y="49" width="7" height="14" rx="1.5" fill="#2b2b2b"/></g>`;
+  o += K.label(76, 79, 'spectroscope', {fs: 8.5, fill: lit ? '#334155' : '#cbd5e1'});
+  if (l.on) o += `<line x1="129" y1="56" x2="${tx}" y2="33" stroke="#2f7fc1" stroke-width="1.4" stroke-dasharray="5 4"/><circle cx="${tx}" cy="33" r="5" fill="none" stroke="#2f7fc1" stroke-width="1.6"/>`;
+  o += `<g transform="translate(9 56) scale(.5)"><path d="M-15 0 Q0 -11 15 0 Q0 11 -15 0Z" fill="#fff" stroke="#1e293b" stroke-width="2"/><circle r="5.6" fill="#2f6690"/></g>`;
+  const where = !l.on ? 'The lamp is off.' : a === 0 ? 'The slit points at the bright middle of the glowing tube.' : `The slit points ${Math.abs(a) >= 3 ? 'well ' : ''}to the ${a < 0 ? 'left' : 'right'} of the glowing tube.`;
+  return `<svg viewBox="0 0 360 96" role="img" aria-label="${esc(`The ${lname(id).toLowerCase()} on its power supply, with your spectroscope pointed at it. ${where} Room lights ${lit ? 'on' : 'off'}.`)}">${K.defs()}${o}</svg>`; }
+/* spectrum bins: additive color of the blurred lines, shown only above the visibility threshold */
+function binHTML(lines, o, s0, s1, ds, xOf, wpx, y1, y2){ let r = '';
+  for (let s = s0; s <= s1; s += ds){ let I = 0, R = 0, G = 0, B = 0;
+    for (const ln of lines){ const sg = ln[2] ? Math.hypot(o.sig, ln[2]) : o.sig, x = s - (ln[0] + o.off); if (Math.abs(x) > 4.5 * sg) continue; const v = ln[1] * Math.exp(-x * x / (2 * sg * sg)), c = wlRGB(ln[0]); I += v; R += v * c[0]; G += v * c[1]; B += v * c[2]; }
+    I *= o.aim; if (I <= o.thr) continue; const al = Math.min(1, Math.pow((I - o.thr) / (1 - o.thr), .6)), t = I / o.aim;
+    r += `<rect x="${xOf(s).toFixed(2)}" y="${y1}" width="${wpx}" height="${y2 - y1}" fill="rgb(${Math.round(R / t)},${Math.round(G / t)},${Math.round(B / t)})" opacity="${al.toFixed(3)}"/>`; }
+  return r; }
+function eyeSVG(id){ const l = lamp(id), E = env(), lit = S().lights === 'on', o = optsFor(id), lines = dataOf(id).lines, rev = E.rev, xs = s => X0 + uOf(s, rev);
+  let s = `<rect width="360" height="134" rx="12" fill="${lit ? '#3b4352' : '#06080c'}"/><rect x="${X0}" y="14" width="340" height="70" fill="${lit ? '#4b5464' : '#000'}"/>`;
+  if (l.on) s += binHTML(lines, o, 380, 720, 1, xs, 1.3, 14, 84);
+  s += `<defs><linearGradient id="evf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></linearGradient></defs><rect x="${X0}" y="14" width="340" height="70" fill="url(#evf)"/>`;
+  s += `<rect x="${X0}" y="88" width="340" height="38" fill="${lit ? '#efe8d4' : '#a7a08c'}"/>`;
+  for (let v = 380; v <= 720; v += 10){ const x = xs(v), maj = v % 50 === 0; s += `<line x1="${x}" x2="${x}" y1="88" y2="${maj ? 103 : 96}" stroke="#1f2937" stroke-width="${maj ? 1.6 : 1}"/>`;
+    if (maj && v >= 400 && v <= 700) s += `<text x="${x}" y="119" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111">${v}</text>`; }
+  l.recs.forEach((r, i) => { const x = X0 + r.u; s += `<path d="M${x - 4} 4 L${x + 4} 4 L${x} 11 Z" fill="${CH[r.col]}" stroke="#fff" stroke-width=".8"/>`; });
+  const hx = X0 + l.u + .5; s += `<line x1="${hx}" x2="${hx}" y1="12" y2="86" stroke="#fff" stroke-width="1.2" opacity=".9"/><line x1="${hx}" x2="${hx}" y1="88" y2="126" stroke="#b3261e" stroke-width="1.6"/><path d="M${hx - 5} 132 L${hx + 5} 132 L${hx} 126 Z" fill="#b3261e"/>`;
+  const vis = l.on ? peaks(lines, o) : [], desc = !l.on ? 'Dark: the lamp is off.' : vis.length ? `${vis.length} line${vis.length > 1 ? 's or bands' : ''} visible: ${vis.map(p => `${p.I > .5 ? 'bright' : p.I > .2 ? '' : 'faint'} ${colName(p.top[0])}`.trim()).join(', ')}.` : 'Almost nothing: the lines are too dim to see.';
+  return `<svg viewBox="0 0 360 134" role="img" aria-label="${esc(`View through the spectroscope: the spectrum above a printed wavelength scale numbered every 50 nm, with a red hairline. ${desc}`)}">${s}</svg>`; }
+function zoomSVG(id){ const l = lamp(id), E = env(), lit = S().lights === 'on', o = optsFor(id), lines = dataOf(id).lines, rev = E.rev, uc = l.u + .5, xs = v => 150 + (uOf(v, rev) - uc) * ZP;
+  const lo = Math.min(scaleAt(l.u - 36, rev), scaleAt(l.u + 36, rev)), hi = Math.max(scaleAt(l.u - 36, rev), scaleAt(l.u + 36, rev));
+  let s = `<rect width="300" height="98" rx="10" fill="${lit ? '#3b4352' : '#06080c'}"/><rect x="0" y="4" width="300" height="42" fill="${lit ? '#4b5464' : '#000'}"/>`;
+  if (l.on) s += binHTML(lines, o, Math.max(380, lo), Math.min(720, hi), .5, xs, 2.7, 4, 46);
+  s += `<rect x="0" y="48" width="300" height="46" fill="${lit ? '#efe8d4' : '#a7a08c'}"/>`;
+  for (let v = Math.ceil(lo / 10) * 10; v <= hi; v += 10){ if (v < 380 || v > 720) continue; const x = xs(v), maj = v % 50 === 0;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="48" y2="${maj ? 68 : 60}" stroke="#1f2937" stroke-width="${maj ? 2 : 1.3}"/>`;
+    if (maj && v >= 400 && v <= 700) s += `<text x="${x.toFixed(1)}" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="#111">${v}</text>`; }
+  s += `<line x1="150" x2="150" y1="2" y2="46" stroke="#fff" stroke-width="1.3" opacity=".9"/><line x1="150" x2="150" y1="48" y2="94" stroke="#b3261e" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 300 98" role="img" aria-label="${esc('Close-up of the scale at the hairline. ' + zoomText(id))}">${s}</svg>`; }
+function zoomText(id){ const l = lamp(id), hv = scaleAt(l.u, env().rev), lab = Math.round(hv / 50) * 50;
+  if (lab < 400 || lab > 700) return 'The hairline is past the last numbered mark.';
+  const k = Math.floor(Math.abs(hv - lab) / 10), part = Math.abs(hv - lab) % 10, side = (uOf(hv, env().rev) > uOf(lab, env().rev)) ? 'right' : 'left';
+  return hv === lab ? `The hairline is on the ${lab} mark.` : `The nearest numbered mark is ${lab}. The hairline is ${k ? k + ' small mark' + (k > 1 ? 's' : '') + ' to its ' + side : 'just to its ' + side}${part ? ', partway to the next small mark' : ', on a small mark'}.`; }
+/* their drawing: a 400-700 nm chart (always increasing left to right, as on the data sheet) */
+function stripSVG(id, title){ const l = lamp(id), rs = l.recs.filter(r => !r.mir), X = v => 14 + (v - 380) * 332 / 340;
+  let s = `<rect x="14" y="6" width="332" height="30" fill="#fff" stroke="#64748b"/>`;
+  for (let v = 380; v <= 720; v += 10){ const maj = v % 50 === 0; s += `<line x1="${X(v)}" x2="${X(v)}" y1="36" y2="${maj ? 44 : 40}" stroke="#334155" stroke-width="${maj ? 1.2 : .7}"/>`;
+    if (maj && v >= 400 && v <= 700) s += `<text x="${X(v)}" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">${v}</text>`; }
+  rs.forEach(r => { const x = X(clamp(r.r, 380, 720)); s += `<rect x="${(x - 1.6).toFixed(1)}" y="7" width="3.2" height="28" fill="${CH[r.col]}"/>`; });
+  const list = rs.length ? rs.slice().sort((a, b) => a.r - b.r).map(r => `${r.raw} nm (${r.col})`).join(', ') : 'none yet';
+  return `<svg viewBox="0 0 360 60" role="img" aria-label="${esc(`${title || lname(id)}: your drawn line spectrum on a 400 to 700 nm chart. Lines at ${list}.`)}">${s}</svg>`; }
+const listTxt = id => { const rs = lamp(id).recs.filter(r => !r.mir).slice().sort((a, b) => a.r - b.r); return rs.length ? rs.map(r => `${esc(r.raw)} nm (${r.col})`).join('; ') : '—'; };
+
+/* ======================= the bench ======================= */
+function stepsHTML(st){ const now = st.findIndex(x => !x.done); return `<ol class="steps">${st.map((x, i) => `<li class="${x.done ? 'ok' : i === now ? 'now' : ''}">${x.txt}</li>`).join('')}</ol>`; }
+function lampSteps(id){ const l = lamp(id), nm = lname(id).replace(/^[A-Z][a-z]+/, w => w.toLowerCase());
+  if (l.on && !l.lt && S().lights === 'off') l.lt = 'off';
+  return [
+    {txt: 'Switch on the lamp. Hands off the tube: it runs on high voltage and gets hot.', done: !!l.on, opts: [O('Switch on the power supply', () => { l.on = 1; if (S().lights === 'off') l.lt = 'off'; L.say(`The ${nm === 'mystery lamp' ? 'mystery' : nm} tube glows.`); }),
+      W('Straighten the glowing tube with your fingers', () => { gnote('Reached for a glowing spectrum tube; the instructor stopped it (high voltage, hot glass).'); L.say('Your instructor stops you. Spectrum tubes run on about 5000 V and get hot. Only the instructor handles the tubes.', 'bad'); })]},
+    {txt: 'Dim the room lights so faint lines can show.', done: !!l.lt, opts: [O('Turn off the room lights', () => { S().lights = 'off'; l.lt = 'off'; L.say('The room is dark now. The scale still catches enough light to read.'); }),
+      W('Leave the room lights on', () => { l.lt = 'on'; L.say('The room lights stay on. The inside of the spectroscope looks gray.'); })]},
+    {txt: 'Aim the slit at the brightest part of the lamp.', done: !!l.aimed, html: aimHTML, wire: wireAim},
+    {txt: 'Find the scale: keep the spectroscope still and move only your head.', done: !!l.look, opts: [
+      O('Hold the spectroscope still and move my head', () => { l.look = 1; L.say('You keep the slit on the lamp and move your head until the scale is in view. The lines sit right on the scale.'); }),
+      W('Turn the spectroscope until the scale is in view', () => { l.moved++; l.aim = pick([-3, 3]); l.aimed = 0; gnote(`${lname(id)}: turned the spectroscope after aiming; the slit left the lamp and the lines faded, so it was aimed again.`);
+        L.say('As the spectroscope turns, the slit swings off the lamp. The lines fade and vanish. Aim it again, then move only your head.', 'warn'); })]},
+    {txt: 'Put the hairline on each line, read the scale, and record each line with its color.', done: !!l.done, rec: true, html: recHTML, wire: wireRec}]; }
+const AIMT = ['Bright, sharp lines: the slit is on the brightest part of the tube.', 'The lines are there but dimmer: the slit is near the edge of the bright part.', 'Only the brightest lines show, and they are faint.', 'Almost nothing: the slit is not pointed at the lamp.', 'Nothing: the slit is pointed away from the lamp.'];
+function aimHTML(id){ const l = lamp(id); return `<p class="live" aria-live="polite">${AIMT[Math.min(4, Math.abs(l.aim))]}${l.aim ? ` The slit points to the ${l.aim < 0 ? 'left' : 'right'} of the tube.` : ''}</p>
+  <div class="btnrow"><button class="btn ${l.aim > 0 ? 'go' : ''}" id="aL">◀ Turn it left</button><button class="btn ${l.aim < 0 ? 'go' : ''}" id="aR">Turn it right ▶</button></div>
+  <div class="btnrow"><button class="btn ${l.aim === 0 ? 'go' : ''}" id="aOK">The slit is on the brightest part ✓</button></div>`; }
+function wireAim(id){ const l = lamp(id);
+  on('aL', () => { l.aim = Math.max(-4, l.aim - 1); L.say(''); save(); rer(); }); on('aR', () => { l.aim = Math.min(4, l.aim + 1); L.say(''); save(); rer(); });
+  on('aOK', () => { if (l.aim !== 0){ L.say('The spectrum is still dim. Turn the spectroscope until the lines are as bright as they get.', 'warn'); return; } l.aimed = 1; L.say('Aimed. The lines are bright and sharp.', 'ok'); save(); rer(); }); }
+/* what is under the hairline */
+function underHair(id){ const l = lamp(id), d = dataOf(id), o = optsFor(id), hv = scaleAt(l.u, env().rev);
+  if (d.band){ const I = profile(d.lines, hv, o); return I > o.thr + 0.05 ? {k: 'on', I, top: contrib(d.lines, hv, o).top} : {k: 'none'}; }
+  const pk = peaks(d.lines, o).reduce((a, p) => !a || Math.abs(p.s - hv) < Math.abs(a.s - hv) ? p : a, null);
+  if (!pk) return {k: 'none'}; const dist = Math.abs(pk.s - hv); return dist <= 4 ? {k: 'on', I: pk.I, top: pk.top} : dist <= 9 ? {k: 'edge'} : {k: 'none'}; }
+function hairStatus(id){ const h = underHair(id), b = dataOf(id).band;
+  return h.k === 'on' ? `Under the hairline: ${b ? 'a band' : `a ${h.I > .5 ? 'bright' : h.I > .2 ? '' : 'faint'} line`.replace('a  ', 'a ')}${b ? '' : ', centered'}.` : h.k === 'edge' ? 'Under the hairline: the edge of a line. Move to its brightest middle.' : 'Under the hairline: dark, no line.'; }
+function recHTML(id){ const l = lamp(id), rs = l.recs;
+  return `<p class="tip" style="margin-top:0">Tap or drag on the view (or the close-up) to move the hairline, then fine-tune it. ${env().rev ? '' : ''}Read the <b>numbers on the scale</b> at the hairline and estimate to the nearest 1 nm.</p>
+   <p class="live" id="hairSt" aria-live="polite">${hairStatus(id)}</p>
+   <div class="lab2">🔍 Close-up at the hairline</div>
+   <div class="zoomw dragx" id="zoomV" role="slider" tabindex="0" aria-label="Hairline position, close-up: drag left or right, or use the arrow keys" aria-valuemin="0" aria-valuemax="340" aria-valuenow="${l.u}" aria-valuetext="${esc(zoomText(id))}">${zoomSVG(id)}</div>
+   <div class="btnrow hm"><button class="btn" data-hm="-10" aria-label="Move the hairline left one 10 nm mark">◀ 10</button><button class="btn" data-hm="-1" aria-label="Move the hairline left 1 nm">◀ 1</button><button class="btn" data-hm="1" aria-label="Move the hairline right 1 nm">1 ▶</button><button class="btn" data-hm="10" aria-label="Move the hairline right one 10 nm mark">10 ▶</button></div>
+   <div class="lab2">Color of this line</div><div class="chips" role="group" aria-label="Color of this line">${COLS.map(c => `<button class="btn ${l.sel === c ? 'sel' : ''}" data-col="${c}" aria-pressed="${l.sel === c}"><span class="sw" style="background:${CH[c]}" aria-hidden="true"></span>${l.sel === c ? '✓ ' : ''}${c}</button>`).join('')}</div>
+   <div class="inline"><div><label class="f" for="rdIn">📝 Scale reading at the hairline (nm)</label><input class="num" id="rdIn" inputmode="numeric" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="rdRec">Record this line</button></div>
+   <div id="rdMsg" aria-live="polite">${l.fb || ''}</div>
+   ${rs.length ? `<div class="lab2">Lines recorded (${rs.length})</div><ul class="recl">${rs.map((r, i) => `<li class="${r.mir && l.mirWarn ? 'warn' : ''}"><span><span class="sw" style="background:${CH[r.col]}" aria-hidden="true"></span>${esc(r.raw)} nm, ${r.col}${r.mir && l.mirWarn ? ' ⚠ check this reading' : ''}</span><button class="btn" data-rm="${i}" aria-label="Remove the ${esc(r.raw)} nm line">Remove</button></li>`).join('')}</ul>` : ''}
+   <div class="btnrow"><button class="btn ${rs.length >= minNeed(id) ? 'go' : ''}" id="finL">I have recorded every line I can see</button></div>`; }
+const minNeed = id => { const d = dataOf(id); if (d.band) return d.min; return Math.min(d.min, peaks(d.lines, {off: env().off, sig: env().w / 2.355, aim: 1, thr: THR(S().lights === 'on')}).length); };
+function updHair(id){ const l = lamp(id), ev = $('eyeV'), zv = $('zoomV'); if (ev){ ev.innerHTML = eyeSVG(id); ev.setAttribute('aria-valuenow', l.u); }
+  if (zv){ zv.innerHTML = zoomSVG(id); zv.setAttribute('aria-valuenow', l.u); zv.setAttribute('aria-valuetext', zoomText(id)); }
+  const st = $('hairSt'); if (st) st.textContent = hairStatus(id); }
+function wireRec(id){ const l = lamp(id), E = env(), ev = $('eyeV'), zv = $('zoomV');
+  const set = u => { u = clamp(Math.round(u), 0, 340); if (u === l.u) return; l.u = u; save(); updHair(id); };
+  const keys = el => el.addEventListener('keydown', e => { const st = {ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1, PageDown: -10, PageUp: 10}[e.key]; if (st != null){ e.preventDefault(); set(l.u + st * (e.shiftKey ? 10 : 1)); }
+    else if (e.key === 'Home'){ e.preventDefault(); set(0); } else if (e.key === 'End'){ e.preventDefault(); set(340); } });
+  [ev, zv].forEach(el => { if (!el) return; el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); keys(el); });
+  let d = null; const end = () => { d = null; };
+  if (ev){ const toU = cx => { const r = ev.getBoundingClientRect(); return (cx - r.left) / r.width * 360 - X0; };
+    ev.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); d = 'ev'; try { ev.setPointerCapture(e.pointerId); } catch (_) {} ev.focus({preventScroll: true}); set(toU(e.clientX)); });
+    ev.addEventListener('pointermove', e => { if (d === 'ev') set(toU(e.clientX)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => ev.addEventListener(t, end)); }
+  if (zv){ zv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); d = {x: e.clientX, u: l.u}; try { zv.setPointerCapture(e.pointerId); } catch (_) {} zv.focus({preventScroll: true}); });
+    zv.addEventListener('pointermove', e => { if (d && d.x != null){ const r = zv.getBoundingClientRect(); set(d.u - (e.clientX - d.x) / (r.width / 300 * ZP)); } }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zv.addEventListener(t, end)); }
+  document.querySelectorAll('[data-hm]').forEach(b => b.onclick = () => set(l.u + +b.dataset.hm));
+  document.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { l.sel = b.dataset.col; save(); const box = b.parentNode;
+    box.querySelectorAll('[data-col]').forEach(x => { const c = x.dataset.col, s = c === l.sel; x.className = 'btn' + (s ? ' sel' : ''); x.setAttribute('aria-pressed', s); x.innerHTML = `<span class="sw" style="background:${CH[c]}" aria-hidden="true"></span>${s ? '✓ ' : ''}${c}`; }); });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const r = l.recs.splice(+b.dataset.rm, 1)[0]; l.fb = fb(`Removed the ${esc(r.raw)} nm line.`, 'info'); save(); rer(); });
+  const msg = (h, k) => { l.fb = fb(h, k); const m = $('rdMsg'); if (m) m.innerHTML = l.fb; };
+  const inp = $('rdIn'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
+  on('rdRec', () => { const raw = $('rdIn').value.trim();
+    if (!l.sel) return msg('Pick the color of the line under the hairline first.', 'bad');
+    const h = underHair(id); if (h.k === 'none') return msg('There is no line under the hairline. Move it onto a line first.', 'bad');
+    if (h.k === 'edge') return msg('The hairline is on the edge of the line. Move it to the brightest middle of the line.', 'warn');
+    if (!/^\d{3}$/.test(raw)) return msg(/^\d{3}\.\d+$/.test(raw) ? 'Record a whole number of nm: estimate one place past the 10 nm marks.' : 'Type the scale reading as a whole number of nm (for example 512).', 'bad');
+    const v = +raw, hv = scaleAt(l.u, E.rev), mir = E.rev && Math.abs(v - hv) > 2 && Math.abs(v - (1100 - hv)) <= 2 && Math.abs(hv - 550) > 4;
+    if (Math.abs(v - hv) > 2 && !mir) return msg('Look again at the close-up. Find the nearest numbered mark, count the 10 nm marks to the hairline, then estimate the last digit.', 'bad');
+    if (l.recs.some(r => Math.abs(r.u - l.u) <= (dataOf(id).band ? 5 : 4))) return msg('You already recorded this line. Move on to another one.', 'warn');
+    const want = bandIx(h.top[0]), got = COLS.indexOf(l.sel), tag = l.u + l.sel;
+    if (Math.abs(want - got) > 1 && l.colWarn !== tag){ l.colWarn = tag; return msg(`Look again at the color of the line under the hairline. Does “${l.sel}” fit? If you still see it that way, tap Record again.`, 'warn'); }
+    l.recs.push({r: v, raw, col: l.sel, mir, u: l.u, real: h.top.slice(0, 3)}); if (S().lights === 'on') l.litRec = 1;
+    l.sel = ''; l.colWarn = ''; l.fb = fb(`✅ Recorded: ${esc(raw)} nm, ${esc(l.recs[l.recs.length - 1].col)}.`, 'good'); L.say(''); save(); rer(); });
+  on('finL', () => finishLamp(id)); }
+function finishLamp(id){ const l = lamp(id), d = dataOf(id), E = env(), good = l.recs.filter(r => !r.mir), nm = lname(id);
+  const say = (h, k) => { l.fb = fb(h, k); save(); rer(); };
+  if (l.recs.some(r => r.mir) || (!d.band && mirroredLamp(l.recs.map(r => r.r), d.lines, E.off))){ l.mirWarn = 1;
+    gnote(`${nm}: first read ${l.recs.filter(r => r.mir).length || 'some'} line(s) as if the scale numbers increased from left to right. This spectroscope's scale runs the other way, so they were read again.`);
+    return say('Look at the numbers printed on your scale. Which way do they increase? The readings marked ⚠ do not match the numbers under the hairline. Remove them and read those lines again.', 'warn'); }
+  const miss = d.need.find(n => !good.some(r => lineMatch(r.r, n.at.map(x => [x]), E.off)));
+  if (miss) return say(`There is still a bright ${miss.c} line${d.band ? ' or band' : ''} you have not recorded. Look across the whole spectrum.`, 'warn');
+  if (good.length < minNeed(id)) return say(`You can see more ${d.band ? 'bands' : 'lines'} than you have recorded. Scan the hairline across the whole spectrum${d.band ? ' and record at least ' + d.min + ' bands, spread out' : ''}.`, 'warn');
+  l.done = 1; l.fb = '';
+  if (l.litRec || S().lights === 'on'){ const faint = d.lines.filter(ln => ln[1] < .2 && ln[1] >= .05 && ln[0] >= 400 && ln[0] <= 712); if (faint.length && !d.band) gnote(`${nm}: looked with the room lights on; faint lines were washed out.`); }
+  L.say(`✅ ${esc(nm)}: ${good.length} ${d.band ? 'bands' : 'lines'} recorded in your notebook.`, 'ok'); save(); rer(); }
+function notebookHTML(id){ const rs = lamp(id).recs;
+  return `<div class="tablewrap" tabindex="0" role="region" aria-label="Notebook: lines recorded"><table class="t"><tr><th>#</th><th>Scale reading (nm)</th><th>Color</th></tr>${rs.length ? rs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.raw)}</td><td>${r.col}</td></tr>`).join('') : '<tr><td colspan="3">No lines recorded yet.</td></tr>'}</table></div>
+   <div class="cmp"><p><b>Your drawing</b> (the data-sheet chart runs from 400 nm on the left to 700 nm on the right)</p>${stripSVG(id)}</div>`; }
+const LTIP = {He: '', N: 'Nitrogen gives a band spectrum: fuzzy bands instead of single sharp lines. Record at least 4 bands, spread across the spectrum.',
+  air: 'Like nitrogen, air gives fuzzy bands. Record at least 4 bands, spread across the spectrum.', Ne: 'Neon has many lines close together. Some merge into one blurry band on this spectroscope.',
+  Hg: '', mys: 'Record it just like the others. You will compare it with your earlier drawings.', H: 'The manual names the hydrogen lines violet (n = 5 → 2), green (n = 4 → 2) and red (n = 3 → 2). A fourth line (n = 6 → 2, deep violet near 410 nm) is very faint and often hard to see.'};
+function renderBench(el, id, ids, sid){ const l = lamp(id), st = lampSteps(id), now = st.findIndex(x => !x.done), cur = st[now], rec = cur && cur.rec;
+  let ctl = stepsHTML(st);
+  if (cur){ if (cur.html) ctl += cur.html(id); if (cur.opts) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
+  else ctl += fb(`✅ ${esc(lname(id))} is in your notebook.`, 'good');
+  if (l.lt) ctl += `<div class="btnrow"><button class="btn" id="ltT" aria-pressed="${S().lights === 'on'}" style="flex:0 1 auto">💡 Room lights are ${S().lights}: turn them ${S().lights === 'on' ? 'off' : 'on'}</button></div>`;
+  ctl += L.obsHTML('Follow the highlighted step.');
+  const nxt = ids.find(x => !lamp(x).done), after = l.done ? (nxt ? `<div class="btnrow"><button class="btn primary go" data-lamp="${nxt}">Next lamp: ${esc(lname(nxt))} →</button>${ids.length > 1 ? '<button class="btn" id="back2">← All lamps</button>' : ''}</div>`
+    : (ids.length > 1 ? `<div class="btnrow"><button class="btn primary go" id="back2">← All lamps</button></div>` : L.nextBtn(NEXTST[sid][0], NEXTST[sid][1]))) : '';
+  el.innerHTML = `${ids.length > 1 ? '<div class="btnrow" style="margin-top:0"><button class="btn" id="back" style="flex:0 1 auto">← All lamps</button></div>' : ''}
+   <h2>🔦 ${esc(lname(id))}</h2>${LTIP[id] ? `<p class="tip">${LTIP[id]}</p>` : ''}
+   <div class="bench"><div class="scene">${benchSVG(id)}<div class="ev ${rec ? 'dragx' : ''}" id="eyeV" ${rec ? `role="slider" tabindex="0" aria-label="Hairline position: tap or drag on the spectroscope view, or use the arrow keys" aria-valuemin="0" aria-valuemax="340" aria-valuenow="${l.u}"` : ''}>${eyeSVG(id)}</div></div><div class="ctl">${ctl}</div></div>
+   <h3>📓 Notebook: ${esc(lname(id))}</h3>${notebookHTML(id)}${after}`;
+  const back = () => { S().cur = null; L.say(''); save(); L.render(); }; on('back', back); on('back2', back);
+  el.querySelectorAll('[data-lamp]').forEach(b => b.onclick = () => { S().cur = b.dataset.lamp; L.say(''); save(); L.render(); });
+  on('ltT', () => { S().lights = S().lights === 'on' ? 'off' : 'on'; L.say(S().lights === 'off' ? 'The room is dark. Faint lines can show now.' : 'The room lights are on. The spectroscope looks gray inside and faint lines wash out.'); save(); rer(); });
+  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); })); if (cur.wire) cur.wire(id); } }
+const NEXTST = {known: ['unk', 'Go to air and the mystery lamp'], unk: ['h', 'Go to the hydrogen lamp'], h: ['calc', 'Go to the Rydberg calculations']};
+function drawingsHTML(ids){ const dn = ids.filter(x => lamp(x).recs.some(r => !r.mir) && lamp(x).done);
+  return dn.length ? `<h3>📓 Your drawings</h3>${dn.map(x => `<div class="cmp"><p><b>${esc(lname(x))}</b>: ${listTxt(x)}</p>${stripSVG(x)}</div>`).join('')}` : ''; }
+function renderSet(el, ids, sid, extra){ let cur = S().cur; if (ids.length === 1){ cur = ids[0]; S().cur = cur; }
+  if (cur && ids.includes(cur)) return renderBench(el, cur, ids, sid);
+  const n = ids.filter(x => lamp(x).done).length, all = n === ids.length;
+  el.innerHTML = `<h2>${sid === 'known' ? '🔦 Known lamps' : '🌫️ Air and the mystery lamp'}</h2><p class="tip">${sid === 'known' ? 'Look at each lamp in any order. Record every line you can see, with its color. These drawings are your reference for the air and mystery lamps.' : 'Look at both lamps, then compare them with your drawings of the known lamps.'} <span class="pill">${n}/${ids.length} done</span></p>
+   <div class="pk">${ids.map(x => { const l = lamp(x); return `<button class="btn ${l.done ? 'dn' : ''} ${!l.done && x === ids.find(y => !lamp(y).done) ? 'go' : ''}" data-lamp="${x}"><span>${l.done ? '✓ ' : ''}${esc(lname(x))}</span><small>${l.done ? l.recs.length + ' recorded' : l.recs.length ? 'in progress' : 'not started'}</small></button>`; }).join('')}</div>
+   ${extra ? extra(all) : ''}${drawingsHTML(sid === 'known' ? KNOWN : [...KNOWN, ...UNK])}
+   ${all && sid === 'known' ? fb('✅ All four known lamps are in your notebook.', 'good') + L.nextBtn('unk', 'Go to air and the mystery lamp') : ''}`;
+  el.querySelectorAll('[data-lamp]').forEach(b => b.onclick = () => { S().cur = b.dataset.lamp; L.say(''); save(); L.render(); });
+  if (extra) L.wireCalc(el); }
+
+/* ======================= calculations ======================= */
+const TG = {v: 5, g: 4, r: 3}, CNM = {v: 'Violet', g: 'Green', r: 'Red'};
+const rel = (a, b) => b !== 0 && Math.abs(a - b) <= Math.abs(b) * 0.006;
+function wrongR(v, ni, unit){ const inv = invW(ni), sq = RH * (1 / 2 - 1 / ni), add = RH * (1 / 4 + 1 / (ni * ni)), f = unit === 'nm' ? 1e9 : 1;
+  const as = x => unit === 'inv' ? x : f / x;
+  if (v < 0) return `Your answer is negative: n<sub>i</sub> and n<sub>f</sub> are swapped. The electron falls from n<sub>i</sub> = ${ni} to n<sub>f</sub> = 2, so 1/λ = R<sub>H</sub>(1/2² − 1/${ni}²).`;
+  if (rel(v, as(sq))) return `Square the n values: 1/2² and 1/${ni}², not 1/2 and 1/${ni}.`;
+  if (rel(v, as(add))) return 'Subtract inside the brackets: 1/2² − 1/n<sub>i</sub>².';
+  if (unit !== 'inv' && (rel(v, inv) || rel(v, inv * 1e-9) || rel(v, inv * 1e9))) return 'That is 1/λ. Take the reciprocal: λ = 1 ÷ (1/λ).';
+  if (unit === 'inv' && (rel(v, 1 / inv) || rel(v, 1e9 / inv))) return 'That is λ. This box wants 1/λ, before you take the reciprocal.';
+  if (unit === 'nm' && rel(v, 1 / inv)) return 'That is λ in meters. Convert to nm: 1 m = 10⁹ nm, so multiply by 10⁹.';
+  if (unit === 'nm' && rel(v, 1e-9 / inv)) return 'Multiply by 10⁹ to go from meters to nm; do not divide.';
+  if (unit === 'm' && rel(v, 1e9 / inv)) return 'That is in nm. This box wants meters.';
+  return null; }
+const mkInv = ni => ({lab: `1/λ (m⁻¹)`, want: () => invW(ni), sf: [4],
+  hints: () => ['1/λ = R<sub>H</sub>(1/n<sub>f</sub>² − 1/n<sub>i</sub>²), with R<sub>H</sub> = 1.097 × 10⁷ m⁻¹.', `This line: the electron falls from n<sub>i</sub> = ${ni} to n<sub>f</sub> = 2.`, `1/λ = (1.097 × 10⁷ m⁻¹)(1/2² − 1/${ni}²). Work out the bracket first.`, 'R<sub>H</sub> has 4 significant figures, so give 4.'], wrong: v => wrongR(v, ni, 'inv')});
+const mkM = (ni, ik) => ({lab: 'λ (m)', want: () => 1 / invW(ni), sf: [4], /* exact chain: the 0.2 % tolerance accepts values built from the student's rounded 1/λ (Lab.answerFor drops a trailing 0 in ×10ⁿ form) */
+  hints: () => ['λ = 1 ÷ (1/λ).', `λ = 1 ÷ (${L.cdone(ik) ? L.prettyNum(S().calc.v[ik]) : 'your 1/λ'} m⁻¹)`, 'Give 4 significant figures.'], wrong: v => wrongR(v, ni, 'm')});
+const mkNm = (ni, mk) => ({lab: 'λ (nm)', want: () => 1e9 / invW(ni), sf: [4],
+  hints: () => mk ? ['1 m = 10⁹ nm, so multiply meters by 10⁹.', `λ = ${L.cdone(mk) ? L.prettyNum(S().calc.v[mk]) : 'your λ in'} m × 10⁹ nm/m`] : [`n<sub>i</sub> = ${ni}, n<sub>f</sub> = 2.`, `1/λ = (1.097 × 10⁷ m⁻¹)(1/2² − 1/${ni}²)`, 'Then λ = 1 ÷ (1/λ) in meters, then × 10⁹ nm/m. Give 4 significant figures.'], wrong: v => wrongR(v, ni, 'nm')});
+function hMeas(k){ const rs = lamp('H').recs.filter(r => !r.mir); if (!rs.length) return null; const t = lamNm(TG[k]); return rs.reduce((a, r) => Math.abs(r.r - t) < Math.abs(a.r - t) ? r : a); }
+const calcNm = k => L.use('n' + k, lamNm(TG[k]));
+const mkD = k => ({lab: `Difference, ${CNM[k].toLowerCase()} (nm)`, want: () => (hMeas(k) ? hMeas(k).r : 0) - calcNm(k), tolAbs: 0.55, sci: false,
+  hints: () => ['Difference = measured − calculated. Keep the sign.', `${CNM[k]}: ${hMeas(k) ? esc(hMeas(k).raw) : '…'} nm − ${L.cdone('n' + k) ? esc(S().calc.v['n' + k]) : 'your calculated'} nm`],
+  wrong: v => { const w = (hMeas(k) ? hMeas(k).r : 0) - calcNm(k); return Math.abs(v + w) <= 0.55 && Math.abs(w) > 0.6 ? 'Check the order: measured − calculated. Start from your measured value.' : null; }});
+const CALC = {iv: Object.assign(mkInv(5), {lab: '1/λ, violet (m⁻¹)'}), mv: Object.assign(mkM(5, 'iv'), {lab: 'λ, violet (m)'}), nv: Object.assign(mkNm(5, 'mv'), {lab: 'λ, violet (nm)'}),
+  ng: Object.assign(mkNm(4), {lab: 'λ, green (nm)'}), nr: Object.assign(mkNm(3), {lab: 'λ, red (nm)'}), dv: mkD('v'), dg: mkD('g'), dr: mkD('r')};
+const RY = ['iv', 'mv', 'nv', 'ng', 'nr'], DF = ['dv', 'dg', 'dr'];
+/* checked choices (3 tries, then Show answer) */
+const FEAT = id => LAMPS[id].feat;
+CALC.qair = {lab: 'Main component of air', choice: ['Helium', 'Nitrogen', 'Neon', 'Mercury'], want: () => 'Nitrogen', hints: () => ['Each element has its own pattern of lines, like a fingerprint.', 'Put your air drawing next to each earlier drawing. Which pattern is the same?'],
+  get choiceHint(){ const v = S().calc.v.qair, id = NM_ID[v]; return id ? `Compare your air drawing with your ${v.toLowerCase()} drawing. ${v} showed ${FEAT(id)}. Does air show that?` : 'Not quite.'; }};
+CALC.qmys = {lab: 'Gas in the mystery lamp', choice: ['Helium', 'Nitrogen', 'Neon', 'Mercury'], want: () => CHO_NM[env().mys], hints: () => ['Match the brightest lines first: their colors and positions.', 'Put the mystery drawing next to each earlier drawing.'],
+  get choiceHint(){ const v = S().calc.v.qmys, id = NM_ID[v]; return id ? `Compare your mystery drawing with your ${v.toLowerCase()} drawing. ${v} showed ${FEAT(id)}. Does the mystery lamp show that?` : 'Not quite.'; }};
+const fmtM = k => { const m = hMeas(k); return m ? m.raw : '…'; };
+const rwOpts = () => [`Green (${fmtM('g')} nm) < Violet (${fmtM('v')} nm) < Red (${fmtM('r')} nm)`, `Violet (${fmtM('v')} nm) < Green (${fmtM('g')} nm) < Red (${fmtM('r')} nm)`, `Red (${fmtM('r')} nm) < Green (${fmtM('g')} nm) < Violet (${fmtM('v')} nm)`];
+const CO3 = ['Violet < Green < Red', 'Green < Red < Violet', 'Red < Green < Violet'], TR3 = ['n = 5→2 < n = 4→2 < n = 3→2', 'n = 3→2 < n = 4→2 < n = 5→2', 'n = 4→2 < n = 3→2 < n = 5→2'];
+Object.assign(CALC, {
+  rw: {lab: 'Increasing wavelength (your measured values)', get choice(){ return rwOpts(); }, want: () => rwOpts()[1], choiceHint: 'Not quite. Put your three measured numbers in order from smallest to largest.', hints: () => ['Look at your measured hydrogen wavelengths in the table above.']},
+  rf: {lab: 'Increasing frequency', choice: CO3, want: () => CO3[2], choiceHint: 'Not quite. c = λν: frequency goes up as wavelength goes down.', hints: () => ['c = λν, and c is constant.', 'The shortest wavelength has the highest frequency.']},
+  re: {lab: 'Increasing energy', choice: CO3, want: () => CO3[2], choiceHint: 'Not quite. E = hν: energy goes up with frequency.', hints: () => ['E = hν = hc/λ.', 'Higher frequency means more energy per photon.']},
+  rt: {lab: 'The 3 energy-level changes, increasing energy', choice: TR3, want: () => TR3[1], choiceHint: 'Not quite. Which drop covers the biggest gap in energy? Levels get closer together as n goes up, but a drop from higher up still covers more of them.', hints: () => ['ΔE = (constant)(1/2² − 1/n<sub>i</sub>²).', 'The bracket grows as n<sub>i</sub> grows: 3 → 2 is the smallest drop.']},
+  rm: {lab: 'Does the order of the energy-level changes match the order of the line energies?', choice: ['Yes', 'No'], want: () => 'Yes', choiceHint: 'Not quite. Compare the two rankings you just made.', hints: () => ['Line up the two orders: red with 3 → 2, green with 4 → 2, violet with 5 → 2.']}});
+const RK = ['rw', 'rf', 're', 'rt', 'rm'];
+
+/* ======================= stations ======================= */
+const lampDone = id => !!lamp(id).done;
+const knownDone = () => KNOWN.every(lampDone);
+const unkLampsDone = () => UNK.every(lampDone);
+const unkDone = () => unkLampsDone() && L.calcAll(['qair', 'qmys']);
+const hDone = () => lampDone('H');
+const calcDone = () => hDone() && L.calcAll([...RY, ...DF]);
+const rankDone = () => calcDone() && L.calcAll(RK);
+const qsDone = () => rankDone() && L.discDone(DQ());
+function unkExtra(all){ if (!all) return '<p class="tip">When both are recorded, you will compare them with your known lamps here.</p>';
+  return `<div class="calcsec"><h3>Air: of the lamps you looked at earlier, which is most likely the main component of air?</h3><div class="cgrid one">${L.cInput('qair')}</div></div>
+   <div class="calcsec"><h3>Mystery lamp: which gas is most likely in it?</h3><div class="cgrid one">${L.cInput('qmys')}</div></div>
+   <p class="tip">You will explain both answers in the Questions station.</p>${unkDone() ? fb('✅ Air and mystery lamp done.', 'good') + L.nextBtn('h', 'Go to the hydrogen lamp') : ''}`; }
+function renderCalc(el){ const st = k => L.cdone(k), m = {v: hMeas('v'), g: hMeas('g'), r: hMeas('r')};
+  const g = (t, keys, sub) => `<div class="calcsec"><h3>${t}</h3>${sub ? `<p class="tip">${sub}</p>` : ''}<div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
+  const dRow = k => `<div class="calcsec"><h3>${CNM[k]}: measured ${m[k] ? esc(m[k].raw) : '—'} nm, calculated ${esc(S().calc.v['n' + k] || '')} nm</h3><div class="cgrid">${L.cInput('d' + k, 'Measured − calculated (nm)')}</div></div>`;
+  el.innerHTML = `<h2>🧮 Calculated wavelengths (Rydberg equation)</h2><p class="tip">1/λ = R<sub>H</sub>(1/n<sub>f</sub>² − 1/n<sub>i</sub>²), R<sub>H</sub> = 1.097 × 10⁷ m⁻¹, n<sub>f</sub> = 2 for every visible hydrogen line. Give 4 significant figures. Use ×10ⁿ for very large or small numbers. <span class="pill">${[...RY, ...DF].filter(st).length}/${RY.length + DF.length}</span></p>
+   ${g('Violet line (n = 5 → n = 2): show your work', ['iv', ...(st('iv') ? ['mv'] : []), ...(st('mv') ? ['nv'] : [])])}
+   ${st('nv') ? g('Green line (n = 4 → n = 2)', ['ng'], 'Same steps: 1/λ, then λ in m, then λ in nm.') : ''}
+   ${st('ng') ? g('Red line (n = 3 → n = 2)', ['nr']) : ''}
+   ${st('nr') ? `<h3>Compare with your measured lines</h3><p class="tip">Measured values are your own hydrogen readings from the spectroscope.</p>${dRow('v')}${st('dv') ? dRow('g') : ''}${st('dg') ? dRow('r') : ''}` : ''}
+   ${calcDone() ? compTable() + fb('✅ Calculations done.', 'good') + L.nextBtn('rank', 'Go to the rankings') : ''}`;
+  L.wireCalc(el); }
+function compTable(){ return `<div class="tablewrap" tabindex="0" role="region" aria-label="Measured and calculated wavelengths"><table class="t"><tr><th>Line color</th><th>Measured wavelength from spectroscope (nm)</th><th>Calculated wavelength from Rydberg equation (nm)</th><th>Difference (measured − calculated)</th></tr>
+  ${['v', 'g', 'r'].map(k => `<tr><td>${CNM[k]}</td><td>${hMeas(k) ? esc(hMeas(k).raw) : '—'}</td><td>${L.cv('n' + k)}${L.SA('n' + k)}</td><td>${L.cv('d' + k)}${L.SA('d' + k)}</td></tr>`).join('')}</table></div>`; }
+function renderRank(el){ const st = k => L.cdone(k);
+  el.innerHTML = `<h2>📶 Rankings</h2><p class="tip">Use your own measured values. Each answer gets 3 tries before 👀 Show answer opens.</p>
+   <div class="calcsec"><h3>e) Increasing wavelength, frequency and energy</h3><div class="cgrid one">${L.cInput('rw')}${st('rw') ? L.cInput('rf') : ''}${st('rf') ? L.cInput('re') : ''}</div></div>
+   ${st('re') ? `<div class="calcsec"><h3>f) The 3 energy-level changes in order of increasing energy</h3><div class="cgrid one">${L.cInput('rt')}</div></div>` : ''}
+   ${st('rt') ? `<div class="calcsec"><h3>g) Do they match?</h3><div class="cgrid one">${L.cInput('rm')}</div><p class="tip">You will explain why in the Questions station.</p></div>` : ''}
+   ${rankDone() ? fb('✅ Rankings done.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`;
+  L.wireCalc(el); }
+/* ======================= questions ======================= */
+const MYS_RE = {He: /helium|\bHe\b/i, Ne: /neon|\bNe\b/i, Hg: /mercury|\bHg\b/i};
+const MYS_SAMPLE = {He: 'Helium. The mystery lamp showed one very bright yellow line with weaker blue, blue-green and red lines, the same colors and positions as my helium drawing. Each element gives off its own set of wavelengths, so the matching pattern identifies the gas.',
+  Ne: 'Neon. The mystery lamp showed many orange and red lines crowded together, the same pattern as my neon drawing. Each element gives off its own set of wavelengths, so the matching pattern identifies the gas.',
+  Hg: 'Mercury. The mystery lamp showed a violet line, a bright blue line, a bright green line and a yellow line, at the same places as my mercury drawing. Each element gives off its own set of wavelengths, so the matching pattern identifies the gas.'};
+function DQ(){ const E = env(), d = DF.map(k => S().calc.v[k] || '…'), ds = DF.map(k => L.typedV(k)).filter(x => x != null), same = ds.length === 3 && (ds.every(x => x > 0) || ds.every(x => x < 0));
+  return [
+    {t: 'Air', q: 'Of the lamps you looked at earlier, which is most likely the main component of air? Why? Point to what you saw in your drawings.', hint: 'Compare your air drawing with each earlier lamp. Which one has the same pattern of lines or bands?',
+      ideas: [['Names nitrogen', /nitrogen|\bN2\b|N₂/i], ['Points to the matching pattern of lines or bands', /same|match|similar|pattern|band|line|look/i]],
+      sample: 'Nitrogen. The air lamp showed the same pattern as the nitrogen lamp: fuzzy bands in the violet and blue and another group of bands in the orange and red. Each element gives off its own set of wavelengths, so the matching pattern means nitrogen is the main gas in air.'},
+    {t: 'Mystery lamp', q: 'Which gas is most likely in the mystery lamp? Explain which lines in your drawings match.', hint: 'Each element has its own line pattern, like a fingerprint. Compare the colors and positions of the brightest lines.',
+      ideas: [[`Names the gas (${CHO_NM[E.mys].toLowerCase()})`, MYS_RE[E.mys]], ['Points to matching lines (color or position)', /yellow|green|blue|violet|red|orange|line|nm|pattern/i]], sample: MYS_SAMPLE[E.mys]},
+    {t: 'Hydrogen: measured vs calculated', q: `Your measured hydrogen lines differed from the calculated ones by ${d.map(esc).join(', ')} nm (violet, green, red). Give two reasons why your measured values differ from the Rydberg values.${same ? ' Notice that all three differences have the same sign.' : ''}`,
+      hint: 'Think about how the scale is printed and lined up in the spectroscope, how wide the lines look, and how you estimated the last digit.',
+      ideas: [['The scale may be shifted or not calibrated (same direction for every line)', /calibrat|offset|shift|misalign|line(d)? up|scale|systematic|same (direction|sign|amount)|all (high|low|higher|lower)/i], ['Wide, blurry lines and estimating the reading', /wide|blur|fuzzy|width|thick|estimat|nearest|guess|read|resolution|precis/i]],
+      sample: `${same ? 'All three of my lines read ' + (ds[0] > 0 ? 'high' : 'low') + ' by a few nm, so the scale in my spectroscope is probably shifted a little from where it should be (a calibration error).' : 'The scale in a cardboard spectroscope may not be lined up exactly with the grating, so every reading can be shifted a few nm.'} Also, the lines on a low-resolution spectroscope are about 10 nm wide and blurry, and I estimated the last digit between 10 nm marks, so each reading is only good to a few nm.`},
+    {t: 'Does it match?', q: 'Does the order of the energy-level changes (part f) match the order of energy of the emission lines (part e)? Explain.', hint: 'Which drop is biggest? Which line has the shortest wavelength?',
+      ideas: [['Yes, the orders match', /\byes\b|match|same/i], ['A bigger drop releases more energy: shorter wavelength, higher frequency', /bigg|larg|great|farther|more energy|short|higher frequency/i]],
+      sample: 'Yes. The 3 → 2 drop is the smallest energy change and gives the red line, which has the longest wavelength and the lowest energy. The 5 → 2 drop is the largest and gives the violet line, with the shortest wavelength and the highest energy. So the two orders match: a bigger drop releases a more energetic photon.'}]; }
+function renderQs(el){ const Q = DQ();
+  el.innerHTML = `<h2>❓ Questions</h2><p class="tip">Answer in your own words, using your own drawings and numbers.</p>${drawingsHTML([...KNOWN, ...UNK])}${L.discHTML(Q)}<div id="qsNext">${qsDone() ? fb('✅ Questions done.', 'good') + L.nextBtn('det', 'See what really happened') : ''}</div>`;
+  L.wireDisc(el, Q, () => { const b = $('qsNext'); if (b && qsDone() && !b.innerHTML){ b.innerHTML = fb('✅ Questions done.', 'good') + L.nextBtn('det', 'See what really happened'); L.wireGo(b); } }); }
+
+/* ======================= lab detective ======================= */
+const TRUEH = {v: 434.0, g: 486.1, r: 656.3};
+function detHTML(){ const E = env(), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+  const rows = ALL.flatMap(id => lamp(id).recs.filter(r => !r.mir).slice().sort((a, b) => a.r - b.r).map(r => { const real = r.real || [], c = real.length ? real.reduce((a, b) => a + b, 0) / real.length : null;
+    return `<tr><td>${esc(lname(id))}${id === 'mys' ? ' (' + esc(CHO_NM[E.mys].toLowerCase()) + ')' : ''}</td><td>${esc(r.raw)} (${r.col})</td><td>${real.length ? real.map(x => x.toFixed(1)).join(' + ') + (real.length > 1 ? (dataOf(id).band ? ' (band)' : ' (merged)') : '') : '—'}</td><td>${c != null ? sg(r.r - c) : '—'}</td></tr>`; })).join('');
+  return `<p>Your spectroscope: the scale numbers ran <b>${E.rev ? 'from 700 on the left to 400 on the right (reversed)' : 'from 400 on the left to 700 on the right'}</b>. Its scale was shifted by <b>${E.off > 0 ? '+' : E.off < 0 ? '−' : ''}${Math.abs(E.off)} nm</b>: every line sat ${E.off ? Math.abs(E.off) + ' nm ' + (E.off > 0 ? 'high' : 'low') : 'right where it should'} on the scale (a calibration offset). Lines were about <b>${Math.round(E.w)} nm wide</b>, so lines closer than that merged into one.</p>
+   <p>Mystery lamp: <b>${esc(CHO_NM[E.mys])}</b>. You chose ${esc(S().calc.v.qmys || '—')}${L.SA('qmys')}.</p>
+   <div class="tablewrap" tabindex="0" role="region" aria-label="Lab detective: your readings and the real lines"><table class="t"><tr><th>Lamp</th><th>Your reading (nm)</th><th>Real line(s) (nm)</th><th>Your reading − real</th></tr>${rows}</table></div>
+   <h3>Hydrogen</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Hydrogen lines: real, calculated and measured"><table class="t"><tr><th>Line</th><th>Real (nm)</th><th>Rydberg, R<sub>H</sub> = 1.097 × 10⁷ m⁻¹ (nm)</th><th>Your measured (nm)</th><th>Measured − real</th></tr>
+   ${['v', 'g', 'r'].map(k => `<tr><td>${CNM[k]} (n = ${TG[k]} → 2)</td><td>${TRUEH[k].toFixed(1)}</td><td>${lamNm(TG[k]).toFixed(1)}</td><td>${hMeas(k) ? esc(hMeas(k).raw) : '—'}</td><td>${hMeas(k) ? sg(hMeas(k).r - TRUEH[k]) : '—'}</td></tr>`).join('')}</table></div>
+   <p class="tip">Most of each difference is the scale offset (${E.off > 0 ? '+' : E.off < 0 ? '−' : ''}${Math.abs(E.off)} nm). The rest comes from placing the hairline on a blurry line and estimating the last digit, usually 1 to 3 nm. The Rydberg value and the real value differ by only about 0.1 nm.</p>`; }
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done, so here is what your spectroscope was really doing.</p>${detHTML()}${L.nextBtn('report', 'Make my report')}`; }
+
+/* ======================= report ======================= */
+function allNotes(){ const n = S().notes; return n.length ? `<ul>${n.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>None.</p>'; }
+function dataHTML(){ const c = S().calc.v;
+  const sec = (id, title) => `<section><h2>${title}</h2>${stripSVG(id)}<p>Lines recorded (scale reading, color): ${listTxt(id)}</p></section>`;
+  return L.reportHeader('Data') + `<section><p>Spectroscope scale: numbers ran ${env().rev ? '700 → 400 from left to right (reversed)' : '400 → 700 from left to right'}. Drawings below use the data-sheet chart (400 nm on the left).</p></section>`
+    + sec('He', '1. Helium (He)') + sec('N', '2. Nitrogen (N₂)') + sec('Ne', '3. Neon (Ne)') + sec('Hg', '4. Mercury (Hg)') + sec('air', '5. Air')
+    + `<section><p><b>Of the lamps you looked at earlier, which is most likely the main component of air?</b> ${esc(c.qair || '—')}${L.SA('qair')} (reason in the Questions section of PDF 2)</p></section>`
+    + sec('mys', '6. Mystery lamp') + `<section><p><b>Most likely identity of the gas in the mystery lamp:</b> ${esc(c.qmys || '—')}${L.SA('qmys')}</p></section>`
+    + sec('H', '7. Hydrogen (H₂): measured wavelengths') + `<section><h2>Notebook notes</h2>${allNotes()}</section>`; }
+function calcHTML(){ const cv = L.cv, SA = L.SA, c = S().calc.v;
+  return L.reportHeader('Calculations, Results & Questions') + `<section><h2>Calculated wavelengths for the hydrogen spectrum</h2>
+   <p><b>Violet line (n = 5 → n = 2):</b> 1/λ = R<sub>H</sub>(1/n<sub>f</sub>² − 1/n<sub>i</sub>²) = (1.097 × 10⁷ m⁻¹)(1/2² − 1/5²) = <b>${cv('iv')} m⁻¹</b>${SA('iv')}<br>
+   λ = 1 ÷ (1/λ) = <b>${cv('mv')} m</b>${SA('mv')}; λ = ${cv('mv')} m × 10⁹ nm/m = <b>${cv('nv')} nm</b>${SA('nv')}</p>
+   <p><b>Green line (n = 4 → n = 2):</b> 1/λ = (1.097 × 10⁷ m⁻¹)(1/2² − 1/4²); λ = <b>${cv('ng')} nm</b>${SA('ng')}</p>
+   <p><b>Red line (n = 3 → n = 2):</b> 1/λ = (1.097 × 10⁷ m⁻¹)(1/2² − 1/3²); λ = <b>${cv('nr')} nm</b>${SA('nr')}</p></section>
+   <section><h2>Measured vs calculated</h2>${compTable()}</section>
+   <section><h2>Rankings</h2><p>e) Increasing wavelength: ${esc(c.rw || '—')}${SA('rw')}<br>Increasing frequency: ${esc(c.rf || '—')}${SA('rf')}<br>Increasing energy: ${esc(c.re || '—')}${SA('re')}<br>
+   f) Energy-level changes, increasing energy: ${esc(c.rt || '—')}${SA('rt')}<br>g) Does the order match? ${esc(c.rm || '—')}${SA('rm')}</p></section>`
+   + L.answersHTML(DQ()) + (qsDone() ? `<section><h2>Lab detective</h2>${detHTML()}</section>` : ''); }
+
+/* ======================= intro ======================= */
+function renderIntro(el){ const ex = {lines: [[587.6, 1], [501.6, .4]], glow: '#ffd2b0'};
+  el.innerHTML = `<h2>🌈 Electrons in Atoms</h2>
+   <p>Electrons in an atom can only have certain energies. When an electron drops from a higher energy level to a lower one, the atom gives off a photon whose energy matches the drop, so each element glows at its own set of wavelengths: a <b>line spectrum</b>. You will look at element lamps through a hand-held spectroscope, record and draw each spectrum, use your drawings to identify air and a mystery gas, then compare hydrogen's lines with the Rydberg equation. This virtual lab follows Exp 3a in the department edition of the FCC CHEM 3A lab manual.</p>
+   <h3>Your spectroscope</h3><ul><li>Aim the <b>slit</b> at the brightest part of the lamp. Then keep the spectroscope still and move only your head to see the lines on the scale.</li>
+    <li><b>Read the numbers on the scale.</b> The scale on some spectroscopes is reversed, with the short wavelengths on the right. Your data-sheet chart always runs from 400 nm on the left to 700 nm on the right.</li>
+    <li>This is a low-resolution spectroscope: lines look blurry, and lines close together merge into one band. A small calibration error is normal.</li>
+    <li>The scale has small marks every 10 nm. Estimate one place past them: record each line to the nearest 1 nm.</li></ul>
+   <h3>Safety</h3><ul><li>Spectrum tubes run on about 5000 V and get hot. Do not touch the tubes or the power supply contacts. Only the instructor changes tubes.</li><li>Turn each lamp off when you are done with it. Never point a spectroscope at the sun.</li></ul>
+   <div class="btnrow"><button class="btn primary go" id="goP">Go to the known lamps →</button></div>`;
+  void ex; on('goP', () => { S().introSeen = true; save(); L.go('known'); }); }
+
+/* ======================= start ======================= */
+L.setCalc(CALC);
+L.start({id: '3a', code: 'Exp 3a', title: 'Electrons in Atoms', key: 'chem3a.3a.v1', source: 'CHEM 3A Lab Manual (department edition)',
+  blurb: 'Aim a hand-held spectroscope at element lamps, read and draw each line spectrum, identify air and a mystery gas, and compare hydrogen with the Rydberg equation.', fresh,
+  howto: '<li>Look at the lamps in each station in any order. You read the scale yourself, so every line is your own data.</li><li>Check the numbers on your scale: some spectroscopes are reversed.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'Spectroscope tips', done: () => !!S().introSeen, open: () => true, render: renderIntro},
+    {id: 'known', title: 'Known lamps', short: 'He, N₂, Ne, Hg', done: knownDone, open: () => !!S().introSeen, render: el => renderSet(el, KNOWN, 'known')},
+    {id: 'unk', title: 'Air and mystery', short: 'Identify the gas', done: unkDone, open: knownDone, render: el => renderSet(el, UNK, 'unk', unkExtra)},
+    {id: 'h', title: 'Hydrogen', short: 'Measured lines', done: hDone, open: unkDone, render: el => renderSet(el, ['H'], 'h')},
+    {id: 'calc', title: 'Rydberg', short: 'Calculated lines', done: calcDone, open: hDone, render: renderCalc},
+    {id: 'rank', title: 'Rankings', short: 'λ, ν, E, Δn', done: rankDone, open: calcDone, render: renderRank},
+    {id: 'qs', title: 'Questions', short: 'Explain', done: qsDone, open: rankDone, render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => !!S().detSeen && qsDone(), open: qsDone, render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: qsDone, render: el => L.reportStation(el)}],
+  report: {data: dataHTML, calc: calcHTML, summary: () => ['v', 'g', 'r'].map(k => `${CNM[k]} ${hMeas(k) ? hMeas(k).raw : '-'}/${S().calc.v['n' + k] || '-'}`).join('; ') + `; air ${S().calc.v.qair || '-'}; mystery ${S().calc.v.qmys || '-'}`,
+    payload: () => ({env: S().env, lamps: Object.fromEntries(ALL.map(id => [id, lamp(id).recs.map(r => ({r: r.raw, col: r.col}))])), calc: S().calc.v, as: S().calc.as, notes: S().notes})},
+  refs: `<div class="ref"><b>Rydberg equation</b><br>1/λ = R<sub>H</sub>(1/n<sub>f</sub>² − 1/n<sub>i</sub>²)<br>R<sub>H</sub> = 1.097 × 10⁷ m⁻¹<br>n<sub>i</sub> = the level the electron falls from; n<sub>f</sub> = the level it falls to (2 for the visible lines)<br>1 m = 10⁹ nm</div>
+   <div class="ref"><b>Light</b><br>c = λν, c = 3.00 × 10⁸ m/s<br>E = hν = hc/λ<br>Shorter wavelength → higher frequency → more energy</div>
+   <div class="ref"><b>Colors (approximate)</b><table><tr><td>violet</td><td>400–450 nm</td></tr><tr><td>blue</td><td>450–485 nm</td></tr><tr><td>blue-green</td><td>485–505 nm</td></tr><tr><td>green</td><td>505–565 nm</td></tr><tr><td>yellow</td><td>565–590 nm</td></tr><tr><td>orange</td><td>590–625 nm</td></tr><tr><td>red</td><td>625–700 nm</td></tr></table></div>
+   <div class="ref"><b>Hydrogen lines (manual names)</b><br>violet: n = 5 → 2<br>green: n = 4 → 2<br>red: n = 3 → 2</div>
+   <div class="ref"><b>Reading the scale</b><br>Small marks every 10 nm; numbers every 50 nm. Estimate to the nearest 1 nm. Check which way the numbers increase.</div>`,
+  sources: '<p>Procedure, data sheet and questions follow Exp 3a in the FCC CHEM 3A Lab Manual, department edition. No class data was used. Lamp spectra use real visible emission lines (rounded NIST wavelengths) with typical relative brightness; nitrogen and air are drawn as broad bands. Each student gets a spectroscope with its own scale direction, a calibration offset of up to ±6 nm and a resolution of 8 to 12 nm, so close lines merge as they do on a classroom spectroscope. Faint lines need a dark room and a well-aimed slit.</p>',
+  videos: [{id: 'AgKAXoYLRBA', title: 'Electromagnetic radiation, part 1: wavelength, frequency and energy (Dr. Dan)'}, {id: '2QWO4oGxvfA', title: 'Electromagnetic radiation, part 2: quantum and atomic spectroscopy (Dr. Dan)'}]});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  /* Rydberg */
+  [[5, 434.1], [4, 486.2], [3, 656.3]].forEach(([n, x]) => { if (Math.abs(lamNm(n) - x) > 0.2) bad(`Rydberg n=${n}: ${lamNm(n).toFixed(2)}`); });
+  /* scale mapping round trip, both directions; the mirror of a reading is 1100 − reading */
+  [false, true].forEach(rev => { for (let u = 0; u <= 340; u++){ if (uOf(scaleAt(u, rev), rev) !== u) bad('map round trip ' + rev); if (scaleAt(u, rev) + scaleAt(u, !rev) !== 1100) bad('mirror sum'); }
+    if (scaleAt(0, rev) !== (rev ? 720 : 380)) bad('scale ends'); });
+  /* offset applied once: an isolated line peaks at true + offset (scale units), for either scale direction */
+  [-6, -2, 0, 3, 6].forEach(off => [8, 10, 12].forEach(w => { const pk = peaks(LAMPS.He.lines, {off, sig: w / 2.355, aim: 1, thr: .05}), y = pk.reduce((a, p) => Math.abs(p.s - (587.6 + off)) < Math.abs(a.s - (587.6 + off)) ? p : a);
+    if (Math.abs(y.s - (587.6 + off)) > 0.6) bad(`He 588 peak ${y.s} for off ${off}`);
+    [false, true].forEach(rev => { const u = uOf(587.6 + off, rev); if (Math.abs(scaleAt(u, rev) - (587.6 + off)) > 1e-9) bad('screen offset'); }); }));
+  /* low-res merge: Hg 577/579 always one peak; He 471 and 706, H 410 hidden with the lights on, seen in the dark */
+  [-6, 0, 6].forEach(off => [8, 10, 12].forEach(w => { const o = {off, sig: w / 2.355, aim: 1, thr: .05};
+    if (peaks(LAMPS.Hg.lines, o).filter(p => p.s > 565 + off && p.s < 592 + off).length !== 1) bad('Hg 577/579 should merge');
+    const has = (lines, l, thr) => peaks(lines, {...o, thr}).some(p => Math.abs(p.s - (l + off)) < 3);
+    if (!has(LAMPS.He.lines, 471.3, .05) || has(LAMPS.He.lines, 471.3, .2)) bad('He 471 lights rule');
+    if (!has(LAMPS.H.lines, 410.2, .05) || has(LAMPS.H.lines, 410.2, .2)) bad('H 410 lights rule');
+    if (!has(LAMPS.He.lines, 587.6, .2) || !has(LAMPS.H.lines, 656.3, .2)) bad('bright lines must show with lights on');
+    if (peaks(LAMPS.He.lines, {...o, aim: aimF(3)}).length) bad('moved spectroscope should lose the lines'); }));
+  /* line matcher: ±12 nm after the offset */
+  if (!lineMatch(587.6 + 4 + 11, LAMPS.He.lines, 4) || lineMatch(587.6 + 4 + 14, LAMPS.He.lines, 4) || !lineMatch(656.3 - 3 - 12, LAMPS.H.lines, -3) || lineMatch(560, LAMPS.H.lines, 0)) bad('line matcher');
+  /* mirrored-reading detector: silent for careful readings of every lamp, fires for reversed readings of line lamps */
+  ['He', 'Ne', 'Hg', 'H', 'N', 'air'].forEach(id => [-6, -3, 0, 3, 6].forEach(off => [8, 10, 12].forEach(w => { const d = LAMPS[id], o = {off, sig: w / 2.355, aim: 1, thr: .05};
+    let rs = peaks(d.lines, o).map(p => Math.round(p.s) + rint(-2, 2)); if (d.band) rs = rs.filter((_, i) => i % 3 === 0);
+    if (mirroredLamp(rs, d.lines, off)) bad(`mirror detector false alarm ${id} ${off} ${w}`);
+    if (['He', 'Hg', 'H'].includes(id) && !mirroredLamp(rs.map(r => 1100 - r), d.lines, off)) bad(`mirror detector missed ${id} ${off} ${w}`);
+    /* careful technique: each careful reading is within offset + 3 nm of a real line (real-lab accuracy) */
+    rs.forEach(r => { if (!lineMatch(r - off, d.lines, 0, d.band ? 8 : 6) || !lineMatch(r, d.lines, off, 12)) bad(`careful reading ${id} ${r}`); });
+    d.need.forEach(n => { if (!peaks(d.lines, {...o, thr: .2}).some(p => n.at.some(x => Math.abs(p.s - (x + off)) <= 12))) bad(`${id} needed ${n.c} line not visible`); }); })));
+  /* mystery is never hydrogen or nitrogen; env ranges */
+  for (let k = 0; k < 300; k++){ const E = fresh().env; if (!['He', 'Ne', 'Hg'].includes(E.mys)) bad('mystery ' + E.mys); if (Math.abs(E.off) > 6 || E.w < 8 || E.w > 12) bad('env range'); }
+  /* color bands: manual names fit */
+  if (colName(434) !== 'violet' || Math.abs(bandIx(486.1) - COLS.indexOf('green')) > 1 || colName(656.3) !== 'red' || colName(587.6) !== 'yellow') bad('color bands');
+  /* the real calc checker: accepts Lab.answerFor, rejects swapped ni/nf (negative) and meters typed in the nm box */
+  const probe = (k, val) => { const c = S().calc, box = document.createElement('div'); box.hidden = true; box.innerHTML = L.cInput(k); document.body.appendChild(box); L.wireCalc(box);
+    box.querySelector('#c_' + k).value = val; box.querySelector(`[data-ck="${k}"]`).click(); const ok = !!S().calc.ok[k], f = c.fb[k] || ''; box.remove(); ['v', 'ok', 'as', 'tried', 'fb', 'h', 'tries'].forEach(x => delete c[x][k]); L.save(); return {ok, f}; };
+  [5, 4, 3].forEach(ni => { CALC.zi = mkInv(ni); CALC.zm = mkM(ni, 'zi'); CALC.zn = mkNm(ni, 'zm'); CALC.zq = mkNm(ni);
+    ['zi', 'zm', 'zn', 'zq'].forEach(k => { if (!probe(k, L.answerFor(k)).ok) bad(`${k} rejects its own answer (n=${ni})`); });
+    const sw = probe('zi', '-' + L.answerFor('zi')); if (sw.ok || !/swapped/.test(sw.f)) bad('swapped ni/nf not caught');
+    const swn = probe('zq', '-' + L.answerFor('zq')); if (swn.ok || !/swapped/.test(swn.f)) bad('swapped ni/nf (nm) not caught');
+    const mm = probe('zq', (1 / invW(ni)).toPrecision(4)); if (mm.ok || !/meters/.test(mm.f)) bad('m typed for nm not caught');
+    const sq = probe('zq', (1e9 / (RH * (1 / 2 - 1 / ni))).toPrecision(4)); if (sq.ok || !/Square/.test(sq.f)) bad('unsquared n not caught');
+    const nv = probe('zm', invW(ni).toPrecision(4)); if (nv.ok || !/reciprocal/.test(nv.f)) bad('not inverted not caught');
+    if (ni === 5 && (!probe('zm', '4.340e-7').ok || !probe('zn', '434.0').ok)) bad('rounded chain (4.340e-7 m, 434.0 nm) should be accepted');
+    ['zi', 'zm', 'zn', 'zq'].forEach(k => delete CALC[k]); });
+  return out.length ? [...new Set(out)] : 'OK'; };
+</script>
+</body></html>

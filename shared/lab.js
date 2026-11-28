@@ -32,7 +32,7 @@ function readNum(raw){
 function sigFigs(r){ if (!r || isNaN(r.v)) return 0; let m = r.mant.replace(/^[-+]/, ''); const dot = m.includes('.'); m = m.replace('.', '').replace(/^0+/, ''); if (!dot) m = m.replace(/0+$/, ''); return m.length; }
 const decs = r => { const m = (r.mant || '').split('.'); return m.length > 1 ? m[1].length : 0; };
 const close = (a, b, tol) => Math.abs(a - b) <= Math.abs(b) * tol;
-const sfmt = (v, n) => { if (!isFinite(v)) return '—'; let s = Number(v).toPrecision(n); if (/e/.test(s)) s = Number(s).toString(); return s; };
+const sfmt = (v, n) => { if (!isFinite(v)) return '—'; let s = Number(v).toPrecision(n); if (/e/.test(s)) s = s.replace('e+', 'e'); return s; }; /* keep trailing zeros in ×10ⁿ form: they are significant */
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const stdev = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
 const halfUnit = (w, n) => 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(w) || 1)) - n + 1);
