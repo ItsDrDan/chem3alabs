@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 4b Rolling for Compound Initiative · CHEM 3A Virtual Lab Hub</title>
+<meta name="description" content="Virtual Exp 4b: roll dice for mystery ions, acids and molecular compounds, then write their formulas and names. Ends with a Final Battle of mixed compounds.">
+<link rel="stylesheet" href="../../shared/lab.css?v=8">
+<!-- Exp 4b Rolling for Compound Initiative (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same activity).
+     A naming activity with no instruments: the student's data are their dice rolls and the formulas and names they write.
+     Dice: Phase 1 2d20 (die 1 cation, die 2 anion, 12 rows), Phase 2 1d20 (acid, 9 rows), Phase 3 2d10 (die 1 first element, die 2 one of
+     that element's real binary molecular compounds, taken from its list with (die 2 - 1) mod list length, 8 rows). The roll -> ion charts
+     are a classroom handout we do not have, so this page uses its own charts, all in the CHARTS block at the top of the script.
+     Each phase rerolls a combination already in the table (and, in Phase 3, a roll that repeats a formula), as the manual says.
+     Every box is checked with the 3-try rule (Show answer only after 3 wrong tries, marked SA in the report). Feedback names the rule that
+     was broken (charge balance, parentheses, Roman numerals, -ide on a polyatomic ion, prefixes, acid endings); hints give the method with
+     the student's own ions and never the answer. Each wrong try is tallied by rule for the report. Pure functions are tested by selfTest(). -->
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips .btn{flex:0 1 auto;padding:8px 12px}
+.btn.sel{background:var(--okbg);border-color:var(--ok)}.btn.nope{background:var(--badbg);border-color:#d07a72}
+.lab2{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 4px}
+.rowcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#f8fafc}
+.rowcard h3{margin:0 0 6px;font-size:17px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:700px){.fgrid{grid-template-columns:1fr}}
+.fld{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;min-width:0}
+.fld.done{background:var(--okbg);border-color:#a7d7b9}
+.fld .ans{font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.fld .fb,.fld .hintbox{font-size:14.5px}
+.dice{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:6px 0}
+.die{text-align:center;font-size:13px;font-weight:700;color:var(--muted)}
+.die svg{display:block;margin:0 auto 2px}
+.spin svg{animation:spin .48s ease-out}
+@keyframes spin{from{transform:rotate(-220deg) scale(.75)}to{transform:none}}
+.rollres{font-size:16.5px;margin:6px 0}.rollres .big{font-size:21px;font-weight:800;white-space:nowrap}
+.given{font-size:23px;font-weight:800;overflow-wrap:anywhere}
+.boss{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;margin:8px 0}
+.boss svg{display:block;width:100%;height:auto}
+.hp{height:20px;background:#e2e8ee;border-radius:99px;overflow:hidden;border:1px solid #c5d1db}
+.hp>div{height:100%;background:linear-gradient(90deg,#b3261e,#e0b24c);transition:width .4s}
+textarea.scr{min-height:70px;font-size:16px}
+table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
+.ch td,.ch th{font-size:13.5px}
+.rules{margin:4px 0 8px;padding-left:20px}.rules li{margin:2px 0}
+#report td{white-space:normal}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+</head><body>
+<script src="../../shared/art.js?v=1"></script>
+<script src="../../shared/lab.js?v=7"></script>
+<script>
+'use strict';
+/* ===== DICE CHARTS: replace with the classroom handout's charts if they differ ===== */
+/* Each list is in roll order: entry 1 is a roll of 1. Keep 20 entries for each d20 chart and 10 elements for die 1 of the d10 chart.
+   cation: f formula, q charge, name, t 'I' (one possible charge) or 'II' (Roman numeral in the name).
+   anion: f formula, q charge, name, alt other accepted names.
+   acid: f formula, an anion formula, q anion charge, anName, name, alt other accepted names.
+   molFirst: die 1 of 2d10 picks the first element. molList: die 2 picks from that element's list, (die 2 - 1) mod list length. */
+const CHARTS = {
+  cation: [
+    {f: 'Li', q: 1, name: 'lithium', t: 'I'}, {f: 'Na', q: 1, name: 'sodium', t: 'I'}, {f: 'K', q: 1, name: 'potassium', t: 'I'},
+    {f: 'Mg', q: 2, name: 'magnesium', t: 'I'}, {f: 'Ca', q: 2, name: 'calcium', t: 'I'}, {f: 'Ba', q: 2, name: 'barium', t: 'I'},
+    {f: 'Al', q: 3, name: 'aluminum', t: 'I'}, {f: 'Zn', q: 2, name: 'zinc', t: 'I'}, {f: 'Ag', q: 1, name: 'silver', t: 'I'},
+    {f: 'NH4', q: 1, name: 'ammonium', t: 'I'},
+    {f: 'Fe', q: 2, name: 'iron', t: 'II'}, {f: 'Fe', q: 3, name: 'iron', t: 'II'}, {f: 'Cu', q: 1, name: 'copper', t: 'II'},
+    {f: 'Cu', q: 2, name: 'copper', t: 'II'}, {f: 'Sn', q: 2, name: 'tin', t: 'II'}, {f: 'Sn', q: 4, name: 'tin', t: 'II'},
+    {f: 'Pb', q: 2, name: 'lead', t: 'II'}, {f: 'Pb', q: 4, name: 'lead', t: 'II'}, {f: 'Co', q: 2, name: 'cobalt', t: 'II'},
+    {f: 'Cr', q: 3, name: 'chromium', t: 'II'}],
+  anion: [
+    {f: 'F', q: -1, name: 'fluoride'}, {f: 'Cl', q: -1, name: 'chloride'}, {f: 'Br', q: -1, name: 'bromide'}, {f: 'I', q: -1, name: 'iodide'},
+    {f: 'O', q: -2, name: 'oxide'}, {f: 'S', q: -2, name: 'sulfide'}, {f: 'N', q: -3, name: 'nitride'}, {f: 'P', q: -3, name: 'phosphide'},
+    {f: 'OH', q: -1, name: 'hydroxide'}, {f: 'CN', q: -1, name: 'cyanide'}, {f: 'NO3', q: -1, name: 'nitrate'}, {f: 'NO2', q: -1, name: 'nitrite'},
+    {f: 'SO4', q: -2, name: 'sulfate'}, {f: 'SO3', q: -2, name: 'sulfite'}, {f: 'PO4', q: -3, name: 'phosphate'}, {f: 'CO3', q: -2, name: 'carbonate'},
+    {f: 'HCO3', q: -1, name: 'hydrogen carbonate', alt: ['bicarbonate']}, {f: 'ClO3', q: -1, name: 'chlorate'},
+    {f: 'C2H3O2', q: -1, name: 'acetate', alt: ['ethanoate']}, {f: 'MnO4', q: -1, name: 'permanganate'}],
+  acid: [
+    {f: 'HF', an: 'F', q: -1, anName: 'fluoride', name: 'hydrofluoric acid'}, {f: 'HCl', an: 'Cl', q: -1, anName: 'chloride', name: 'hydrochloric acid'},
+    {f: 'HBr', an: 'Br', q: -1, anName: 'bromide', name: 'hydrobromic acid'}, {f: 'HI', an: 'I', q: -1, anName: 'iodide', name: 'hydroiodic acid', alt: ['hydriodic acid']},
+    {f: 'H2S', an: 'S', q: -2, anName: 'sulfide', name: 'hydrosulfuric acid'},
+    {f: 'HNO3', an: 'NO3', q: -1, anName: 'nitrate', name: 'nitric acid'}, {f: 'HNO2', an: 'NO2', q: -1, anName: 'nitrite', name: 'nitrous acid'},
+    {f: 'H2SO4', an: 'SO4', q: -2, anName: 'sulfate', name: 'sulfuric acid'}, {f: 'H2SO3', an: 'SO3', q: -2, anName: 'sulfite', name: 'sulfurous acid'},
+    {f: 'H3PO4', an: 'PO4', q: -3, anName: 'phosphate', name: 'phosphoric acid'}, {f: 'H2CO3', an: 'CO3', q: -2, anName: 'carbonate', name: 'carbonic acid'},
+    {f: 'HClO4', an: 'ClO4', q: -1, anName: 'perchlorate', name: 'perchloric acid'}, {f: 'HClO3', an: 'ClO3', q: -1, anName: 'chlorate', name: 'chloric acid'},
+    {f: 'HClO2', an: 'ClO2', q: -1, anName: 'chlorite', name: 'chlorous acid'}, {f: 'HClO', an: 'ClO', q: -1, anName: 'hypochlorite', name: 'hypochlorous acid'},
+    {f: 'HC2H3O2', an: 'C2H3O2', q: -1, anName: 'acetate', name: 'acetic acid', alt: ['ethanoic acid']},
+    {f: 'HBrO3', an: 'BrO3', q: -1, anName: 'bromate', name: 'bromic acid'}, {f: 'HIO3', an: 'IO3', q: -1, anName: 'iodate', name: 'iodic acid'},
+    {f: 'H3PO3', an: 'PO3', q: -3, anName: 'phosphite', name: 'phosphorous acid'}, {f: 'H2CrO4', an: 'CrO4', q: -2, anName: 'chromate', name: 'chromic acid'}],
+  molFirst: ['B', 'C', 'N', 'P', 'S', 'Si', 'Se', 'Cl', 'Br', 'Xe'],
+  molList: {B: ['BF3', 'BCl3', 'BBr3'], C: ['CO', 'CO2', 'CCl4', 'CS2', 'CBr4'], N: ['NO', 'NO2', 'N2O', 'N2O3', 'N2O4', 'N2O5', 'NF3', 'NCl3'],
+    P: ['PCl3', 'PCl5', 'P4O10', 'P2O5', 'PF5', 'P4S3', 'PBr3'], S: ['SO2', 'SO3', 'SF6', 'SF4', 'SCl2', 'S2Cl2'], Si: ['SiO2', 'SiCl4', 'SiF4', 'SiBr4', 'Si3N4'],
+    Se: ['SeO2', 'SeO3', 'SeF4', 'SeF6', 'SeS2'], Cl: ['ClO2', 'Cl2O', 'Cl2O7', 'ClF3', 'ClF'], Br: ['BrF3', 'BrF5', 'BrCl', 'Br2O', 'BrO2'],
+    Xe: ['XeF2', 'XeF4', 'XeF6', 'XeO3', 'XeO4']}
+};
+/* ===== end of dice charts ===== */
+
+const L = Lab, {$, esc, fb} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+const SHOW = 3;
+const ri = n => 1 + Math.floor(Math.random() * n);
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ======================= formulas ======================= */
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const deSub = s => String(s ?? '').replace(/[₀-₉]/g, d => SUBD.indexOf(d)).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => SUPD.indexOf(d));
+const normF = s => deSub(s).replace(/\s+/g, '').replace(/[[{]/g, '(').replace(/[\]}]/g, ')').replace(/⁺/g, '+').replace(/[⁻−–]/g, '-');
+const normI = s => normF(s).replace(/\^/g, '');
+const fm = f => esc(f).replace(/\d/g, d => SUBD[d]);
+const supQ = q => (Math.abs(q) > 1 ? SUPD[Math.abs(q)] : '') + (q > 0 ? '⁺' : '⁻');
+const ionD = ion => fm(ion.f) + supQ(ion.q);
+const ionStr = ion => ion.f + (Math.abs(ion.q) > 1 ? Math.abs(ion.q) : '') + (ion.q > 0 ? '+' : '-');
+const sgn = q => (q > 0 ? '+' : '−') + Math.abs(q);
+const ELEM = new Set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Pt Au Hg Pb Bi U'.split(' '));
+function parseF(s0){ const s = normF(s0); let i = 0;
+  if (!s) return {ok: false, msg: 'Type a formula.'};
+  if (/^[a-z]/.test(s)) return {ok: false, msg: `Element symbols start with a capital letter (Cl, not cl). Formulas are case-sensitive.`};
+  const grp = () => { const m = {}; while (i < s.length && s[i] !== ')'){ let sub;
+      if (s[i] === '('){ i++; sub = grp(); if (s[i] !== ')') throw 'Check your parentheses: each ( needs a ).'; i++; }
+      else { const mm = /^[A-Z][a-z]?/.exec(s.slice(i)); if (!mm) throw 'I could not read that. Use element symbols and plain numbers.';
+        if (!ELEM.has(mm[0])) throw `“${esc(mm[0])}” is not an element symbol. Check your capital letters.`; i += mm[0].length; sub = {[mm[0]]: 1}; }
+      const d = /^\d+/.exec(s.slice(i)); let n = 1; if (d){ n = +d[0]; i += d[0].length; if (!n) throw 'A subscript cannot be 0.'; }
+      for (const k in sub) m[k] = (m[k] || 0) + sub[k] * n; }
+    return m; };
+  try { const m = grp(); if (i < s.length || !Object.keys(m).length) return {ok: false, msg: 'Check your parentheses: each ( needs a ).'}; return {ok: true, m}; } catch (e){ return {ok: false, msg: String(e)}; } }
+const atoms = f => parseF(f).m || {};
+const nAtoms = f => Object.values(atoms(f)).reduce((a, b) => a + b, 0);
+const sameM = (a, b) => { const k = new Set([...Object.keys(a), ...Object.keys(b)]); for (const x of k) if ((a[x] || 0) !== (b[x] || 0)) return false; return true; };
+CHARTS.cation.forEach(c => { c.poly = nAtoms(c.f) > 1; });
+CHARTS.anion.forEach(a => { a.poly = nAtoms(a.f) > 1; });
+CHARTS.acid.forEach(a => { a.kind = /O/.test(a.an) ? 'oxy' : 'binary'; });
+const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+const ROMV = {i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7};
+const catName = c => c.t === 'II' ? `${c.name}(${ROM[c.q]})` : c.name;
+const anNames = a => [a.name, ...(a.alt || [])];
+function ionicF(c, a){ const g = gcd(c.q, a.q), nc = -a.q / g, na = c.q / g;
+  const part = (ion, n) => n === 1 ? ion.f : ion.poly ? `(${ion.f})${n}` : ion.f + n; return part(c, nc) + part(a, na); }
+const ionicName = (c, a) => catName(c) + ' ' + a.name;
+const CAT = d => CHARTS.cation[d - 1], ANI = d => CHARTS.anion[d - 1], ACID = d => CHARTS.acid[d - 1];
+const acidF = A => 'H' + (-A.q > 1 ? -A.q : '') + A.an;
+
+/* molecular */
+const ELN = {B: 'boron', C: 'carbon', N: 'nitrogen', P: 'phosphorus', S: 'sulfur', Si: 'silicon', Se: 'selenium', Cl: 'chlorine', Br: 'bromine', Xe: 'xenon', O: 'oxygen', F: 'fluorine'};
+const ROOT = {O: 'ox', F: 'fluor', Cl: 'chlor', Br: 'brom', S: 'sulf', N: 'nitr'};
+const PFX = ['', 'mono', 'di', 'tri', 'tetra', 'penta', 'hexa', 'hepta', 'octa', 'nona', 'deca'];
+function molOf(f){ const m = /^([A-Z][a-z]?)(\d*)([A-Z][a-z]?)(\d*)$/.exec(f); return {f, e1: m[1], n1: +m[2] || 1, e2: m[3], n2: +m[4] || 1}; }
+function molItem(d1, d2){ const e = CHARTS.molFirst[d1 - 1], list = CHARTS.molList[e], idx = (d2 - 1) % list.length; return Object.assign(molOf(list[idx]), {list, idx, el: e}); }
+function secondWords(n, e){ const p = PFX[n], r = ROOT[e]; return /^[aeiou]/.test(r) && /[ao]$/.test(p) ? [p.slice(0, -1) + r + 'ide', p + r + 'ide'] : [p + r + 'ide']; }
+const firstWord = M => (M.n1 > 1 ? PFX[M.n1] : '') + ELN[M.e1];
+const molNames = M => secondWords(M.n2, M.e2).map(w => firstWord(M) + ' ' + w);
+const molName = M => molNames(M)[0];
+
+/* ======================= answer checkers ======================= */
+/* each returns {ok, note} | {empty, msg} | {msg, tags:[rule]} */
+const T = {charge: 'Charge balance', par: 'Parentheses', rom: 'Roman numerals', ion: 'Ion names', ide: '-ide endings and polyatomic names', pfx: 'Prefixes',
+  acid: 'Acid names', ionf: 'Ion formulas and charges', type: 'Type I or Type II', box: 'Binary acid or oxyacid', kind: 'Type of compound', caps: 'Capital letters and symbols',
+  count: 'Counting atoms', sub: 'Subscripts', order: 'Order of the parts', el: 'Element names'};
+const bad = (msg, ...tags) => ({msg, tags});
+function diagIon(v, ion, wrongMsg, chargeMsg){ let t = normI(v); if (!t) return {empty: 1, msg: 'Type the ion’s formula and charge first.'};
+  if (/^[a-z]/.test(t)) return bad('Element symbols start with a capital letter. Formulas are case-sensitive.', T.caps);
+  if (t.startsWith('(' + ion.f + ')')) t = ion.f + t.slice(ion.f.length + 2);
+  const rest = t.startsWith(ion.f) ? t.slice(ion.f.length).replace(/[()]/g, '') : null;
+  const m1 = rest != null && /^(\d*)([+-])$/.exec(rest), m2 = rest != null && /^([+-])(\d+)$/.exec(rest);
+  if (!m1 && !m2){
+    if (rest === '') return bad('Add the charge after the formula: the number first, then the sign. For example, Sr²⁺ is typed Sr2+ and Se²⁻ is typed Se2-.', T.ionf);
+    if (rest != null && /^\d+$/.test(rest)) return bad('Add the sign of the charge (+ or -) after the number.', T.ionf);
+    if (rest == null && t.toLowerCase().startsWith(ion.f.toLowerCase())) return bad('Check your capital letters. Formulas are case-sensitive.', T.caps);
+    return bad(wrongMsg, T.ionf); }
+  const n = +((m1 ? m1[1] : m2[2]) || 1), q = (m1 ? m1[2] : m2[1]) === '+' ? n : -n;
+  if (q !== ion.q) return bad((Math.sign(q) !== Math.sign(ion.q) ? 'Check the sign: cations are positive and anions are negative.' : 'Check the size of the charge.') + ' ' + chargeMsg, T.ionf);
+  return {ok: true, note: m2 ? 'Chemists usually write the number before the sign.' : ''}; }
+
+function diagIonicF(v, c, a){ const t = normF(v); if (!t) return {empty: 1, msg: 'Type the formula first.'};
+  if (/[+-]/.test(t)) return bad('Write the neutral compound here, without charges.', T.ionf);
+  if (/^[a-z]/.test(t)) return bad('Element symbols start with a capital letter. Formulas are case-sensitive.', T.caps);
+  const canon = ionicF(c, a); if (t === canon) return {ok: true};
+  const ex = s => s.replace(/[()]/g, '\\$&');
+  const m = new RegExp(`^(\\()?${ex(c.f)}(\\))?(\\d*)(\\()?${ex(a.f)}(\\))?(\\d*)$`).exec(t);
+  if (!m){ if (new RegExp(`^\\(?${ex(a.f)}\\)?\\d*\\(?${ex(c.f)}\\)?\\d*$`).test(t)) return bad('Write the cation first, then the anion.', T.order);
+    const p = parseF(t); if (!p.ok) return bad(p.msg, T.caps);
+    return bad(`Your formula does not use the two ions ${ionD(c)} and ${ionD(a)} as written. Check each ion’s formula.`, T.ionf); }
+  const [, o1, c1, sC, o2, c2, sA] = m;
+  if (sC === '1' || sA === '1') return bad('Leave out a subscript of 1.', T.sub);
+  if (!!o1 !== !!c1 || !!o2 !== !!c2) return bad('Check your parentheses: each ( needs a ).', T.par);
+  const nc = +sC || 1, na = +sA || 1, tot = nc * c.q + na * a.q;
+  if (tot) return bad(`${ionD(c)} and ${ionD(a)}: the total charge must be zero. Yours adds up to ${nc} × (${sgn(c.q)}) + ${na} × (${sgn(a.q)}) = ${sgn(tot)}.`, T.charge);
+  if (gcd(nc, na) > 1) return bad('The charges balance, but reduce the subscripts to the lowest whole-number ratio.', T.charge);
+  for (const [ion, n, par] of [[c, nc, !!o1], [a, na, !!o2]]){
+    if (ion.poly && n > 1 && !par) return bad(`More than one ${ionD(ion)}: put the polyatomic ion in parentheses, with its count after the closing parenthesis.`, T.par);
+    if (par && !ion.poly) return bad(`Parentheses go only around polyatomic ions. ${ionD(ion)} is a single atom.`, T.par);
+    if (par && n === 1) return bad(`Only one ${ionD(ion)}: no parentheses needed.`, T.par); }
+  return bad('Not quite. Tap 💡 for a hint.', T.charge); }
+
+function diagIonicName(v, c, a){ const r = String(v ?? '').trim().replace(/\s+/g, ' '); if (!r) return {empty: 1, msg: 'Type the name first.'};
+  const low = r.toLowerCase(), sp = /[a-z]\s+\(/.test(low);
+  const low2 = low.replace(/\s*\(\s*/g, '(').replace(/\s*\)\s*/g, ') ').trim().replace(/\s+/g, ' ');
+  if (/\d/.test(low2.replace(/\(\d+\)/, ''))) return bad('Write the name in words. Numbers belong in formulas.', T.ion);
+  const m = /^([a-z]+)(?:\(([^)]*)\))?(?: (.+))?$/.exec(low2);
+  if (!m || !m[3]) return bad('Name both ions: the cation first, then the anion.', T.ion);
+  const w1 = m[1], num = m[2], an = m[3], AN = anNames(a), out = [];
+  if (an.replace(/\(.*$/, '') === c.name || an.startsWith(c.name + ' ') || an.startsWith(c.name + '(')) return bad('Name the cation first, then the anion.', T.order);
+  if (PFX.slice(1).some(p => w1 === p + c.name) || (!AN.includes(an) && PFX.slice(1).some(p => AN.some(x => an === p + x || an === p.replace(/[ao]$/, '') + x))))
+    return bad('Ionic compounds do not use prefixes like di- or tri-. The charges set how many of each ion there are.', T.pfx);
+  if (w1 !== c.name){
+    if (c.f === 'NH4' && w1 === 'ammonia') out.push(['Ammonia is NH₃, a neutral molecule. The NH₄⁺ ion has a slightly different name.', T.ion]);
+    else out.push([c.f === 'NH4' ? 'Check the cation’s name: NH₄⁺ has its own name on the Green Sheet.' : 'Check the cation’s name: use the metal’s element name.', T.ion]); }
+  const rawNum = (/\(\s*([^)]*?)\s*\)/.exec(r) || [])[1];
+  if (c.t === 'I' && num != null) out.push([`${c.name[0].toUpperCase() + c.name.slice(1)} is Type I: it has only one possible charge, so its name has no Roman numeral.`, T.rom]);
+  else if (c.t === 'II' && num == null) out.push(['This metal can form more than one ion (Type II), so its name needs its charge as a Roman numeral in parentheses right after the metal’s name.', T.rom]);
+  else if (c.t === 'II'){
+    if (/^\d+$/.test(num)) out.push(['Use a Roman numeral (I, II, III, IV) in the parentheses, not a digit.', T.rom]);
+    else if (ROMV[num] !== c.q) out.push(['Check the Roman numeral: it equals the metal’s charge in this compound. Work it out from the anion’s charge and the formula.', T.rom]);
+    else if (rawNum !== rawNum.toUpperCase()) out.push(['Write the Roman numeral in capital letters.', T.rom]); }
+  if (!AN.includes(an)){
+    if (a.poly && /ide$/.test(an) && !/ide$/.test(a.name)) out.push([`${ionD(a)} is a polyatomic ion: keep its name from the Green Sheet. Only monatomic anions end in -ide.`, T.ide]);
+    else if (!a.poly && !/ide$/.test(an)) out.push(['A monatomic anion’s name ends in -ide.', T.ide]);
+    else if (/(ate|ite)$/.test(a.name) && an.slice(0, -3) === a.name.slice(0, -3) && /(ate|ite)$/.test(an)) out.push(['Check -ate versus -ite: the ion with one more oxygen atom ends in -ate.', T.ion]);
+    else out.push([a.poly ? 'Check the anion’s name. The Green Sheet lists the polyatomic ions.' : 'Check the anion’s name: the element’s root + -ide.', T.ion]); }
+  if (out.length) return {msg: out.slice(0, 2).map(x => x[0]).join('<br>'), tags: out.map(x => x[1])};
+  return {ok: true, note: sp ? 'Next time leave out the space: the Roman numeral goes right after the metal’s name, as in manganese(II).' : ''}; }
+
+function diagAcidName(v, A){ const low = String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' '); if (!low) return {empty: 1, msg: 'Type the name first.'};
+  if ([A.name, ...(A.alt || [])].includes(low)) return {ok: true};
+  if (/^hydrogen /.test(low)) return bad('In water this compound is named as an acid: the name ends with the word acid.', T.acid);
+  if (!/ acid$/.test(low)) return bad('Acid names end with the word acid.', T.acid);
+  const st = low.replace(/ acid$/, ''), want = A.name.replace(/ acid$/, '');
+  if (A.kind === 'binary'){
+    if (!st.startsWith('hydro')) return bad('A binary acid (no oxygen in the anion) starts with hydro-.', T.acid);
+    if (!st.endsWith('ic')) return bad('A binary acid name ends in -ic, then the word acid.', T.acid);
+    return bad('Check the root: hydro- + the nonmetal’s root + -ic. Sulfur keeps its full root (sulfur-).', T.acid); }
+  if (st.startsWith('hydro')) return bad('Only binary acids get hydro-. This anion contains oxygen.', T.acid);
+  if (/(ate|ite|ide)$/.test(st)) return bad('Change the anion’s ending: -ate becomes -ic and -ite becomes -ous.', T.acid);
+  if (/ic$/.test(want) !== /ic$/.test(st) && /(ic|ous)$/.test(st)) return bad('Check the ending: an -ate anion gives an -ic acid and an -ite anion gives an -ous acid. Which one is your anion?', T.acid);
+  const pre = s => /^per/.test(s) ? 'per' : /^hypo/.test(s) ? 'hypo' : '';
+  if (pre(st) !== pre(want)) return bad(pre(want) ? 'Keep the per- or hypo- prefix that the anion’s name has.' : 'This anion’s name has no per- or hypo- prefix, so the acid has none either.', T.acid);
+  if (/sulfur|phosphor/.test(want) && !/sulfur|phosphor/.test(st)) return bad('Sulfur and phosphorus acids keep a longer root: sulfur- and phosphor-.', T.acid);
+  if (!/(ic|ous)$/.test(st)) return bad('An oxyacid name ends in -ic or -ous, then the word acid.', T.acid);
+  return bad('Check the root of the anion’s name and its spelling.', T.acid); }
+
+function diagAcidF(v, A){ const t = normF(v); if (!t) return {empty: 1, msg: 'Type the formula first.'};
+  if (/[+-]/.test(t)) return bad('Write the neutral acid, without charges.', T.ionf);
+  if (/^[a-z]/.test(t)) return bad('Element symbols start with a capital letter. Formulas are case-sensitive.', T.caps);
+  if (t === A.f) return {ok: true};
+  const m = /^H(\d*)(.+)$/.exec(t); if (!m) return bad('Acid formulas start with H: the hydrogen ions are written first.', T.order);
+  if (m[1] === '1') return bad('Leave out a subscript of 1.', T.sub);
+  const rest = m[2].replace(/^\((.*)\)$/, '$1');
+  if (rest === A.an) return bad('Check the number of H: the H⁺ ions must cancel the anion’s charge.', T.charge);
+  const p = parseF(t); if (!p.ok) return bad(p.msg, T.caps);
+  return bad(A.kind === 'binary' ? 'Check the anion. A hydro-...-ic acid comes from an -ide anion, with no oxygen.' : 'Check the anion. Work back from the name: an -ic acid comes from an -ate anion and an -ous acid from an -ite anion. Keep any per- or hypo- prefix.', T.acid); }
+
+function diagMolF(v, M){ const t = normF(v); if (!t) return {empty: 1, msg: 'Type the formula first.'};
+  if (/[+-]/.test(t)) return bad('Molecular compounds have no charges.', T.ionf);
+  if (/^[a-z]/.test(t)) return bad('Element symbols start with a capital letter. Formulas are case-sensitive.', T.caps);
+  if (t === M.f) return {ok: true};
+  const p = parseF(t); if (!p.ok) return bad(p.msg, T.caps);
+  if (/\(/.test(t)) return bad('Molecular formulas here need no parentheses.', T.par);
+  if (/^[A-Z][a-z]?1(?!\d)|[A-Z][a-z]?1$/.test(t)) return bad('Leave out a subscript of 1.', T.sub);
+  const ks = Object.keys(p.m).sort().join(), want = [M.e1, M.e2].sort().join();
+  if (ks !== want) return bad('Check the elements: each element name in the compound’s name is one element symbol.', T.el);
+  if (t.startsWith(M.e2) && !t.startsWith(M.e1)) return bad('Write the elements in the same order as the name.', T.order);
+  return bad('Each prefix becomes a subscript (di = 2, tri = 3, tetra = 4...). No prefix on the first element means 1.', T.pfx); }
+
+function diagMolName(v, M){ const low = String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' '); if (!low) return {empty: 1, msg: 'Type the name first.'};
+  if (molNames(M).includes(low)) return {ok: true};
+  if (/\(/.test(low)) return bad('Roman numerals are only for Type II metal ions. Molecular compounds use prefixes.', T.rom);
+  const w = low.split(' '); if (w.length !== 2) return bad('Name it in two words: the first element, then the second element ending in -ide.', T.el);
+  const [w1, w2] = w, r2 = ROOT[M.e2], e1 = ELN[M.e1];
+  if (w1.includes(r2) && w2.includes(e1)) return bad('Name the elements in the order of the formula.', T.order);
+  if (w1.startsWith('mono')) return bad('The first element never gets mono-.', T.pfx);
+  if (w1 !== firstWord(M)){
+    if (!w1.endsWith(e1)) return bad('Check the first element’s name.', T.el);
+    return bad(w1 === e1 ? 'There is more than one atom of the first element, so it needs a prefix.' : 'Check the first element’s prefix: count its atoms in the formula.', T.pfx); }
+  if (!/ide$/.test(w2)) return bad('The second element’s name ends in -ide.', T.ide);
+  const pf = PFX.slice(1).sort((x, y) => y.length - x.length).find(p => w2.startsWith(p) || w2.startsWith(p.slice(0, -1) + 'ox'));
+  if (!pf) return bad('The second element always gets a prefix, even mono- for one atom.', T.pfx);
+  if (PFX.indexOf(pf) !== M.n2) return bad('Check the second element’s prefix: count its atoms in the formula.', T.pfx);
+  return bad('Check the second element’s root: oxide, fluoride, chloride, bromide, sulfide, nitride.', T.ide); }
+
+function diagNum(v, n, e){ const t = String(v ?? '').trim(); if (!t) return {empty: 1, msg: 'Type a number first.'};
+  if (!/^\d+$/.test(t)) return {empty: 1, msg: 'Type a whole number, like 3.'};
+  return +t === n ? {ok: true} : bad(`Count the ${ELN[e]} atoms: look at the subscript right after ${e}. No subscript means 1.`, T.count); }
+
+/* ======================= phases, rows, dice ======================= */
+const PH = {
+  ionic: {n: 12, start: 1, pre: 'i', sides: 20, nd: 2, dice: '2d20', title: 'Phase 1: Ionic compounds', icon: '⚗️', keys: ['f', 'c', 't', 'a', 'n']},
+  acid: {n: 9, start: 13, pre: 'a', sides: 20, nd: 1, dice: '1d20', title: 'Phase 2: Acids', icon: '🧪', keys: ['c', 'a', 't', 'n']},
+  mol: {n: 8, start: 22, pre: 'm', sides: 10, nd: 2, dice: '2d10', title: 'Phase 3: Molecular compounds', icon: '🔗', keys: ['n1', 'p1', 'n2', 'p2', 'n']}};
+const PRE = {i: 'ionic', a: 'acid', m: 'mol', b: 'fin'};
+const itemOf = (p, d) => p === 'ionic' ? {c: CAT(d[0]), a: ANI(d[1])} : p === 'acid' ? ACID(d[0]) : molItem(d[0], d[1]);
+const formulaOf = (p, d) => p === 'ionic' ? (({c, a}) => ionicF(c, a))(itemOf(p, d)) : itemOf(p, d).f;
+function newRoll(p, rows){ const P = PH[p], used = new Set(rows.map(r => r.d.join(','))), usedF = new Set(rows.map(r => formulaOf(p, r.d))), re = [];
+  for (let k = 0; k < 500; k++){ const d = Array.from({length: P.nd}, () => ri(P.sides)), key = d.join(',');
+    if (used.has(key)){ re.push(`You rolled ${d.join(' and ')}, ${P.nd > 1 ? 'a combination' : 'a roll'} already in your table, so you rolled again.`); continue; }
+    if (usedF.has(formulaOf(p, d))){ re.push(`You rolled ${d.join(' and ')}, which gives ${p === 'mol' ? fm(formulaOf(p, d)) : 'a compound'} already in your table, so you rolled again.`); continue; }
+    return {d, re}; }
+  return null; }
+const rows = p => S().ph[p];
+const keyOf = (p, i, f) => PH[p].pre + i + '_' + f;
+const rowKeys = (p, i) => PH[p].keys.map(f => keyOf(p, i, f));
+const rowDone = (p, i) => !!rows(p)[i] && rowKeys(p, i).every(k => CK(k).ok);
+const curIdx = p => { for (let i = 0; i < PH[p].n; i++) if (!rowDone(p, i)) return i; return PH[p].n; };
+const nDone = p => Array.from({length: PH[p].n}, (_, i) => rowDone(p, i)).filter(Boolean).length;
+const phaseDone = p => nDone(p) === PH[p].n;
+const allPhases = () => ['ionic', 'acid', 'mol'].every(phaseDone);
+
+/* ======================= Final Battle ======================= */
+function genFinal(avoid){ avoid = avoid || new Set(); const out = [], seen = new Set(avoid), take = (mk, ok) => { for (let k = 0; k < 300; k++){ const it = mk(), f = finRes(it).f; if ((ok ? ok(it) : true) && !seen.has(f)){ seen.add(f); return it; } } const it = mk(); seen.add(finRes(it).f); return it; };
+  out.push(take(() => ({kind: 'ionic', c: ri(20), a: ri(20)}), it => CAT(it.c).t === 'II' && ANI(it.a).poly && -ANI(it.a).q !== CAT(it.c).q));
+  out.push(take(() => ({kind: 'ionic', c: ri(20), a: ri(20)})));
+  out.push(take(() => ({kind: 'acid', i: ri(20)})));
+  out.push(take(() => ({kind: 'mol', d: [ri(10), ri(10)]})));
+  shuffle(out); out.forEach(it => { it.given = Math.random() < 0.5 ? 'name' : 'formula'; });
+  if (out.every(it => it.given === out[0].given)){ const j = ri(4) - 1; out[j].given = out[j].given === 'name' ? 'formula' : 'name'; }
+  return out; }
+function finRes(it){ if (it.kind === 'ionic'){ const c = CAT(it.c), a = ANI(it.a); return {c, a, f: ionicF(c, a), name: ionicName(c, a), type: 'Ionic'}; }
+  if (it.kind === 'acid'){ const A = ACID(it.i); return {A, f: A.f, name: A.name, type: 'Acid'}; }
+  const M = molItem(it.d[0], it.d[1]); return {M, f: M.f, name: molName(M), type: 'Molecular'}; }
+const finItems = () => { const s = S(); if (!s.fin){ const av = new Set(); ['ionic', 'acid', 'mol'].forEach(p => s.ph[p].forEach(r => av.add(formulaOf(p, r.d)))); s.fin = genFinal(av); save(); } return s.fin; };
+const finKeys = () => [0, 1, 2, 3].flatMap(r => ['b' + r + '_t', 'b' + r + '_x']);
+const finHits = () => S().fin ? finKeys().filter(k => CK(k).ok).length : 0;
+const finDone = () => !!S().fin && finHits() === 8;
+
+/* ======================= field definitions ======================= */
+const ION_FMT_HINT = 'Write the formula, then the charge: the number first, then the sign (leave out a 1). For example, Sr²⁺ is typed Sr2+ and Se²⁻ is typed Se2-.';
+const TYPE_HINT = 'Type I cations have only one possible charge: the group 1 and group 2 metals, Al³⁺, Zn²⁺, Ag⁺, and the ammonium ion NH₄⁺. Most other metals (iron, copper, tin, lead, cobalt, chromium...) can form more than one ion: Type II.';
+const KIND_HINT = 'A metal (or NH₄⁺) with a nonmetal or a polyatomic anion: ionic. Only nonmetals: molecular. H written first with an anion (a name that ends in “acid”): acid.';
+const PREF_HINT = 'Prefixes: 1 mono, 2 di, 3 tri, 4 tetra, 5 penta, 6 hexa, 7 hepta, 8 octa, 9 nona, 10 deca.';
+function ionicFHints(c, a){ return [`Your ions: ${ionD(c)} and ${ionD(a)}. The compound must have a total charge of zero.`,
+  `Find the smallest whole numbers that work: (number of cations) × (${sgn(c.q)}) + (number of anions) × (${sgn(a.q)}) = 0. Write the cation first, and write a count only when it is more than 1.`,
+  (c.poly || a.poly) ? 'When you need more than one of a polyatomic ion, put it in parentheses with the count outside, as in Mg(ClO₄)₂.' : 'Both ions are monatomic, so no parentheses are needed.']; }
+const ionicNHints = (a, given) => ['Name the cation first, then the anion.', given ? 'Is the metal Type I or Type II? For Type II, find its charge: the total charge is zero, so work back from the anion’s charge and the subscripts. Put that charge as a Roman numeral in parentheses right after the metal’s name, with no space.' : 'Is the cation Type I or Type II? A Type II name adds the charge as a Roman numeral in parentheses right after the metal’s name, with no space, as in manganese(II).',
+  a ? (a.poly ? 'The anion is polyatomic: use its Green Sheet name unchanged.' : 'The anion is monatomic: the element’s root + -ide.') : 'Parentheses or more than one kind of atom in the anion mark a polyatomic ion: keep its Green Sheet name. A monatomic anion ends in -ide.'];
+const acidNHints = A => A.kind === 'binary' ? ['This anion has no oxygen: a binary acid.', 'A binary acid’s name is hydro- + the nonmetal’s root + -ic, then the word acid.']
+  : ['This anion contains oxygen: an oxyacid. Name the anion first (Green Sheet).', 'An -ate anion becomes an -ic acid. An -ite anion becomes an -ous acid. Keep any per- or hypo- prefix.', 'Sulfur and phosphorus keep a longer root: sulfur-, phosphor-.'];
+const molNHints = M => ['First word: a prefix for the number of atoms (never mono-) + the first element’s name.', 'Second word: a prefix (mono- included) + the root of the second element + -ide.', PREF_HINT + (M.e2 === 'O' ? ' Before oxide, a prefix that ends in a or o usually drops that letter. Both spellings are accepted here.' : '')];
+function kindWhy(v, want){
+  if (want === 'Ionic') return v === 'Molecular' ? 'Look for a metal or the ammonium ion, NH₄⁺. Either one makes an ionic compound.' : 'Acids are written with H first and named “... acid”. Is that what you have?';
+  if (want === 'Molecular') return v === 'Ionic' ? 'Are all the elements nonmetals? With no metal and no NH₄⁺, it is molecular.' : 'Acids are written with H first and named “... acid”. Is that what you have?';
+  return 'Look again: H written first with an anion, or a name that ends in the word acid, is an acid.'; }
+const CHOICE_OPTS = {p1: ['none', 'mono', 'di', 'tri', 'tetra', 'penta', 'hexa', 'hepta', 'octa', 'nona', 'deca'], p2: ['mono', 'di', 'tri', 'tetra', 'penta', 'hexa', 'hepta', 'octa', 'nona', 'deca']};
+function prefWhy(v, n, e, first){ if (first && v === 'mono') return 'The first element never gets mono-.'; if (first && v === 'none') return 'There is more than one atom of the first element, so it needs a prefix.';
+  return `${v}- means ${PFX.indexOf(v)}. How many ${ELN[e]} atoms are in the formula?`; }
+function DEF(k){ const m = /^([iamb])(\d+)_(\w+)$/.exec(k), pre = m[1], r = +m[2], f = m[3];
+  if (pre === 'b'){ const it = finItems()[r], R = finRes(it);
+    if (f === 't') return {lab: 'Type of compound', kind: 'choice', opts: ['Ionic', 'Molecular', 'Acid'], want: R.type, why: v => kindWhy(v, R.type), tag: T.kind, hints: () => [KIND_HINT]};
+    if (it.given === 'name'){ const lab = 'Chemical formula';
+      if (it.kind === 'ionic') return {lab, fmt: 'formula', want: R.f, check: v => diagIonicF(v, R.c, R.a), hints: () => ['Find the two ions from the name. A Roman numeral is the metal’s charge. The anion’s name and charge are on the Green Sheet.', 'Then balance the charges to zero, cation first. Put a polyatomic ion in parentheses when you need more than one of it.']};
+      if (it.kind === 'acid') return {lab, fmt: 'formula', want: R.f, check: v => diagAcidF(v, R.A), hints: () => ['Work back to the anion: hydro-...-ic acid comes from an -ide anion, -ic acid from an -ate anion, -ous acid from an -ite anion.', 'Write H first, with enough H⁺ to cancel the anion’s charge.']};
+      return {lab, fmt: 'formula', want: R.f, check: v => diagMolF(v, R.M), hints: () => ['Each prefix is a subscript: di = 2, tri = 3, tetra = 4, penta = 5... No prefix on the first element means 1.', 'Write the elements in the same order as the name.']}; }
+    const lab = 'Name';
+    if (it.kind === 'ionic') return {lab, want: R.name, check: v => diagIonicName(v, R.c, R.a), hints: () => ['Split the formula into its cation and anion. Parentheses mark a polyatomic ion.', ...ionicNHints(null, true).slice(1)]};
+    if (it.kind === 'acid') return {lab, want: R.name, check: v => diagAcidName(v, R.A), hints: () => ['Take the H off the front: what is left is the anion. Does it contain oxygen?', ...acidNHints(R.A).slice(1)]};
+    return {lab, want: R.name, check: v => diagMolName(v, R.M), hints: () => molNHints(R.M)}; }
+  const p = PRE[pre], d = rows(p)[r].d, it = itemOf(p, d);
+  if (p === 'ionic'){ const {c, a} = it;
+    switch (f){
+      case 'f': return {lab: 'Compound chemical formula', fmt: 'formula', want: ionicF(c, a), check: v => diagIonicF(v, c, a), hints: () => ionicFHints(c, a)};
+      case 'c': return {lab: 'Cation formula', fmt: 'ion', ion: c, want: ionStr(c), check: v => diagIon(v, c, 'That is not the cation you rolled. Copy it from your die 1 result.', 'Copy the charge from your die 1 result.'), hints: () => [ION_FMT_HINT]};
+      case 't': return {lab: 'Type I or Type II?', kind: 'choice', opts: ['Type I', 'Type II'], want: 'Type ' + c.t, tag: T.type, hints: () => [TYPE_HINT],
+        why: v => v === 'Type I' ? `Can ${c.name} form more than one ion? Check the Type I list in 📋 References.` : c.f === 'NH4' ? 'The ammonium ion always has a 1+ charge.' : `Check the Type I list in 📋 References: does ${c.name} have only one possible charge?`};
+      case 'a': return {lab: 'Anion formula', fmt: 'ion', ion: a, want: ionStr(a), check: v => diagIon(v, a, 'That is not the anion you rolled. Copy it from your die 2 result.', 'Copy the charge from your die 2 result.'), hints: () => [ION_FMT_HINT]};
+      case 'n': return {lab: 'Compound name', want: ionicName(c, a), check: v => diagIonicName(v, c, a), hints: () => ionicNHints(a)}; } }
+  if (p === 'acid'){ const A = it, an = {f: A.an, q: A.q};
+    switch (f){
+      case 'c': return {lab: 'Cation formula', fmt: 'ion', ion: {f: 'H', q: 1}, want: 'H+', check: v => diagIon(v, {f: 'H', q: 1}, 'In water every acid gives the same cation. Which ion is it?', 'Each H comes off as an ion with a 1+ charge.'), hints: () => ['An acid releases hydrogen ions in water. Write the hydrogen ion’s formula with its charge.', ION_FMT_HINT]};
+      case 'a': return {lab: 'Anion formula', fmt: 'ion', ion: an, want: ionStr(an), check: v => diagIon(v, an, 'Take the H atoms off the front of the acid’s formula: what is left is the anion.', 'The anion’s charge equals the number of H⁺ ions that came off.'), hints: () => ['Take the H atoms off the front of the formula. What is left is the anion.', 'Its charge is negative and equals the number of H atoms you took off. ' + ION_FMT_HINT]};
+      case 't': return {lab: 'Binary acid or oxyacid?', kind: 'choice', opts: ['Binary acid', 'Oxyacid'], want: A.kind === 'binary' ? 'Binary acid' : 'Oxyacid', tag: T.box, why: () => 'Look at the anion: does it contain oxygen?', hints: () => ['No oxygen in the anion: binary acid. Oxygen in the anion: oxyacid.']};
+      case 'n': return {lab: 'Compound name', want: A.name, check: v => diagAcidName(v, A), hints: () => acidNHints(A)}; } }
+  const M = it;
+  switch (f){
+    case 'n1': return {lab: 'How many of first element?', fmt: 'num', num: 1, want: String(M.n1), check: v => diagNum(v, M.n1, M.e1), hints: () => [`Look at the subscript right after ${M.e1}. No subscript means 1.`]};
+    case 'p1': return {lab: 'Prefix for the first element', kind: 'choice', opts: CHOICE_OPTS.p1, want: M.n1 === 1 ? 'none' : PFX[M.n1], tag: T.pfx, why: v => prefWhy(v, M.n1, M.e1, true), hints: () => [PREF_HINT, 'The first element never gets mono-. With one atom, choose none.']};
+    case 'n2': return {lab: 'How many of second element?', fmt: 'num', num: 1, want: String(M.n2), check: v => diagNum(v, M.n2, M.e2), hints: () => [`Look at the subscript right after ${M.e2}. No subscript means 1.`]};
+    case 'p2': return {lab: 'Prefix for the second element', kind: 'choice', opts: CHOICE_OPTS.p2, want: PFX[M.n2], tag: T.pfx, why: v => prefWhy(v, M.n2, M.e2, false), hints: () => [PREF_HINT, 'The second element always gets a prefix, even mono- for one atom.']};
+    case 'n': return {lab: 'Compound name', want: molName(M), check: v => diagMolName(v, M), hints: () => molNHints(M)}; } }
+
+/* ======================= answer boxes (3-try rule) ======================= */
+const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
+const phOfK = k => PRE[k[0]];
+function failK(k, msg, tags){ const c = CK(k); c.t++; (tags || []).forEach(t => { if (t) S().rules[t] = (S().rules[t] || 0) + 1; });
+  c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+function passK(k, note){ const c = CK(k); c.ok = true; c.fb = fb('✅ Correct.' + (note ? ' ' + note : ''), 'good'); }
+function showK(k, shown){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + shown + ' (marked as Show Answer in your report)', 'info'); }
+const SA = k => CK(k).as ? ' <i>(SA)</i>' : '';
+function dispK(k){ const D = DEF(k), c = CK(k); if (D.kind === 'choice') return esc(c.v);
+  if (D.fmt === 'formula') return fm(D.want); if (D.fmt === 'ion') return ionD(D.ion); return esc(String(c.v).trim().replace(/\s+/g, ' ')); }
+function footHTML(k){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
+  return `<div class="btnrow"><button class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
+function fieldHTML(k){ const D = DEF(k), c = CK(k);
+  if (D.kind === 'choice') return `<div class="fld ${c.ok ? 'done' : ''}"><div class="lab2" id="lb_${k}">${esc(D.lab)}${SA(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${D.opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
+      return `<button class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}</div>`;
+  if (c.ok) return `<div class="fld done"><div class="lab2">${esc(D.lab)}</div><div class="ans">${dispK(k)}${SA(k)}</div>${footHTML(k)}</div>`;
+  return `<div class="fld"><label class="f" for="t_${k}">${esc(D.lab)}</label><div class="inline"><input class="num ${c.t ? 'no' : ''}" id="t_${k}" ${D.num ? 'inputmode="numeric"' : ''} enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(c.v || '')}"><button class="btn primary" data-kc="${k}" aria-label="Check ${esc(D.lab)}">✓ Check</button></div>${footHTML(k)}</div>`; }
+function afterAnswer(k, wasOk, fromKey){ const c = CK(k), p = phOfK(k), y = scrollY;
+  if (c.ok && !wasOk && p !== 'fin'){ const i = +/^\w(\d+)_/.exec(k)[1]; if (rowDone(p, i)) S().justDone = {p, i}; }
+  save(); L.render(); scrollTo(0, y);
+  const nx = !c.ok ? ($('t_' + k) || document.querySelector(`[data-cg="${k}"]`)) : fromKey ? document.querySelector('#station input.num[id^="t_"]') : document.querySelector('#station .fld:not(.done) [data-kc], #station .fld:not(.done) [data-cg]');
+  if (nx) nx.focus({preventScroll: true}); }
+function doCheck(k, fromKey){ const el = $('t_' + k), c = CK(k), D = DEF(k); if (el) c.v = el.value; const was = c.ok; const r = D.check(c.v);
+  if (r.empty) c.fb = fb(r.msg, 'bad'); else if (r.ok) passK(k, r.note); else failK(k, r.msg, r.tags); afterAnswer(k, was, fromKey); }
+function wireFields(root){
+  root.querySelectorAll('input.num[id^="t_"]').forEach(el => { const k = el.id.slice(2); el.oninput = () => { CK(k).v = el.value; save(); };
+    el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); doCheck(k, true); } }; });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => doCheck(b.dataset.kc));
+  root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = DEF(k).hints(); c.h = Math.min(H.length, (c.h || 0) + 1); const ph = S().help[phOfK(k)]; ph.h++;
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); const hb = document.querySelector(`[data-kh="${k}"]`); if (hb) hb.focus({preventScroll: true}); });
+  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { const k = b.dataset.ks, D = DEF(k), c = CK(k), was = c.ok; c.v = D.want;
+    showK(k, D.kind === 'choice' ? esc(D.want) : D.fmt === 'formula' ? fm(D.want) : D.fmt === 'ion' ? ionD(D.ion) : esc(D.want)); afterAnswer(k, was); });
+  root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, D = DEF(k), c = CK(k), was = c.ok; c.v = v;
+    if (v === D.want) passK(k); else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, D.why(v), [D.tag]); } afterAnswer(k, was); }); }
+
+/* ======================= dice pictures ======================= */
+function dieSVG(sides, v, lab, col){ const t = `<text x="50" y="${sides === 20 ? 61 : 52}" text-anchor="middle" font-size="${sides === 20 ? 23 : 24}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${v}</text>`;
+  const shape = sides === 20
+    ? `<path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="${col}" stroke="#0e1a24" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 4 L22 69 L78 69 Z M10 27 L22 69 L10 73 M90 27 L78 69 L90 73 M22 69 L50 96 L78 69 M50 4 L10 27 M50 4 L90 27" fill="none" stroke="#ffffff70" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 13 L27 65 L73 65 Z" fill="#ffffff1c"/>`
+    : `<path d="M50 4 L94 44 L50 96 L6 44 Z" fill="${col}" stroke="#0e1a24" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 4 L30 58 L50 70 L70 58 Z M6 44 L30 58 M94 44 L70 58 M50 70 L50 96" fill="none" stroke="#ffffff70" stroke-width="1.6" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 100 100" width="78" height="78" role="img" aria-label="${esc(lab)} shows ${v}">${shape}${t}</svg>`; }
+const DIECOL = ['#1d4a6b', '#9b2c24'];
+function diceHTML(p, d, spin){ const P = PH[p], names = p === 'ionic' ? ['Die 1 (cation)', 'Die 2 (anion)'] : p === 'acid' ? ['Die (acid)'] : ['Die 1 (element)', 'Die 2 (compound)'];
+  return d.map((v, j) => `<div class="die ${spin ? 'spin' : ''}">${dieSVG(P.sides, v, names[j], DIECOL[j])}${names[j]}</div>`).join(''); }
+let ROLLING = null;
+function rollResult(p, d){ const it = itemOf(p, d);
+  if (p === 'ionic') return `Die 1 rolled <b>${d[0]}</b>: cation <span class="big">${ionD(it.c)}</span>. Die 2 rolled <b>${d[1]}</b>: anion <span class="big">${ionD(it.a)}</span>.`;
+  if (p === 'acid') return `The die rolled <b>${d[0]}</b>: <span class="big">${fm(it.f)}</span>`;
+  return `Die 1 rolled <b>${d[0]}</b>: ${ELN[it.el]} (${it.el}), whose list has ${it.list.length} compounds. Die 2 rolled <b>${d[1]}</b>${d[1] > it.list.length ? `, which counts around the list to number ${it.idx + 1}` : ''}: <span class="big">${fm(it.f)}</span>`; }
+
+/* ======================= tables ======================= */
+const HEADS = {
+  ionic: ['', 'Dice #1 Roll', 'Dice #2 Roll', 'Compound Chemical Formula', 'Cation Formula', 'Type I or Type II?', 'Anion Formula', 'Compound Name'],
+  acid: ['', 'Dice #1 Roll', 'Compound Chemical Formula', 'Cation Formula', 'Anion Formula', 'Binary Acid or Oxyacid?', 'Compound Name'],
+  mol: ['', 'Dice #1 Roll', 'Dice #2 Roll', 'Compound Chemical Formula', 'How many of first element?', 'Prefix for quantity of first element?*', 'How many of second element?', 'Prefix for quantity of second element?*', 'Compound Name']};
+const cell = k => CK(k).ok ? dispK(k) + SA(k) : '—';
+function tableHTML(p, cls){ const P = PH[p], R = rows(p);
+  const body = Array.from({length: P.n}, (_, i) => { const r = R[i], n = P.start + i; if (!r) return `<tr><td>${n}</td>${HEADS[p].slice(1).map(() => '<td></td>').join('')}</tr>`;
+    const k = f => keyOf(p, i, f), d = r.d, it = itemOf(p, d);
+    if (p === 'ionic') return `<tr><td>${n}</td><td>${d[0]}</td><td>${d[1]}</td><td>${cell(k('f'))}</td><td>${cell(k('c'))}</td><td>${cell(k('t'))}</td><td>${cell(k('a'))}</td><td class="nm">${cell(k('n'))}</td></tr>`;
+    if (p === 'acid') return `<tr><td>${n}</td><td>${d[0]}</td><td>${fm(it.f)}</td><td>${cell(k('c'))}</td><td>${cell(k('a'))}</td><td>${cell(k('t'))}</td><td class="nm">${cell(k('n'))}</td></tr>`;
+    return `<tr><td>${n}</td><td>${d[0]}</td><td>${d[1]}</td><td>${fm(it.f)}</td><td>${cell(k('n1'))}</td><td>${cell(k('p1'))}</td><td>${cell(k('n2'))}</td><td>${cell(k('p2'))}</td><td class="nm">${cell(k('n'))}</td></tr>`; }).join('');
+  return `<table class="${cls || 't'}"><thead><tr>${HEADS[p].map(h => `<th scope="col">${h || '#'}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`; }
+function chartHTML(p){
+  if (p === 'ionic') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Die 1: cation</th><th scope="col">Die 2: anion</th></tr></thead><tbody>${CHARTS.cation.map((c, i) => `<tr><td>${i + 1}</td><td>${ionD(c)}</td><td>${ionD(CHARTS.anion[i])}</td></tr>`).join('')}</tbody></table></div>`;
+  if (p === 'acid') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Acid</th><th scope="col">Roll</th><th scope="col">Acid</th></tr></thead><tbody>${CHARTS.acid.slice(0, 10).map((A, i) => `<tr><td>${i + 1}</td><td>${fm(A.f)}</td><td>${i + 11}</td><td>${fm(CHARTS.acid[i + 10].f)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<p class="tip">Die 2 counts down the element’s list. Past the end, keep counting from the top again.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Die 1</th><th scope="col">Element</th><th scope="col">Die 2 → compound</th></tr></thead><tbody>${CHARTS.molFirst.map((e, i) => { const L2 = CHARTS.molList[e];
+    return `<tr><td>${i + 1}</td><td>${e}</td><td style="white-space:normal">${L2.map((f, j) => `${[...Array(10).keys()].map(x => x + 1).filter(x => (x - 1) % L2.length === j).join(', ')} → ${fm(f)}`).join('; ')}</td></tr>`; }).join('')}</tbody></table></div>`; }
+
+/* ======================= stations ======================= */
+const RULES_CARD = `<div class="ref"><b>Step 1: what type is it?</b><ul class="rules"><li><b>Ionic</b>: a metal (or NH₄⁺) with a nonmetal or a polyatomic anion.</li><li><b>Molecular</b>: only nonmetals.</li><li><b>Acid</b>: H written first, bonded to a nonmetal or a polyatomic anion.</li></ul></div>
+  <div class="ref"><b>Step 2: name it</b><ul class="rules"><li><b>Type I ionic</b> (one possible charge): cation name + anion name. Monatomic anions end in -ide. Polyatomic ions keep their names.</li>
+   <li><b>Type II ionic</b>: metal(Roman numeral for its charge) + anion name, as in manganese(II) chloride.</li>
+   <li><b>Formulas</b>: total charge zero, lowest ratio, cation first. Parentheses only around a polyatomic ion you need more than one of, as in Mg(ClO₄)₂.</li>
+   <li><b>Molecular</b>: prefixes for both elements, second one ends in -ide. The first element never gets mono-.</li>
+   <li><b>Binary acid</b> (no oxygen): hydro- + root + -ic acid. <b>Oxyacid</b>: -ate → -ic acid, -ite → -ous acid.</li></ul></div>`;
+const REFS = `<div class="ref"><b>Type I cations</b> (one possible charge)<br>Group 1: Li⁺ Na⁺ K⁺ · Group 2: Mg²⁺ Ca²⁺ Ba²⁺ · Al³⁺ Zn²⁺ Ag⁺ · ammonium NH₄⁺<br><small>Other metals (Fe, Cu, Sn, Pb, Co, Cr...) are Type II: the name shows the charge, as in manganese(II).</small></div>
+  <div class="ref"><b>Prefixes</b><table><tr><td>1 mono</td><td>2 di</td><td>3 tri</td><td>4 tetra</td><td>5 penta</td></tr><tr><td>6 hexa</td><td>7 hepta</td><td>8 octa</td><td>9 nona</td><td>10 deca</td></tr></table><small>Roman numerals: I II III IV V VI VII</small></div>
+  <div class="ref"><b>Polyatomic ions</b> (Green Sheet)<table><tr><td>NH₄⁺ ammonium</td><td>OH⁻ hydroxide</td></tr><tr><td>CN⁻ cyanide</td><td>C₂H₃O₂⁻ acetate</td></tr><tr><td>NO₃⁻ nitrate</td><td>NO₂⁻ nitrite</td></tr><tr><td>SO₄²⁻ sulfate</td><td>SO₃²⁻ sulfite</td></tr><tr><td>PO₄³⁻ phosphate</td><td>PO₃³⁻ phosphite</td></tr><tr><td>CO₃²⁻ carbonate</td><td>HCO₃⁻ hydrogen carbonate</td></tr><tr><td>ClO₄⁻ perchlorate</td><td>ClO₃⁻ chlorate</td></tr><tr><td>ClO₂⁻ chlorite</td><td>ClO⁻ hypochlorite</td></tr><tr><td>BrO₃⁻ bromate</td><td>IO₃⁻ iodate</td></tr><tr><td>MnO₄⁻ permanganate</td><td>CrO₄²⁻ chromate</td></tr></table></div>
+  <div class="ref"><b>Monatomic anions</b><br>F⁻ Cl⁻ Br⁻ I⁻ (1−) · O²⁻ S²⁻ (2−) · N³⁻ P³⁻ (3−). Name: root + -ide.</div>
+  <div class="ref"><b>How to type</b><br>Formulas: Mg(ClO4)2 (subscripts as plain numbers). Ions: Sr2+, Se2- (number, then sign). Roman numerals: capitals, no space: manganese(II).</div>`;
+function renderIntro(el){
+  el.innerHTML = `<h2>🎲 The quest</h2>
+  <p>Your party of alchemists has found a storeroom of unlabeled bottles. Roll the dice to learn what is in each one, then write its formula and name it correctly. Correct names are your spells: the more you get right, the stronger your party. Both editions of the FCC CHEM 3A lab manual (the department edition and Dr. Dan’s) have the same activity.</p>
+  <p class="tip">The dice charts here are this simulation’s own; your instructor’s charts may differ. Some rolls make compounds you would not find on a shelf. The naming rules still work, so name them anyway.</p>
+  <h3>Your three steps for every compound</h3><ol class="steps"><li class="now">Identify the type of compound: ionic, molecular or acid.</li><li>Apply that type’s naming rules.</li><li>Check that the formula and name match: charges add to zero, prefixes match the atoms.</li></ol>
+  ${RULES_CARD}
+  <h3>The quest map</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Quest map table"><table class="t"><thead><tr><th scope="col">Phase</th><th scope="col">Dice</th><th scope="col">Rows</th></tr></thead><tbody>
+   <tr><td>1. Ionic compounds</td><td>2d20: cation, anion</td><td>12 (rows 1–12)</td></tr><tr><td>2. Acids</td><td>1d20</td><td>9 (rows 13–21)</td></tr>
+   <tr><td>3. Molecular compounds</td><td>2d10: element, compound</td><td>8 (rows 22–29)</td></tr><tr><td>Final Battle</td><td>none: 4 mixed compounds</td><td>4</td></tr></tbody></table></div>
+  <p class="tip">Do the three phases in any order. You can leave and come back: your rolls and answers save on this device. A combination already in your table is rolled again, as the manual says.</p>
+  <div class="btnrow"><button class="btn primary go" id="goQ">Start the quest →</button></div>`;
+  on('goQ', () => { S().introSeen = true; save(); L.go(phaseDone('ionic') ? (phaseDone('acid') ? 'mol' : 'acid') : 'ionic'); }); }
+const PTIP = {ionic: 'Roll 2d20: die 1 picks the cation and die 2 the anion. Then fill in the row.', acid: 'Roll 1d20 to pick an acid. Then fill in the row.',
+  mol: 'Roll 2d10: die 1 picks the first element and die 2 one of its compounds. Then fill in the row. The first element never gets mono-.'};
+function renderPhase(el, p){ const P = PH[p], R = rows(p), i = curIdx(p), jd = S().justDone;
+  let card = '';
+  if (i >= P.n) card = `<div class="fb good">✅ All ${P.n} rows are done. ${allPhases() ? 'The Final Battle is open.' : 'Go on to another phase.'}</div>${nextHTML(p)}`;
+  else { const r = R[i], n = P.start + i, roll = ROLLING && ROLLING.p === p;
+    const st = [['Roll ' + P.dice, !!r && !roll], ['Fill in every box of row ' + n, false]];
+    card = `<div class="rowcard"><h3>Row ${n} <span class="pill">${nDone(p)}/${P.n} rows done</span></h3><ol class="steps">${st.map(([t, ok], j) => `<li class="${ok ? 'ok' : j === st.findIndex(x => !x[1]) ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+    if (jd && jd.p === p && jd.i === i - 1) card += fb(`✅ Row ${n - 1} is complete.`, 'good');
+    if (!r) card += `<div class="btnrow"><button class="btn primary go" id="roll">🎲 Roll ${P.dice} for row ${n}</button></div>`;
+    else if (roll) card += `<div class="dice" id="dice" aria-hidden="true">${diceHTML(p, ROLLING.show, true)}</div><p class="tip" role="status">Rolling…</p>`;
+    else card += `<div class="dice">${diceHTML(p, r.d)}</div>${r.re.length ? `<p class="tip">🔁 ${r.re.join(' ')}</p>` : ''}<p class="rollres">${rollResult(p, r.d)}</p>
+      <div class="fgrid">${rowKeys(p, i).map(fieldHTML).join('')}</div>`;
+    card += '</div>'; }
+  el.innerHTML = `<h2>${P.icon} ${P.title}</h2><p class="tip">${PTIP[p]}</p>${card}
+    <h3>Your table</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Your ${P.title} table">${tableHTML(p)}</div>${p === 'mol' ? '<p class="tip">* Prefixes for the number of atoms (mono, di, tri, tetra...).</p>' : ''}
+    <details class="panel"><summary><b>🎲 Dice chart</b></summary>${chartHTML(p)}</details>`;
+  wireFields(el);
+  on('roll', () => { const nr = newRoll(p, R); if (!nr) return; R.push({d: nr.d, re: nr.re}); S().justDone = null; save();
+    if (L.reduceMotion()){ rer(); focusFirst(); return; }
+    ROLLING = {p, show: nr.d.map(() => ri(P.sides))}; rer(); let n = 0;
+    const t = setInterval(() => { const box = $('dice'); n++;
+      if (!box || n >= 8){ clearInterval(t); ROLLING = null; rer(); focusFirst(); return; }
+      box.innerHTML = diceHTML(p, nr.d.map(() => ri(P.sides)), false); }, 60); }); }
+const focusFirst = () => { const f = document.querySelector('#station .fgrid input.num, #station .fgrid .chips .btn'); if (f) f.focus({preventScroll: true}); };
+function nextHTML(p){ const next = ['ionic', 'acid', 'mol'].find(x => !phaseDone(x)); if (next) return `<div class="btnrow"><button class="btn primary" data-go="${next}">Go to ${PH[next].title} →</button></div>`;
+  return `<div class="btnrow"><button class="btn primary go" data-go="final">⚔️ Go to the Final Battle →</button></div>`; }
+function bossSVG(hp){ const dead = hp === 0, eye = dead ? `<path d="M40 52 l10 10 M50 52 l-10 10 M70 52 l10 10 M80 52 l-10 10" stroke="#14232f" stroke-width="3.5" stroke-linecap="round"/>` : `<path d="M38 50 l14 5 M82 50 l-14 5" stroke="#14232f" stroke-width="3.5" stroke-linecap="round"/><circle cx="46" cy="60" r="4.5" fill="#14232f"/><circle cx="74" cy="60" r="4.5" fill="#14232f"/>`;
+  return `<svg viewBox="0 0 120 150" role="img" aria-label="The Unlabeled Bottle Golem${dead ? ', defeated' : `, health ${hp} of 8`}">
+   <ellipse cx="60" cy="144" rx="44" ry="5" fill="#12324a22"/>
+   <path d="M22 70 Q4 84 10 104 M98 70 Q116 84 110 104" stroke="#6b7f90" stroke-width="9" fill="none" stroke-linecap="round"/>
+   <rect x="46" y="8" width="28" height="16" rx="3" fill="#3f4a56"/><path d="M48 24 H72 V34 Q100 40 100 66 V128 Q100 140 88 140 H32 Q20 140 20 128 V66 Q20 40 48 34 Z" fill="${dead ? '#c9d2da' : '#8fb3c9'}" stroke="#2a3a48" stroke-width="2.5"/>
+   <path d="M22 96 H98 V128 Q98 138 88 138 H32 Q22 138 22 128 Z" fill="${dead ? '#d9dee3' : '#6aa36f'}" opacity=".75"/>
+   <rect x="32" y="74" width="56" height="38" rx="4" fill="#fffdf7" stroke="#b8a98a" stroke-width="1.5"/><text x="60" y="102" text-anchor="middle" font-size="28" font-weight="800" fill="#b3261e" font-family="system-ui,sans-serif">${dead ? '✓' : '?'}</text>
+   ${eye}<path d="M30 40 Q36 46 34 56" stroke="#ffffff99" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`; }
+function renderFinal(el){ if (!allPhases()){ el.innerHTML = '<h2>⚔️ Final Battle</h2><p>Finish all three phases first. Then the Final Battle opens.</p>'; return; }
+  const F = finItems(), hp = 8 - finHits();
+  el.innerHTML = `<h2>⚔️ Final Battle</h2><p class="tip">The Unlabeled Bottle Golem guards the storeroom door. Each correct answer knocks one point off its health. There is no timer. For each row, pick the type of compound and write the missing formula or name.</p>
+   <div class="boss">${bossSVG(hp)}<div><div class="lab2">Golem health</div><div class="hp" aria-hidden="true"><div style="width:${hp / 8 * 100}%"></div></div><p style="margin:4px 0 0"><b>${hp} / 8</b>${hp ? '' : ': the Golem is defeated and every bottle has its label.'}</p></div></div>
+   ${F.map((it, r) => { const R = finRes(it), ks = it.given === 'name' ? ['b' + r + '_x', 'b' + r + '_t'] : ['b' + r + '_t', 'b' + r + '_x'];
+     return `<div class="rowcard"><h3>Row ${r + 1}</h3><p style="margin:0">Given ${it.given}: <span class="given">${it.given === 'name' ? esc(R.name) : fm(R.f)}</span></p>
+      <div class="fgrid">${ks.map(fieldHTML).join('')}</div>
+      <label class="f" for="sc${r}" style="margin-top:8px">Scratch work for row ${r + 1} (optional, goes in your report)</label><textarea class="scr" id="sc${r}">${esc(S().scratch[r] || '')}</textarea></div>`; }).join('')}
+   ${finDone() ? `<div class="fb good">✅ Victory. Your report is ready.</div><div class="btnrow"><button class="btn primary go" data-go="report">📄 Go to the report →</button></div>` : ''}`;
+  wireFields(el);
+  F.forEach((_, r) => { const ta = $('sc' + r); ta.oninput = () => { S().scratch[r] = ta.value; save(); }; }); }
+
+/* ======================= report ======================= */
+const PHN = {ionic: 'Phase 1: Ionic', acid: 'Phase 2: Acids', mol: 'Phase 3: Molecular', fin: 'Final Battle'};
+const keysOf = p => p === 'fin' ? (S().fin ? finKeys() : []) : rows(p).flatMap((_, i) => rowKeys(p, i));
+function helpRows(){ return ['ionic', 'acid', 'mol', 'fin'].map(p => { const ks = keysOf(p);
+  return `<tr><td>${PHN[p]}</td><td>${p === 'fin' ? finHits() + ' / 8 boxes' : nDone(p) + ' / ' + PH[p].n + ' rows'}</td><td>${ks.reduce((a, k) => a + CK(k).t, 0)}</td><td>${S().help[p].h}</td><td>${ks.filter(k => CK(k).as).length}</td></tr>`; }).join(''); }
+function rulesList(){ const R = Object.entries(S().rules).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  return R.length ? `<ol>${R.map(([t, n]) => `<li>${esc(t)}: ${n} retr${n === 1 ? 'y' : 'ies'}</li>`).join('')}</ol>` : '<p>No wrong tries.</p>'; }
+const reNotes = p => rows(p).map((r, i) => r.re.length ? `Row ${PH[p].start + i}: ${r.re.length} reroll${r.re.length > 1 ? 's' : ''}.` : '').filter(Boolean).join(' ');
+function dataHTML(){ return L.reportHeader('Data') + ['ionic', 'acid', 'mol'].map(p => `<section><h2>${PH[p].title} (${PH[p].dice})</h2>${tableHTML(p, '')}${p === 'mol' ? '<p><small>* Prefixes associated with numerical quantity (mono, di, tri, tetra...).</small></p>' : ''}<p><small>Duplicate rolls rerolled: ${reNotes(p) || 'none'}</small></p></section>`).join('')
+  + '<section><p><small>Dice charts: this simulation’s own (see the 🎲 Dice chart in each phase); your instructor’s charts may differ.</small></p></section>'; }
+function calcHTML(){ const F = S().fin ? finItems() : [];
+  const fin = F.length ? F.map((it, r) => { const R = finRes(it), x = 'b' + r + '_x', t = 'b' + r + '_t';
+    const fC = it.given === 'formula' ? fm(R.f) + ' <i>(given)</i>' : cell(x), nC = it.given === 'name' ? esc(R.name) + ' <i>(given)</i>' : cell(x);
+    return `<tr><td>${r + 1}</td><td>${fC}</td><td>${cell(t)}</td><td>${nC}</td></tr>`; }).join('') : '<tr><td colspan="4">Not started.</td></tr>';
+  return L.reportHeader('Final Battle and Summary') + `<section><h2>Final Battle</h2><table><tr><th>Row</th><th>Chemical Formula</th><th>Type of Compound</th><th>Name</th></tr>${fin}</table></section>
+   <section><h2>Final Battle Scratch Work</h2>${[0, 1, 2, 3].map(r => `<p><b>Row ${r + 1}:</b> ${esc(S().scratch[r] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>
+   <section><h2>Help used</h2><table><tr><th>Part</th><th>Done</th><th>Wrong tries</th><th>Hints viewed</th><th>Show Answers (SA)</th></tr>${helpRows()}</table></section>
+   <section><h2>Rules that caused the most retries</h2>${rulesList()}</section>`; }
+
+/* ======================= state + start ======================= */
+const fresh = () => ({introSeen: false, ph: {ionic: [], acid: [], mol: []}, ck: {}, rules: {}, help: {ionic: {h: 0}, acid: {h: 0}, mol: {h: 0}, fin: {h: 0}}, fin: null, scratch: ['', '', '', ''], justDone: null});
+const phSt = (p, title) => ({id: p, title, get short(){ return `${nDone(p)}/${PH[p].n} rows`; }, done: () => phaseDone(p), open: () => !!S().introSeen, render: el => renderPhase(el, p)});
+L.start({id: '4b', code: 'Exp 4b', title: 'Rolling for Compound Initiative', key: 'chem3a.4b.v1', source: 'CHEM 3A Lab Manual',
+  blurb: 'Roll dice for mystery ions, acids and molecular compounds, then write their formulas and names. Finish with a Final Battle of mixed compounds.', fresh,
+  howto: '<li>Read the quest, then do the three phases in any order. The Final Battle opens when all three are done.</li><li>Tap Roll, then fill in every box of the row. Each box has its own ✓ Check.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  stations: [
+    {id: 'intro', title: 'The quest', short: 'Rules and dice', done: () => !!S().introSeen, open: () => true, render: renderIntro},
+    phSt('ionic', 'Phase 1: Ionic'), phSt('acid', 'Phase 2: Acids'), phSt('mol', 'Phase 3: Molecular'),
+    {id: 'final', title: 'Final Battle', get short(){ return S() && S().fin ? `${finHits()}/8 hits` : '4 mixed compounds'; }, done: finDone, open: allPhases, render: renderFinal},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => allPhases() && finDone(), render: el => { L.reportStation(el); const pv = el.querySelector('details.qbox > div'); if (pv){ pv.tabIndex = 0; pv.setAttribute('role', 'region'); pv.setAttribute('aria-label', 'Report preview (scrolls sideways)'); } }}],
+  report: {data: dataHTML, calc: calcHTML,
+    summary: () => `Ionic ${nDone('ionic')}/12, acids ${nDone('acid')}/9, molecular ${nDone('mol')}/8, Final Battle ${finHits()}/8; SA ${Object.keys(S().calc.as).length}`,
+    payload: () => ({rolls: Object.fromEntries(['ionic', 'acid', 'mol'].map(p => [p, rows(p).map(r => r.d)])), rules: S().rules, as: S().calc.as, fin: S().fin, scratch: S().scratch})},
+  refs: REFS,
+  sources: '<p>Activity, phases and table columns follow Exp 4b in the FCC CHEM 3A Lab Manual (Fall 2026); the department and Dr. Dan editions have the same activity. The dice charts are this simulation’s own, built from the common ions on the FCC Green Sheet; your instructor’s classroom charts may differ. Every Phase 3 roll gives a real binary molecular compound.</p>',
+  videos: [{id: 'CTvvJRGMdxY', title: 'How to name ionic compounds (Dr. Dan)'}, {id: 'hLxGdWoM7Fk', title: 'Naming acids and bases (Dr. Dan)'}, {id: 'VjF8XYfvkLI', title: 'Naming covalent molecules (Dr. Dan)'}]});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], no = m => out.push(m), txt = h => String(h).replace(/<[^>]+>/g, '');
+  const REFC = 'Li+ lithium|Na+ sodium|K+ potassium|Mg2+ magnesium|Ca2+ calcium|Ba2+ barium|Al3+ aluminum|Zn2+ zinc|Ag+ silver|NH4+ ammonium|Fe2+ iron(II)|Fe3+ iron(III)|Cu+ copper(I)|Cu2+ copper(II)|Sn2+ tin(II)|Sn4+ tin(IV)|Pb2+ lead(II)|Pb4+ lead(IV)|Co2+ cobalt(II)|Cr3+ chromium(III)'.split('|');
+  const REFA = 'F- fluoride|Cl- chloride|Br- bromide|I- iodide|O2- oxide|S2- sulfide|N3- nitride|P3- phosphide|OH- hydroxide|CN- cyanide|NO3- nitrate|NO2- nitrite|SO42- sulfate|SO32- sulfite|PO43- phosphate|CO32- carbonate|HCO3- hydrogen carbonate|ClO3- chlorate|C2H3O2- acetate|MnO4- permanganate'.split('|');
+  const REFH = 'HF hydrofluoric acid|HCl hydrochloric acid|HBr hydrobromic acid|HI hydroiodic acid|H2S hydrosulfuric acid|HNO3 nitric acid|HNO2 nitrous acid|H2SO4 sulfuric acid|H2SO3 sulfurous acid|H3PO4 phosphoric acid|H2CO3 carbonic acid|HClO4 perchloric acid|HClO3 chloric acid|HClO2 chlorous acid|HClO hypochlorous acid|HC2H3O2 acetic acid|HBrO3 bromic acid|HIO3 iodic acid|H3PO3 phosphorous acid|H2CrO4 chromic acid'.split('|');
+  const REFM = Object.fromEntries('BF3 boron trifluoride|BCl3 boron trichloride|BBr3 boron tribromide|CO carbon monoxide|CO2 carbon dioxide|CCl4 carbon tetrachloride|CS2 carbon disulfide|CBr4 carbon tetrabromide|NO nitrogen monoxide|NO2 nitrogen dioxide|N2O dinitrogen monoxide|N2O3 dinitrogen trioxide|N2O4 dinitrogen tetroxide|N2O5 dinitrogen pentoxide|NF3 nitrogen trifluoride|NCl3 nitrogen trichloride|PCl3 phosphorus trichloride|PCl5 phosphorus pentachloride|P4O10 tetraphosphorus decoxide|P2O5 diphosphorus pentoxide|PF5 phosphorus pentafluoride|P4S3 tetraphosphorus trisulfide|PBr3 phosphorus tribromide|SO2 sulfur dioxide|SO3 sulfur trioxide|SF6 sulfur hexafluoride|SF4 sulfur tetrafluoride|SCl2 sulfur dichloride|S2Cl2 disulfur dichloride|SiO2 silicon dioxide|SiCl4 silicon tetrachloride|SiF4 silicon tetrafluoride|SiBr4 silicon tetrabromide|Si3N4 trisilicon tetranitride|SeO2 selenium dioxide|SeO3 selenium trioxide|SeF4 selenium tetrafluoride|SeF6 selenium hexafluoride|SeS2 selenium disulfide|ClO2 chlorine dioxide|Cl2O dichlorine monoxide|Cl2O7 dichlorine heptoxide|ClF3 chlorine trifluoride|ClF chlorine monofluoride|BrF3 bromine trifluoride|BrF5 bromine pentafluoride|BrCl bromine monochloride|Br2O dibromine monoxide|BrO2 bromine dioxide|XeF2 xenon difluoride|XeF4 xenon tetrafluoride|XeF6 xenon hexafluoride|XeO3 xenon trioxide|XeO4 xenon tetroxide'.split('|').map(s => [s.split(' ')[0], s.slice(s.indexOf(' ') + 1)]));
+  const T1 = new Set(['Li', 'Na', 'K', 'Mg', 'Ca', 'Ba', 'Al', 'Zn', 'Ag', 'NH4']);
+  /* charts */
+  if (CHARTS.cation.length !== 20 || CHARTS.anion.length !== 20 || CHARTS.acid.length !== 20 || CHARTS.molFirst.length !== 10) no('chart sizes');
+  CHARTS.cation.forEach((c, i) => { if (ionStr(c) + ' ' + catName(c) !== REFC[i]) no('cation ' + (i + 1) + ': ' + ionStr(c) + ' ' + catName(c)); if ((c.t === 'I') !== T1.has(c.f)) no('type ' + c.f); if (!(c.q > 0) || !parseF(c.f).ok) no('cation charge/formula ' + c.f); });
+  CHARTS.anion.forEach((a, i) => { if (ionStr(a) + ' ' + a.name !== REFA[i]) no('anion ' + (i + 1) + ': ' + ionStr(a)); if (!(a.q < 0) || !parseF(a.f).ok) no('anion charge/formula ' + a.f); if (!a.poly && !/ide$/.test(a.name)) no('monatomic name ' + a.name); });
+  if (new Set(CHARTS.cation.map(ionStr)).size !== 20 || new Set(CHARTS.anion.map(ionStr)).size !== 20 || new Set(CHARTS.acid.map(a => a.f)).size !== 20) no('chart duplicates');
+  /* every cation x anion */
+  const ex = s => s.replace(/[()]/g, '\\$&');
+  CHARTS.cation.forEach(c => CHARTS.anion.forEach(a => { const f = ionicF(c, a), nm = ionicName(c, a);
+    const m = new RegExp(`^(\\()?${ex(c.f)}(\\))?(\\d*)(\\()?${ex(a.f)}(\\))?(\\d*)$`).exec(f); if (!m){ no('formula shape ' + f); return; }
+    const nc = +m[3] || 1, na = +m[6] || 1; if (nc * c.q + na * a.q !== 0) no('not neutral ' + f); if (gcd(nc, na) !== 1) no('not lowest ' + f);
+    if (!!m[1] !== (c.poly && nc > 1) || !!m[4] !== (a.poly && na > 1)) no('parentheses ' + f);
+    const want = {}; for (const [ion, n] of [[c, nc], [a, na]]) for (const [e, k] of Object.entries(atoms(ion.f))) want[e] = (want[e] || 0) + k * n; if (!sameM(want, atoms(f))) no('atoms ' + f);
+    if (c.t === 'II' ? !nm.includes('(' + ROM[c.q] + ')') : /\(/.test(nm)) no('roman ' + nm);
+    if (!diagIonicF(f, c, a).ok) no('formula checker rejects ' + f); if (!diagIonicF(f.replace(/\d/g, d => SUBD[d]), c, a).ok) no('subscript chars ' + f);
+    if (!diagIonicName(nm, c, a).ok || !diagIonicName('  ' + nm.toUpperCase().replace(/\((\w+)\)/, '($1)') + ' ', c, a).ok) no('name checker rejects ' + nm);
+    if (!diagIon(ionStr(c), c, '', '').ok || !diagIon(ionStr(a), a, '', '').ok) no('ion checker ' + ionStr(c) + ' ' + ionStr(a));
+    const H = [...ionicFHints(c, a), ...ionicNHints(a)].map(txt).join(' '); if (H.includes(txt(fm(f))) || H.toLowerCase().includes(nm.toLowerCase())) no('hint gives the answer ' + f); }));
+  /* acids */
+  CHARTS.acid.forEach((A, i) => { if (A.f + ' ' + A.name !== REFH[i]) no('acid ' + (i + 1)); if (acidF(A) !== A.f) no('acid formula/charge ' + A.f);
+    const st = A.name.replace(/ acid$/, '');
+    if (A.kind === 'binary'){ if (!/^hydro.*ic$/.test(st) || !/ide$/.test(A.anName)) no('binary rule ' + A.name); }
+    else { if (/^hydro/.test(st)) no('oxy hydro ' + A.name); if (/ate$/.test(A.anName) !== /ic$/.test(st) || /ite$/.test(A.anName) !== /ous$/.test(st)) no('ate/ite rule ' + A.name);
+      if (/^per/.test(A.anName) !== /^per/.test(st) || /^hypo/.test(A.anName) !== /^hypo/.test(st)) no('per/hypo ' + A.name); }
+    if (!diagAcidName(A.name, A).ok || !diagAcidF(A.f, A).ok) no('acid checker ' + A.f); if (!diagIon(ionStr({f: A.an, q: A.q}), {f: A.an, q: A.q}, '', '').ok) no('acid anion ' + A.f);
+    if (acidNHints(A).map(txt).join(' ').includes(A.name)) no('acid hint gives the answer ' + A.f); });
+  /* 2d10 */
+  for (let d1 = 1; d1 <= 10; d1++) for (let d2 = 1; d2 <= 10; d2++){ const M = molItem(d1, d2), nm = molName(M);
+    if (REFM[M.f] !== nm) no('2d10 ' + d1 + ',' + d2 + ': ' + M.f + ' ' + nm); if (M.e1 !== CHARTS.molFirst[d1 - 1]) no('2d10 first element ' + M.f);
+    const a = atoms(M.f); if (a[M.e1] !== M.n1 * (M.e1 === M.e2 ? 2 : 1) || a[M.e2] !== M.n2 * (M.e1 === M.e2 ? 2 : 1)) no('2d10 counts ' + M.f);
+    if (/^mono/.test(nm)) no('mono on first ' + nm); if (!diagMolName(nm, M).ok || !diagMolF(M.f, M).ok) no('mol checker ' + M.f);
+    if (molNHints(M).map(txt).join(' ').includes(nm)) no('mol hint gives the answer ' + M.f); }
+  Object.keys(REFM).forEach(f => { if (!Object.values(CHARTS.molList).some(l => l.includes(f))) no('REFM extra ' + f); });
+  /* no duplicate rolls */
+  for (let k = 0; k < 60; k++) ['ionic', 'acid', 'mol'].forEach(p => { const R = []; for (let i = 0; i < PH[p].n; i++){ const r = newRoll(p, R); if (!r){ no('ran out of rolls ' + p); break; } R.push(r); }
+    if (new Set(R.map(r => r.d.join(','))).size !== R.length || new Set(R.map(r => formulaOf(p, r.d))).size !== R.length) no('duplicate roll ' + p); });
+  /* specific checker behavior */
+  const C = f => CHARTS.cation.find(c => ionStr(c) === f), A_ = f => CHARTS.anion.find(a => ionStr(a) === f), hasT = (r, t) => !r.ok && (r.tags || []).includes(t);
+  const Ca = C('Ca2+'), Fe2 = C('Fe2+'), Fe3 = C('Fe3+'), Na = C('Na+'), NH4 = C('NH4+'), NO3 = A_('NO3-'), SO4 = A_('SO42-'), Cl = A_('Cl-'), HCO3 = A_('HCO3-');
+  if (!hasT(diagIonicF('CaNO32', Ca, NO3), T.par)) no('CaNO32 should be a parentheses error');
+  if (!hasT(diagIonicF('Na(NO3)', Na, NO3), T.par)) no('Na(NO3) should be a parentheses error');
+  if (!hasT(diagIonicF('Ca(Cl)2', Ca, Cl), T.par)) no('Ca(Cl)2 should be a parentheses error');
+  if (!hasT(diagIonicF('FeSO4', Fe3, SO4), T.charge)) no('FeSO4 for Fe3+ should be a charge error');
+  if (!hasT(diagIonicF('Fe4(SO4)6', Fe3, SO4), T.charge)) no('Fe4(SO4)6 should be a lowest-ratio error');
+  if (!hasT(diagIonicF('SO4Fe', Fe2, SO4), T.order)) no('anion first should be an order error');
+  if (!hasT(diagIonicF('feso4', Fe2, SO4), T.caps)) no('lowercase formula');
+  if (diagIonicF('Fe₂(SO₄)₃', Fe3, SO4).ok !== true) no('subscript characters');
+  const fs = diagIonicName('iron sulfide', Fe2, SO4); if (fs.ok || !hasT(fs, T.rom) || !hasT(fs, T.ide)) no('“iron sulfide” for FeSO4 should fail on Roman numeral and -ide');
+  if (!hasT(diagIonicName('iron(III) sulfate', Fe2, SO4), T.rom)) no('wrong Roman numeral accepted');
+  if (!hasT(diagIonicName('iron(ii) sulfate', Fe2, SO4), T.rom)) no('lowercase Roman numeral accepted');
+  if (!hasT(diagIonicName('iron(2) sulfate', Fe2, SO4), T.rom)) no('digit Roman numeral accepted');
+  const sp = diagIonicName('iron (II) sulfate', Fe2, SO4); if (!sp.ok || !sp.note) no('space before ( should pass with a note');
+  if (!hasT(diagIonicName('sodium(I) chloride', Na, Cl), T.rom)) no('Roman numeral on Type I accepted');
+  if (!hasT(diagIonicName('iron(II) sulfite', Fe2, SO4), T.ion)) no('sulfite for sulfate');
+  if (!hasT(diagIonicName('calcium dinitrate', Ca, NO3), T.pfx)) no('prefix in ionic name');
+  if (!diagIonicName('Ammonium   Bicarbonate', NH4, HCO3).ok || !diagIonicName('ammonium hydrogen carbonate', NH4, HCO3).ok) no('bicarbonate / hydrogen carbonate');
+  if (!hasT(diagIonicName('sodium chlorine', Na, Cl), T.ide)) no('monatomic anion without -ide');
+  if (!hasT(diagIonicName('chloride sodium', Na, Cl), T.order)) no('anion first name');
+  const n2o4 = molOf('N2O4'); if (!diagMolName('dinitrogen tetroxide', n2o4).ok || !diagMolName('dinitrogen tetraoxide', n2o4).ok) no('tetroxide/tetraoxide');
+  if (!diagMolName('diphosphorus pentaoxide', molOf('P2O5')).ok || !diagMolName('carbon monooxide', molOf('CO')).ok || !diagMolName('carbon monoxide', molOf('CO')).ok) no('pentaoxide/monooxide');
+  if (!diagMolName('tetraphosphorus decaoxide', molOf('P4O10')).ok) no('decaoxide');
+  if (!hasT(diagMolName('mononitrogen dioxide', molOf('NO2')), T.pfx)) no('mono on first element accepted');
+  if (!hasT(diagMolName('nitrogen oxide', molOf('NO2')), T.pfx)) no('missing prefix accepted');
+  if (!hasT(diagMolName('nitrogen dioxygen', molOf('NO2')), T.ide)) no('second element without -ide');
+  if (!hasT(diagMolName('nitrogen(IV) oxide', molOf('NO2')), T.rom)) no('Roman numeral in molecular name');
+  const H2S = ACID(5), HNO3 = ACID(6), HI = ACID(4), HAc = ACID(16), HClO = ACID(15);
+  if (!diagAcidName('hydriodic acid', HI).ok || !diagAcidName('acetic acid', HAc).ok || !diagAcidName('Hydrosulfuric  Acid', H2S).ok) no('acid alternates');
+  if (diagAcidName('sulfuric acid', H2S).ok || diagAcidName('nitrous acid', HNO3).ok || diagAcidName('hydronitric acid', HNO3).ok || diagAcidName('hydrochloric', ACID(2)).ok || diagAcidName('chlorous acid', HClO).ok) no('wrong acid names accepted');
+  if (!/-ic/.test(diagAcidName('nitrous acid', HNO3).msg)) no('ate/ite message');
+  if (!hasT(diagAcidF('HSO4', ACID(8)), T.charge)) no('H count in acid formula');
+  const so4 = {f: 'SO4', q: -2}; ['SO4 2-', 'SO₄²⁻', 'SO42-', 'SO4^2-', '(SO4)2-'].forEach(s => { if (!diagIon(s, so4, '', '').ok) no('ion accepts ' + s); });
+  ['SO4-', 'SO4', 'SO42+', 'so42-'].forEach(s => { if (diagIon(s, so4, '', '').ok) no('ion rejects ' + s); });
+  if (!diagIon('Fe+3', Fe3, '', '').ok || !diagIon('Fe+3', Fe3, '', '').note) no('Fe+3 accepted with a note');
+  if (!diagNum(' 2 ', 2, 'N').ok || diagNum('3', 2, 'N').ok || !diagNum('two', 2, 'N').empty) no('count checker');
+  if (!diagMolF('N2O4', n2o4).ok || !hasT(diagMolF('NO4', n2o4), T.pfx) || !hasT(diagMolF('O4N2', n2o4), T.order)) no('molecular formula checker');
+  /* Final Battle */
+  for (let k = 0; k < 80; k++){ const F = genFinal(new Set()), kinds = F.map(x => x.kind).sort().join();
+    if (kinds !== 'acid,ionic,ionic,mol') no('final mix ' + kinds); if (!F.some(x => x.kind === 'ionic' && CAT(x.c).t === 'II' && ANI(x.a).poly)) no('final needs a Type II with a polyatomic ion');
+    if (new Set(F.map(x => x.given)).size !== 2) no('final should give some names and some formulas'); if (new Set(F.map(x => finRes(x).f)).size !== 4) no('final duplicates'); }
+  return out.length ? [...new Set(out)].slice(0, 40) : 'OK'; };
+</script>
+</body></html>
