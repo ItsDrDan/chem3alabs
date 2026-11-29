@@ -20,7 +20,11 @@
 .live{font-weight:700;margin:6px 0 0}
 .curve{display:block;width:100%;max-width:420px;margin:6px auto;background:#fff;border-radius:10px;border:1px solid var(--line)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0003}
-@media(max-width:900px){.bench.kb .ctl{order:-1}}
+@media(max-width:900px){.bench.kb .ctl{order:-1}.bench.titr .scene{position:sticky;top:0;z-index:3}.bench.titr .scene svg{max-height:34vh}}
+.valve{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:4px 0 2px}.valve small{font-weight:700;color:var(--muted);font-size:12.5px}
+.valve input{width:100%;height:44px;accent-color:var(--teal)}.vtx{font-weight:800;margin:0 0 4px}
+.swirlg{transform-box:fill-box;transform-origin:50% 100%;animation:swirl .9s ease-in-out infinite alternate}@keyframes swirl{from{transform:rotate(-2.6deg) translateX(-2px)}to{transform:rotate(2.6deg) translateX(2px)}}
+.scock{position:absolute;cursor:ew-resize;touch-action:none;border-radius:10px}.scock:hover,.scock.on{outline:2px solid rgba(15,118,110,.75);background:rgba(15,118,110,.07)}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
@@ -98,8 +102,11 @@ window.addEventListener('blur', stopHold); document.addEventListener('visibility
 
 /* ---------------- scene ---------------- */
 const mixC = (a, b, k) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
-let dropAnim = 0, SLOWF = false;
-function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, open = !!HOLD, K = Art.kit();
+let dropAnim = 0, SLOWF = false, VALVE = 0;   /* VALVE: how far the stopcock is turned, 0 (closed) to 100 (wide open) */
+/* the stopcock as a real valve: a little open gives separate drops (faster as it opens), past halfway a stream */
+const vRate = v => { const p = v / 100; if (p < 0.06) return {k: 'closed'}; if (p < 0.5) return {k: 'drops', per: 0.4 + (p - 0.06) / 0.44 * 4.6}; return {k: 'stream', mL: FAST * (0.15 + 0.85 * (p - 0.5) / 0.5)}; };
+const vText = v => { const R = vRate(v); return R.k === 'closed' ? 'Closed' : R.k === 'drops' ? `Dripping: about ${R.per < 1 ? 'one drop every ' + (1 / R.per).toFixed(1) + ' s' : (Math.round(R.per) === 1 ? 'one drop' : Math.round(R.per) + ' drops') + ' each second'}` : R.mL > 1.1 ? 'Wide open: a fast stream' : 'Open: a steady stream'; };
+function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(VALVE), open = !!HOLD || VR.k !== 'closed', K = Art.kit(); if (VR.k !== 'closed' && !HOLD) SLOWF = VR.k === 'drops';
   let o = K.room(360, 440, 420);
   o += K.shadow(244, 420, 80, 3) + K.rod(262, 8, 412, 7) + K.base(150, 410, 150, 10);
   o += K.bar(180, 116, 80, 7) + K.boss(257, 111, 17, 17) + K.jaw(173, 110, 14, 19);
@@ -109,13 +116,17 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, open = !!HO
     if (b.bubble > 0) o += `<ellipse cx="173" cy="338" rx="2.2" ry="5" fill="#fff" stroke="#64748b" stroke-width=".8"/><ellipse cx="172.3" cy="336.5" rx=".8" ry="1.8" fill="#cbd5e1"/>`; }
   o += K.glass('M166 14 V316 H180 V14', {sw: 1.4}) + K.rim(165.3, 180.7, 14, {sw: 2.2}) + K.hl(168.6, 18, 312, 2, .85);
   for (let r = 0; r <= 25; r++){ const yy = y(r); o += `<line x1="166" x2="${r % 5 ? 170 : 174}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width="${r % 5 ? .75 : 1}"/>`; if (r % 5 === 0) o += `<text x="161" y="${yy + 3.5}" font-size="10" font-weight="600" text-anchor="end" fill="#22303c">${r}</text>`; }
-  o += K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5});
+  o += VALVE > 0 && !HOLD ? `<g transform="rotate(${(-88 * VALVE / 100).toFixed(1)} 173 321)">${K.stopcock({cx: 173, y: 316, w: 20, h: 10, open: false, lo: 30, lc: 46, t: 5})}</g>` : K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5});
   o += K.glass('M168 326 L171 349 H175 L178 326', {sw: 1.3});
-  if (performance.now() - dropAnim < 450 || (open && SLOWF)) o += `<ellipse cx="173" cy="358" rx="2" ry="3" fill="${K.liq('#cfe3fb')}" stroke="#64748b" stroke-width=".6"/>`;
-  if (open && !SLOWF) o += `<rect x="172" y="349" width="2" height="30" fill="#cfe3fb"/>`;
+  /* a drop forms on the tip and falls; a stream reaches the flask (or the waste beaker) */
+  const surf = mode === 'flask' && t ? 412 - Math.min(40, 2 + flVol(t) * 0.85) : 404, since = performance.now() - dropAnim;
+  if (open && SLOWF) o += K.drop(173, 353, '#cfe3fb', 2.1);
+  if (since < 450) o += K.drop(173, 353 + (surf - 356) * Math.min(1, since / 300) ** 2, '#cfe3fb', 2.3);
+  if (open && !SLOWF) o += K.stream(`M173 349 L173 ${surf}`, '#bcd8f7', 2.6);
   /* under the tip */
   if (mode === 'flask' && t){ const fx = 173, fy = 414;
-    if (t.white) o += `<rect x="108" y="414" width="130" height="5" fill="#fff" stroke="#cbd5e1"/>`;
+    if (t.white) o += `<path d="M96 418 L110 410 H240 L252 418 Z" fill="#fff" stroke="#c3ccd5" stroke-width=".8"/>`;
+    o += t.swirl && t.ph === 'titr' ? '<g class="swirlg">' : '<g>';
     const P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`, fcl = K.clip(P);
     o += K.shadow(fx, fy + 1, 42, 2.5);
     const vol = flVol(t), lk = look(t);
@@ -126,7 +137,7 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, open = !!HO
       const u = undiss(t); if (u > 0.02) for (let i = 0; i < Math.ceil(u * 30); i++) o += `<rect x="${fx - 24 + ((i * 13) % 48)}" y="${fy - 5 - ((i * 7) % 4)}" width="2.4" height="2.4" fill="#fff" stroke="#94a3b8" stroke-width=".4"/>`;
       o += '</g>'; }
     else if (t.p === 1 && t.ph !== 'weigh' && t.ph !== 'fill' && t.ph !== 'init') o += `<path d="M${fx - 14} ${fy - 3} q14 -8 28 0 z" fill="#fff" stroke="#cbd5e1"/>`;
-    o += K.glass(P, {sw: 1.6}) + K.rim(fx - 11, fx + 11, fy - 58, {sw: 3}) + `<path d="M${fx - 13} ${fy - 36} L${fx - 31} ${fy - 10}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>` + K.hl(fx - 6.5, fy - 54, fy - 44, 1.6, .7); }
+    o += K.glass(P, {sw: 1.6}) + K.rim(fx - 11, fx + 11, fy - 58, {sw: 3}) + `<path d="M${fx - 13} ${fy - 36} L${fx - 31} ${fy - 10}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>` + K.hl(fx - 6.5, fy - 54, fy - 44, 1.6, .7) + '</g>'; }
   else o += K.shadow(173, 416, 32, 2.5) + K.glass('M142 369 L145 372 V414 Q145 416 147 416 H199 Q201 416 201 414 V372 L204 369', {sw: 1.5}) + K.hl(148.5, 376, 412, 2.2, .75) + K.label(173, 404, 'waste');
   /* NaOH bottle, solid or soda, wash bottle */
   o += K.shadow(42, 416, 28, 2.5) + `<path d="M28 344 h28 v-10 h-6 v-8 h-16 v8 h-6 z" fill="${K.plastic()}" stroke="#5b7184"/><rect x="33" y="324" width="18" height="8" rx="1.5" fill="${K.navy()}"/><rect x="20" y="344" width="44" height="72" rx="5" fill="${K.plastic()}" stroke="#5b7184" stroke-width="1.4"/><rect x="21" y="356" width="42" height="56" rx="3" fill="${K.liq('#dbeafe', .75)}"/>` + K.hl(24, 348, 410, 2.4, .9);
@@ -137,7 +148,7 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, open = !!HO
   o += K.washBottle(306, 336);
   const desc = `25-mL buret on a stand${b.filled ? ', filled with NaOH' : ', empty'}. Stopcock ${open ? 'open' : 'closed'}.${b.bubble > 0 && b.filled ? ' An air bubble is in the tip.' : ''}${mode === 'flask' && t ? ` Erlenmeyer flask under the tip${t.white ? ' on white paper' : ''}; the solution looks ${shown(t)}.` : ' Waste beaker under the tip.'}`;
   return `<svg viewBox="0 0 360 440" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; }
-const redraw = (mode, t) => { const sc = $('scn'); if (sc) sc.innerHTML = sceneSVG(mode, t); };
+const redraw = (mode, t) => { const sc = $('scn'); if (!sc) return; const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = sceneSVG(mode, t); else sc.innerHTML = sceneSVG(mode, t); };   /* keep the stopcock handle overlay */
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
@@ -240,7 +251,7 @@ function renderPart(el, p){ const s = S(), P = s['p' + p], t = cur(p), b = s.bur
   else if (ph === 'titr') ctl = titrCtl(t);
   else if (ph === 'end') ctl = endCtl(t);
   el.innerHTML = `<h2>${title}: Trial ${t.n}</h2>
-   <div class="bench${kb ? ' kb' : ''}"><div class="scene" id="scn">${sceneSVG(mode, t)}</div><div class="ctl">${stepsHTML(stepsFor(t))}${ctl}${L.obsHTML('Follow the highlighted step.')}
+   <div class="bench${kb ? ' kb' : ''}${ph === 'titr' ? ' titr' : ''}"><div class="scene" id="scn">${sceneSVG(mode, t)}</div><div class="ctl">${stepsHTML(stepsFor(t))}${ctl}${L.obsHTML('Follow the highlighted step.')}
     ${['titr', 'end'].includes(ph) || t.ranOut ? '' : `<div class="btnrow"><button class="btn" id="redo" style="flex:0 1 auto">Start this trial over</button></div>`}</div></div>
    ${notebook(p)}`;
   if (PAN && ph === 'weigh'){ L.wireBalance(BAL, rer); weighHi(t); }
@@ -296,7 +307,11 @@ function wirePip(t){ const P2 = S().p2, pp = t.pip, E = env();
 function titrCtl(t){ if (t.ranOut) return fb('The NaOH went below the 25-mL mark, where the buret has no scale. You cannot know how much went in, so this trial has to be redone.', 'bad') + `<div class="btnrow"><button class="btn go" id="redoT">Redo this trial</button></div>`;
   return `<div class="gauges"><div class="g"><small>Flask looks</small><b id="gC">${esc(shown(t))}</b></div><div class="g"><small>Pink lasted</small><b id="gP">${pinkTxt(t)}</b></div></div>
    <div class="btnrow"><button class="btn tog ${t.swirl ? '' : 'go'}" id="swT" aria-pressed="${t.swirl}">${t.swirl ? '🔄 Swirling the flask: on' : '🔄 Start swirling the flask'}</button></div>
-   <div class="grp">Stopcock (press and hold)</div><div class="btnrow"><button class="btn hold ${t.added < 9 ? 'go' : ''}" id="hF" aria-pressed="false">Hold: open wide</button><button class="btn hold" id="hS" aria-pressed="false">Hold: drop by drop</button></div>
+   <div class="grp">Stopcock: turn it (drag the slider, or drag the stopcock in the picture)</div>
+   <div class="valve"><small>Closed</small><input type="range" id="valve" min="0" max="100" step="1" value="${VALVE}" aria-label="Stopcock: how far it is turned open" aria-valuetext="${esc(vText(VALVE))}"><small>Wide open</small></div>
+   <p class="vtx" id="vtx" aria-live="polite">${esc(vText(VALVE))}</p>
+   <div class="btnrow"><button class="btn ${VALVE > 0 ? 'go' : ''}" id="vClose" ${VALVE > 0 ? '' : 'disabled'}>Close the stopcock</button></div>
+   <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn hold ${t.added < 9 && !VALVE ? 'go' : ''}" id="hF" aria-pressed="false">Hold: open wide</button><button class="btn hold" id="hS" aria-pressed="false">Hold: drop by drop</button></div>
    <div class="btnrow"><button class="btn" id="d1">1 drop</button><button class="btn" id="dH">½ drop</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 15 s</button></div>
    <p class="live" id="live" aria-live="polite">${t.added ? soFar(t.added) : ''}</p>
    <div class="btnrow"><button class="btn ${t.ind && look(t).k > 0 ? 'go' : ''}" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button></div>
@@ -313,6 +328,28 @@ function flow(t, dv, fast){ const b = bur();
   if (t.swirl) t.swirlT += dv / (fast ? FAST : 0.14); else { t.unmix += dv; if (!t.noSwirlNoted && t.unmix > 0.5){ t.noSwirlNoted = true; t.notes.push('Added NaOH without swirling.'); } }
   noteFlash(t);
   if (b.R > 25.0){ t.ranOut = true; stopHold(); } }
+/* the valve keeps flowing while it is open, like a real stopcock left turned; leaving the bench closes it */
+let VLOOP = 0;
+function setValve(v, t){ VALVE = clamp(Math.round(v), 0, 100); const vi = $('valve'); if (vi && +vi.value !== VALVE) vi.value = VALVE; if (vi) vi.setAttribute('aria-valuetext', vText(VALVE));
+  const vt = $('vtx'); if (vt) vt.textContent = vText(VALVE); const vc = $('vClose'); if (vc){ vc.disabled = !VALVE; vc.classList.toggle('go', !!VALVE); }
+  if (VALVE && !VLOOP) startValve(t); live(t); }
+function startValve(t){ let last = performance.now(), acc = 0;
+  VLOOP = setInterval(() => { const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000); last = now; const R = vRate(VALVE);
+    if (!$('valve') || t.ph !== 'titr' || t.ranOut || R.k === 'closed'){ clearInterval(VLOOP); VLOOP = 0; if (!$('valve') || t.ranOut) VALVE = 0; save(); if (t.ranOut){ L.say('The NaOH level went below the 25-mL mark.', 'bad'); rer(); } return; }
+    if (R.k === 'drops'){ acc += dt * R.per; while (acc >= 1){ acc -= 1; flow(t, env().drop, false); t.drops++; dropAnim = performance.now(); } }
+    else flow(t, R.mL * dt * rnd(0.95, 1.05), true);
+    live(t); }, 50); }
+function wireValve(t){ const vi = $('valve'); if (!vi) return; vi.oninput = () => setValve(+vi.value, t);
+  on('vClose', () => { setValve(0, t); save(); rer(); });
+  /* drag the stopcock handle in the picture: right opens, left closes */
+  const sc = $('scn'), svg = sc && sc.querySelector('svg'); if (!svg) return; let hz = sc.querySelector('.scock'); if (!hz){ hz = document.createElement('div'); hz.className = 'scock'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to turn the stopcock'; sc.appendChild(hz); }
+  const placeHz = () => { const R = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 360, R.height / 440), ox = R.left - E.left + (R.width - 360 * k) / 2, oy = R.top - E.top + (R.height - 440 * k) / 2;
+    Object.assign(hz.style, {left: (ox + 143 * k) + 'px', top: (oy + 300 * k) + 'px', width: Math.max(44, 60 * k) + 'px', height: Math.max(44, 42 * k) + 'px'}); };
+  placeHz(); let d0 = null;
+  hz.onpointerdown = e => { e.preventDefault(); try { hz.setPointerCapture(e.pointerId); } catch (_) {} d0 = {x: e.clientX, v: VALVE}; hz.classList.add('on'); };
+  hz.onpointermove = e => { if (d0) setValve(d0.v + (e.clientX - d0.x) * 0.8, t); };
+  hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); };
+  hz.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); }
 function wireTitr(t){ if (t.ph !== 'titr') return;
   on('redoT', () => { if (t.ranOut || confirm('Redo this trial? Its numbers stay in your notebook, crossed out.')) redoTrial(t, t.ranOut ? 'Ran the NaOH below the 25-mL mark.' : 'Redone during the titration.'); });
   if (t.ranOut) return;
@@ -324,6 +361,7 @@ function wireTitr(t){ if (t.ph !== 'titr') return;
   const one = f => { flow(t, env().drop * f, false); if (f < 1) t.water += 0.3; if (t.swirl) t.swirlT += 2; dropAnim = performance.now();
     L.say(f < 1 ? 'A half drop hung on the tip. You touched it to the inside wall and rinsed it down with a little DI water.' : t.swirl ? 'One drop went in while you swirled.' : 'One drop went in. The flask is not being swirled.', ''); save(); rer(); };
   on('d1', () => one(1)); on('dH', () => one(0.5));
+  wireValve(t);
   on('wat', () => { const lk0 = look(t); t.unmix = 0; t.swirlT += 15; t.flashD = 0; const lk = look(t);
     if (lk.k > 0) L.say(`After 15 seconds of swirling the flask is still <b>${lk.label}</b>.${lk.label === 'faint pink' ? ' A faint pink that lasts is the endpoint. Read the final buret reading.' : ' The color stayed, but it is darker than a faint pink.'}`, lk.label === 'faint pink' ? 'ok' : 'warn');
     else if (lk0.k > 0) L.say('The pink faded while you swirled: crystals of oxalic acid on the bottom were still dissolving and used up the extra NaOH. Keep going, slowly.', 'warn');
