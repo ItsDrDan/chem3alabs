@@ -429,6 +429,9 @@ function renderTest(el){ const t = curT();
   on('nxtT', () => { newTube(); save(); L.render(); });
   on('cmpD', () => openCmp(S().cur));
   on('descT', () => L.say(esc(describeTube(t))));
+  /* hands-on: tap your tube in the rack for its next step (squirt the product in, add juice, mix...); tap 🔍 Compare to hold it by the standards */
+  if (t.spot){ const g = GEO[t.spot[0]], x = g.x[+t.spot[1] - 1];
+    L.scene(el.querySelector('.scene'), [{box: [x - 16, g.top - 10, 32, g.bot - g.top + 16], label: 'Your tube', below: true, tap: ['#pq', '#pOK', '#pOut'].concat(Array.from({length: 8}, (_, i) => '#op' + i))}]); }
   on('redo', () => { if (!confirm('Empty this tube into the waste and start it over?')) return; note(t, 'Emptied the tube and started it over.'); redoTube(t, 'Fresh tube.'); save(); rer(); });
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(t); save(); rer(); })); if (cur.wire) cur.wire(t); } }
 
