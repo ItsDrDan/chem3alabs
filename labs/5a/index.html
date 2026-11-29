@@ -137,7 +137,7 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
   if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/><path d="M152 291.4 L195 285.8" stroke="#dfe5ea" stroke-width=".8" stroke-linecap="round"/>`;
   /* analytical balance */
-  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: C.pos === 'bal' ? 'weighing' : '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
+  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
   /* top-loader and weigh paper for the Mg */
   if (B.st === 'paper' && A.st === 'done'){ o += K.balance({x: 244, y: 244, w: 52, h: 18, text: B.paper.toFixed(2) + ' g', lcd: {x: 250, y: 248, w: 40, h: 11, fs: 8}, pan: {cx: 270, y: 240, w: 40}}) + `<path d="M252 240 L270 233 L288 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
     if (B.paper > 0) o += `<path d="M262 238 l3 -3 l3 2 l3 -3 l3 3 l2 -2" stroke="#6b7280" stroke-width="1.6" fill="none"/>`; }
@@ -145,7 +145,7 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
   const lidOnCru = (C.pos === 'tri' && C.lid !== 'off') || C.lidOn || C.pos === 'bench';
   const lidHere = C.pos === 'tri' ? C.lid : lidOnCru ? 'on' : 'off';
   if (C.pos === 'tri') o += cruSVG(120, 164, Object.assign({lid: lidHere}, cruOpt));
-  else if (C.pos === 'bal') o += cruSVG(356, 236, Object.assign({lid: lidHere}, cruOpt));
+  else if (C.pos === 'bal') o += (L.balanceState('ana') || {}).on ? cruSVG(356, 236, Object.assign({lid: lidHere}, cruOpt)) : K.shadow(272, 262, 15, 2) + cruSVG(272, 262, Object.assign({lid: lidHere}, cruOpt));   /* beside the balance until it goes on the pan */
   else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, Object.assign({lid: lidHere}, cruOpt));
   else o += cruSVG(200, 262, Object.assign({lid: lidHere, shadow: true}, cruOpt));
   if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M93 153 A30 7 0 0 0 147 153" fill="none" stroke="#6b7785" stroke-width=".8"/>`;

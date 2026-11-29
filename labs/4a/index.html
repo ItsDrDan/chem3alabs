@@ -171,14 +171,14 @@ function sceneSVG(){ const s = S(), A = s.A, W = s.W, R = s.R, C = s.C, O = s.O;
   if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/>`;
   /* analytical balance */
-  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: C.pos === 'bal' ? 'weighing' : '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
+  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
   /* top-loader + weigh paper for the sulfur */
   if (W.st === 'paper'){ o += K.balance({x: 254, y: 244, w: 44, h: 18, text: W.paper.toFixed(2) + ' g', lcd: {x: 258, y: 248, w: 36, h: 11, fs: 7.5}, pan: {cx: 276, y: 240, w: 36}}) + `<path d="M258 240 L276 233 L294 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
     if (W.paper > 0) o += `<ellipse cx="276" cy="237" rx="${(4 + 3 * Math.min(1.4, W.paper / 3)).toFixed(1)}" ry="2.6" fill="#f2d13a" stroke="#caa516" stroke-width=".6"/>`; }
   /* watch glass with the product */
   if (O.st !== 'slide'){ o += K.shadow(276, 262, 26, 2) + `<ellipse cx="276" cy="258" rx="24" ry="4.5" fill="${K.glassFill()}" stroke="#7c93a6"/><ellipse cx="276" cy="256.5" rx="9" ry="2.4" fill="#2e3642"/>` + K.label(276, 282, 'watch glass'); }
   /* crucible */
-  if (C.pos === 'tri') o += cruSVG(120, 164, T); else if (C.pos === 'bal') o += cruSVG(356, 236, T); else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, T); else o += K.shadow(200, 262, 17, 2) + cruSVG(200, 262, T);
+  if (C.pos === 'tri') o += cruSVG(120, 164, T); else if (C.pos === 'bal') o += (L.balanceState('ana') || {}).on ? cruSVG(356, 236, T) : K.shadow(272, 262, 15, 2) + cruSVG(272, 262, T);   /* beside the balance until it goes on the pan */ else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, T); else o += K.shadow(200, 262, 17, 2) + cruSVG(200, 262, T);
   if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/>`;
   if (C.pos === 'tri' && C.burner && (st === 'pool' || st === 'burnt')) o += tear(114, 132, 10) + tear(124, 130, 13) + `<path d="M118 126 C112 108 128 98 120 80 C114 66 128 56 122 44" stroke="#cbd5e1" stroke-width="7" fill="none" opacity=".5" stroke-linecap="round"/>`;
   /* hood front: posts, header, sash */
@@ -495,7 +495,7 @@ function qhiHTML(){ const c = CK('qhi'), opts = S().env.qOrder.map(i => QH[i][0]
 function wireQhi(root){ const c = CK('qhi');
   root.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => { const v = b.dataset.qv, row = QH.find(x => x[0] === v); c.v = v;
     if (!row[1]){ c.ok = true; c.fb = fb('✅ Unreacted copper is counted as “copper reacted” but took up no sulfur, so the ratio comes out high.', 'good'); }
-    else { if (!c.wrong.includes(v)) c.wrong.push(v); c.t++; c.fb = fb(row[1] + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+    else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); c.t++; c.fb = fb(row[1] + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
     save(); rer(); });
   on('qhh', () => { const H = ['Ratio = copper ÷ sulfur reacted. A high ratio means the sulfur reacted came out too small, or the copper counted too big.', 'Sulfur reacted = D − B. Which mistake counts copper that took up no sulfur?']; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; save(); rer(); });
   on('qhs', () => { c.v = QH[0][0]; c.ok = true; c.as = true; S().calc.as.qhi = true; c.fb = fb('👀 ' + esc(c.v) + ' (marked as Show Answer in your report).', 'info'); save(); rer(); }); }

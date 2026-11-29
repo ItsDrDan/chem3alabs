@@ -492,7 +492,7 @@ function choiceHTML(k, opts, label){ const c = CK(k);
     return `<button class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k, false)}`; }
 const CHOICE = {};
 function wireChoice(root){ root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, d = CHOICE[k], c = CK(k);
-  c.v = v; if (v === d.want){ passK(k, d.okMsg ? d.okMsg : esc(v) + '.'); } else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); }); }
+  c.v = v; if (v === d.want){ passK(k, d.okMsg ? d.okMsg : esc(v) + '.'); } else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); }); }
 function regChoice(k, want, why, okMsg){ CHOICE[k] = {want, why, okMsg}; SHOWS[k] = () => { CK(k).v = want; showK(k, esc(want) + '.'); }; }
 /* molecular equation builder */
 const EQ = (k, init) => S().eqin[k] || (S().eqin[k] = init());

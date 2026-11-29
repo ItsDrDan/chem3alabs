@@ -174,3 +174,4 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 #station,.main>.side{min-width:0} /* keeps wide tables inside their .tablewrap on phones */
 .sketches{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}.sketches .sk{margin:4px 0;text-align:center;font-size:12.5px}.sketches .sk svg{display:block;margin:0 auto 4px;border:1px solid #d5dee6;border-radius:6px;background:#fff}
 .main>*,.side>*,.side .body{min-width:0}.side .ref{overflow-x:auto}
+.num.go{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.28)}

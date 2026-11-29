@@ -410,7 +410,7 @@ function wireFields(root){
   root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { const k = b.dataset.ks, D = DEF(k), c = CK(k), was = c.ok; c.v = D.want;
     showK(k, D.kind === 'choice' ? esc(D.want) : D.fmt === 'formula' ? fm(D.want) : D.fmt === 'ion' ? ionD(D.ion) : esc(D.want)); afterAnswer(k, was); });
   root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, D = DEF(k), c = CK(k), was = c.ok; c.v = v;
-    if (v === D.want) passK(k); else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, D.why(v), [D.tag]); } afterAnswer(k, was); }); }
+    if (v === D.want) passK(k); else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); failK(k, D.why(v), [D.tag]); } afterAnswer(k, was); }); }
 
 /* ======================= dice pictures ======================= */
 function dieSVG(sides, v, lab, col){ const t = `<text x="50" y="${sides === 20 ? 61 : 52}" text-anchor="middle" font-size="${sides === 20 ? 23 : 24}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${v}</text>`;

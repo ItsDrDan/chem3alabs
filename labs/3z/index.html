@@ -165,7 +165,7 @@ function choiceHTML(k, opts, label){ const c = CK(k);
   return `<div class="lab2" id="lb_${k}">${esc(label)}${SAk(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
     return `<button type="button" class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}`; }
 function wireChoice(root){ root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, d = CHOICE[k], c = CK(k); if (c.ok) return;
-  c.v = v; if (v === d.want()) passK(k, esc(v) + '.'); else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); refocus(`[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); }); }
+  c.v = v; if (v === d.want()) passK(k, esc(v) + '.'); else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); refocus(`[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); }); }
 function regChoice(k, want, why, hints){ CHOICE[k] = {want, why}; HINTS[k] = hints; SHOWS[k] = () => { CK(k).v = want(); showK(k, esc(want()) + '.'); }; }
 /* multi-select of element symbols with its own Check button */
 function multiHTML(k, opts, label, sub){ const c = CK(k);
@@ -380,9 +380,9 @@ function testOpts(k){ const st = S(), sp = st.smp[k], T = st.T, B = st.B;
 function flameTableHTML(hl){ return `<div class="tablewrap" tabindex="0" role="region" aria-label="Flame color table"><table class="t"><tr><th>Element</th><th>Symbol</th><th>Flame color</th></tr>${FT.map(r => `<tr><td>${r[1]}</td><td>${r[0]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>`; }
 function looksHTML(k){ const ls = S().smp[k].looks;
   return ls.length ? `<ul class="recl">${ls.map((x, i) => `<li><span>Look ${i + 1}: ${x.clear ? 'clear view' : [x.zone === 'low' ? 'low in the flame' : '', x.flame !== 'blue' ? 'yellow flame' : '', x.mix ? 'mixed swab' : '', x.burn ? 'swab burned' : ''].filter(Boolean).join(', ')}</span></li>`).join('')}</ul>` : ''; }
-function recordHTML(k){ const sp = S().smp[k], c = CK('m' + k);
+function recordHTML(k){ const sp = S().smp[k], c = CK('m' + k), T = S().T && S().T.k === k;
   if (!sp.looks.length) return '<p class="tip">After your first look, record the flame color here.</p>';
-  return `<div class="fld ${c.ok ? 'done' : ''}"><label class="f" for="fc${k}">📝 Flame color, in your own words</label><input class="num" id="fc${k}" autocomplete="off" spellcheck="false" value="${esc(sp.color)}" ${c.ok ? 'readonly' : ''} style="max-width:none">
+  return `<div class="fld ${c.ok ? 'done' : ''}"><label class="f" for="fc${k}">📝 Flame color, in your own words</label><input class="num ${!sp.color.trim() && !T ? 'go' : ''}" id="fc${k}" autocomplete="off" spellcheck="false" value="${esc(sp.color)}" ${c.ok ? 'readonly' : ''} style="max-width:none">
    <details class="ll"><summary>📋 Flame color table</summary>${flameTableHTML()}</details>
    ${multiHTML('m' + k, FT.map(r => r[0]), `Possible metal(s) for sample #${k}: tap every symbol that fits`, e => FTN[e].replace(/\(.*\)/, '').toLowerCase())}</div>`; }
 function renderFlame(el){ const st = S(), k = st.curS, sp = st.smp[k], T = st.T, B = st.B, mine = T && T.k === k;
@@ -394,7 +394,7 @@ function renderFlame(el){ const st = S(), k = st.curS, sp = st.smp[k], T = st.T,
   let ctl = stepsHTML(steps);
   if (phase === 4) ctl += `<p class="tip" style="margin:4px 0">${flameRec(k) ? 'Recorded. You can still take another look.' : 'Need another look? Use a fresh swab.'} Swabs left in beaker #${k}: ${sp.swabs}.</p>`;
   if (t.msg) ctl += fb(t.msg, 'info');
-  ctl += `<div class="btnrow">${t.opts.map((o, i) => `<button class="btn ${o.go && !(phase === 4 && flameRec(k)) ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`;
+  ctl += `<div class="btnrow">${t.opts.map((o, i) => `<button class="btn ${o.go && phase !== 4 ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`;
   if (flameKind(B.air) !== 'blue' && B.lit) ctl += `<div class="btnrow"><button class="btn" id="airFix">Open the air vent a little (flame: ${B.air <= 0 ? 'yellow' : 'yellow tip'})</button></div>`;
   ctl += L.obsHTML(`Sample #${k}: ${SMP[k].paint.toLowerCase()} on soaked swabs. Follow the highlighted step.`);
   const done = KS.filter(flameRec).length;

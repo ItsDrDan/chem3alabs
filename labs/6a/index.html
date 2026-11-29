@@ -478,7 +478,7 @@ function choiceHTML(k, opts, label){ const c = CK(k);
   return `<div class="lab2" id="lb_${k}">${esc(label)}${SAk(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
     return `<button type="button" class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}`; }
 function wireChoice(root){ root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, d = CHOICE[k], c = CK(k); if (c.ok) return;
-  c.v = v; if (v === d.want()){ passK(k, esc(v) + '.'); } else { if (!c.wrong.includes(v)) c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); refocus(c.ok ? null : `[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); }); }
+  c.v = v; if (v === d.want()){ passK(k, esc(v) + '.'); } else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); failK(k, d.why(v)); } save(); rer(); refocus(c.ok ? null : `[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); }); }
 function regChoice(k, want, why){ CHOICE[k] = {want, why}; SHOWS[k] = () => { CK(k).v = want(); showK(k, esc(want()) + '.'); }; }
 /* typed text box (unknown formulas) */
 function textHTML(k, lab, check){ const c = CK(k);

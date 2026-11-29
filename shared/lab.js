@@ -116,7 +116,13 @@ function go(id){ S.station = id; OBS = {msg: '', cls: ''}; save(); render(); con
   if (window.ddFrame && window.ddFrame.honored) window.ddFrame.top();
   const m = CFG.stations.find(x => x.id === id); if (m) announce(`${m.title}. Station ${CFG.stations.indexOf(m) + 1} of ${CFG.stations.length}.`); }
 function tables(root){ root.querySelectorAll('.tablewrap:not([tabindex])').forEach(w => { w.tabIndex = 0; w.setAttribute('role', 'region'); const c = w.querySelector('caption,th'); w.setAttribute('aria-label', c ? c.textContent.trim().slice(0, 60) : 'Table'); }); }
-function render(){ stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document); }
+/* keyboard focus survives a re-render: back to the same control (same id or data-*), or else to the highlighted next step */
+function focusKey(a){ if (!a || a === document.body || !$('station').contains(a)) return null; if (a.id) return '#' + CSS.escape(a.id);
+  const d = [...a.attributes].filter(x => /^data-/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join(''); return d ? a.tagName.toLowerCase() + d : 'GO'; }
+function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document);
+  if (fk) requestAnimationFrame(() => { const now = document.activeElement; if (now && now !== document.body && document.contains(now)) return;
+    let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled) t = el.querySelector('.go:not([disabled]), .btn.primary:not([disabled])') || el;
+    try { t.focus({preventScroll: true}); } catch (e) {} }); }
 function nextBtn(id, label){ const m = CFG.stations.find(x => x.id === id); return m && m.open() ? `<div class="btnrow"><button class="btn primary" data-go="${id}">${label} →</button></div>` : ''; }
 function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); }
 
@@ -476,7 +482,7 @@ function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last
     ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
     ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); return S; }
-return {start, render, go, save, announce, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
+return {start, render, go, save, announce, toast, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
