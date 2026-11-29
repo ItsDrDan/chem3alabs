@@ -57,7 +57,7 @@ const prettyNum = raw => { const p = sciParts(raw), neg = t => esc(String(t).tri
 
 /* ---------------- state ---------------- */
 const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], sent: null, notes: []});
-const save = () => { try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
+const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
 function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.key) || 'null'); } catch (e) {}
   S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
   if (!S.station) S.station = CFG.stations[0].id; }
@@ -505,8 +505,9 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
    ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div>` : ''}</div>
   ${R.extra ? R.extra() : ''}
   <details class="qbox"><summary><b>Preview my report</b></summary><div style="overflow-x:auto">${R.data() + R.calc()}</div></details>
+  <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
   <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
-  $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
+  wireFileBtns(el); $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
   const pr = html => { $('report').innerHTML = html; window.print(); };
   $('pData').onclick = () => pr(R.data()); $('pCalc').onclick = () => pr(R.calc());
   if (to) $('send').onclick = async () => { const f = $('sendFb');
@@ -535,7 +536,31 @@ function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last
     ['#station .steps', 'The yellow step is what to do now. It turns green with a ✓ when you finish it.'],
     ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
     ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
-function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); return S; }
+/* ---------------- progress: welcome back, save to a file, load from a file ---------------- */
+/* Work saves in this browser only. A student who switches devices (or clears the browser) can download a progress file
+   and load it into the same lab anywhere. The file is the lab's own saved state; loading checks it is for this lab. */
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString(); };
+function exportProgress(){ save(); const blob = new Blob([JSON.stringify({lab: CFG.key, code: CFG.code, title: CFG.title, savedAt: new Date().toISOString(), data: S}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CHEM3A-${CFG.code.replace(/\W+/g, '')}-progress${S.name ? '-' + S.name.trim().replace(/\W+/g, '_') : ''}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); announce('Progress file downloaded.'); toast('💾 Progress file saved to your downloads.'); }
+function importProgress(){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { let j = null; try { j = JSON.parse(rd.result); } catch (e) {}
+      if (!j || !j.data || j.lab !== CFG.key){ toast(j && j.code ? `That file is for ${j.code}, not ${CFG.code}.` : 'That is not a progress file for this lab.'); return; }
+      if (!confirm(`Load the progress saved ${j.savedAt ? new Date(j.savedAt).toLocaleString() : ''}? It replaces the work in this lab on this device.`)) return;
+      try { localStorage.setItem(CFG.key, JSON.stringify(j.data)); } catch (e) {} location.reload(); };
+    rd.readAsText(f); }; inp.click(); }
+const fileBtns = () => `<button class="btn" data-xp>💾 Save my work to a file</button><button class="btn" data-ip>📂 Load a saved file</button>`;
+function wireFileBtns(root){ root.querySelectorAll('[data-xp]').forEach(b => b.onclick = exportProgress); root.querySelectorAll('[data-ip]').forEach(b => b.onclick = importProgress); }
+/* welcome back: shown once per visit when there is saved work */
+function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CFG.stations[0], any = CFG.stations.some(m => { try { return m.done(); } catch (e) { return false; } });
+  const t0 = Date.parse(S.started || '') || 0; if (!any && S.station === first.id && !(S.savedAt - t0 > 4000)) return;   /* only when there is real work (saved a few seconds after starting) */ const m = CFG.stations.find(x => x.id === S.station) || first, box = document.createElement('div');
+  box.className = 'resume panel'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Welcome back');
+  box.innerHTML = `<div><b>👋 Welcome back.</b> Your work in this lab is saved on this device (last saved ${esc(agoTxt(S.savedAt))}). You are at <b>${esc(m.title)}</b>.</div>
+    <div class="btnrow"><button class="btn primary" data-rc>Continue</button>${fileBtns()}</div>`;
+  const st = $('stations'); st.parentNode.insertBefore(box, st);
+  box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
+function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); return S; }
 return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,

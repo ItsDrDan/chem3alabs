@@ -197,3 +197,6 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .hot.below .hotlab{bottom:auto;top:calc(100% + 4px)}
 .fx-flip{transform-box:fill-box;transform-origin:50% 50%;animation:flipit .6s ease-in-out}@keyframes flipit{50%{transform:rotate(180deg) scale(.96)}}
 .hot.quiet.go{outline-color:transparent;animation:none}.hot.quiet.go .hotlab{opacity:0}.hot.quiet:hover{outline-color:rgba(15,118,110,.45)}.hot.quiet:hover .hotlab{opacity:1}
+.resume{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;background:#effaf8;border:1px solid #9fd6cd;margin:10px 0}.resume .btnrow{margin:0}
+@media print{.resume{display:none!important}}
+.resume .btn{flex:0 1 auto;white-space:nowrap}
