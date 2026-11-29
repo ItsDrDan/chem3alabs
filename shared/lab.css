@@ -194,3 +194,4 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .fx-bub{animation:bubrise linear infinite}@keyframes bubrise{from{transform:translateY(0);opacity:.9}85%{opacity:.85}to{transform:translateY(var(--rise));opacity:0}}
 .fx-wisp{animation:wisp 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes wisp{0%{opacity:0;transform:translateY(6px) scale(.9)}35%{opacity:.6}100%{opacity:0;transform:translateY(-14px) scale(1.15)}}
 .fx-flow{animation:flow .5s linear infinite}@keyframes flow{to{stroke-dashoffset:-10}}
+.hot.below .hotlab{bottom:auto;top:calc(100% + 4px)}

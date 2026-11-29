@@ -374,6 +374,7 @@ function place(el){ const st = SCN.get(el), L0 = el.querySelector(':scope > .hot
     const live = !!(tap || hld || drags.length); d.hidden = !live;
     d.classList.toggle('go', !!((tap && tap.classList.contains('go')) || (hld && hld.classList.contains('go')) || drags.some(t => ctlOf(t.btn).classList.contains('go'))));
     d.classList.toggle('dragx', !!drags.length);
+    d.classList.toggle('below', !!it.below || a[1] < 44);   /* near the top of the picture: put the label under it */
     Object.assign(d.style, {left: a[0] + 'px', top: a[1] + 'px', width: Math.max(28, b[0] - a[0]) + 'px', height: Math.max(28, b[1] - a[1]) + 'px'});
     const hint = drags.length ? `Drag to ${drags.map(t => t.label).join(' or ')}` : hld ? 'Press and hold' : tap ? (it.verb || 'Tap') : '';
     d.querySelector('.hotlab').textContent = (it.label ? it.label + ': ' : '') + hint; }); }

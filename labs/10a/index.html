@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 10a Types of Reactions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 10a: run ten test-tube reactions, record your own observations, classify each reaction two ways, and write balanced molecular, complete ionic and net ionic equations.">
-<link rel="stylesheet" href="../../shared/lab.css?v=12">
+<link rel="stylesheet" href="../../shared/lab.css?v=13">
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -36,6 +36,7 @@
 .live{font-weight:700;margin:6px 0 0}
 .hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hold[aria-pressed="true"]{background:#d9f2ee;box-shadow:inset 0 0 0 3px var(--teal)}
+@keyframes fall{from{transform:translateY(0);opacity:1}90%{opacity:1}to{transform:translateY(var(--fall));opacity:0}}.fx-fall{animation:fall .55s ease-in infinite}
 @keyframes rise{from{transform:translateY(0);opacity:.95}to{transform:translateY(-30px);opacity:0}}
 .bub{animation:rise 1.5s linear infinite}
 #report .eqline{border:0;padding:0;margin:2px 0;font-size:12px;line-height:1.5}
@@ -43,12 +44,17 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=3"></script>
-<script src="../../shared/lab.js?v=11"></script>
+<script src="../../shared/lab.js?v=12"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
 const S = () => L.S; const save = () => L.save(); const env = () => S().env;
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+/* the adding animation: which kind from the step's own words */
+let ADD = null;
+function addAnim(id, label){ const t = label.toLowerCase(), k = /pellet|turning|crystal|solid|scoop|chip|wire|strip|spatula/.test(t) ? 'solid' : /pour|ml of|about 3 ml/.test(t) && !/drop/.test(t) ? 'pour' : /drop|add/.test(t) ? 'drops' : null;
+  if (!k || L.reduceMotion && L.reduceMotion()) return; const c = /zinc|zn/.test(t) ? '#9aa4ad' : /copper|cu\b|cuso/.test(t) ? '#6fb3e8' : /kclo|white|salt|nacl|carbonate/.test(t) ? '#f8fafc' : '#d6e8f7';
+  ADD = {id, k, c, until: performance.now() + 1000}; setTimeout(() => { if (ADD && performance.now() >= ADD.until){ ADD = null; const sc = $('scn'); if (sc && S().cur === id){ const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = scene(id, rx(id)); } } }, 1050); }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
 const SHOW = 3;
@@ -372,6 +378,14 @@ function scene(id, r){ if (id === 's5') return scene5(r);
     else if (r.last){ o += K.glass(tubeI(40, 30, 40, 150), {sw: 1.4}) + `<path d="M78 214 L60 158" stroke="#c08a4a" stroke-width="3" stroke-linecap="round"/>` + K.flame(59, 160, 13, 7);
       if (r.last === 'loud') o += `<path d="M30 160 l-10 6 M55 172 l0 10 M85 160 l10 6 M38 172 l-7 8 M75 172 l7 8" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>` + K.label(55, 196, 'POP!', {fs: 15, fw: 800, fill: '#b45309'});
       else o += K.label(55, 196, r.last === 'weak' ? 'faint pop' : 'no pop', {fs: 12, fw: 700, fill: '#334155'}); } }
+  /* adding animation: a dropper, a pour, or solids going in (about one second after a tap) */
+  if (ADD && ADD.id === id && performance.now() < ADD.until){ const cx = TX + TW / 2, top = TT - 4, surf = vol > 0 ? ly : TB - 6;
+    if (ADD.k === 'drops'){ o += `<rect x="${cx - 2.6}" y="${TT - 40}" width="5.2" height="40" rx="2" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1"/><path d="M${cx - 1.2} ${TT} L${cx} ${TT + 9} L${cx + 1.2} ${TT} Z" fill="${K.glassFill()}" stroke="#5b7184" stroke-width=".9"/><ellipse cx="${cx}" cy="${TT - 46}" rx="6" ry="8.5" fill="${K.rubber()}" stroke="#6e1410" stroke-width=".8"/>`;
+      for (let i = 0; i < 3; i++) o += `<g class="fx-fall" style="--fall:${(surf - TT - 12).toFixed(0)}px;animation-delay:${(-i * .18).toFixed(2)}s">${K.drop(cx, TT + 12, ADD.c, 2)}</g>`; }
+    else if (ADD.k === 'pour'){ const mx = cx + 8, my = TT - 6;   /* a small graduated cylinder tipped over the tube mouth */
+      o += `<g transform="rotate(-58 ${mx} ${my})"><rect x="${mx}" y="${my - 50}" width="18" height="50" rx="2.5" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1.2"/><rect x="${mx + 1}" y="${my - 30}" width="16" height="29" fill="${K.liq(ADD.c, .8)}"/></g>`;
+      o += K.stream(`M${mx} ${my} Q${cx + 2} ${TT + 10} ${cx} ${surf}`, ADD.c, 3); }
+    else { for (let i = 0; i < 4; i++) o += `<g class="fx-fall" style="--fall:${(surf - TT + 8).toFixed(0)}px;animation-delay:${(-i * .14).toFixed(2)}s"><rect x="${cx - 6 + i * 3.5}" y="${TT - 14}" width="3.4" height="3.4" rx=".8" fill="${ADD.c}" stroke="#475569" stroke-width=".5"/></g>`; } }
   /* reagent bottles */
   (REAG[id] || []).forEach(([f, m], i) => { const x = 252 + i * 54; o += K.jar(x, 200, 42, 58, f, {fs: 9}) + K.label(x + 21, 252, m, {fs: 8.5}); });
   if (r.b && id !== 's5'){ tags.slice(0, 3).forEach((tg, i) => { o += lab(K, Math.min(TB - 4, ly + 12 + i * 16), tg); }); }
@@ -601,8 +615,8 @@ function renderRx(el){ const id = S().cur;
    ${stDone(id) ? fb(`✅ Station ${D.n} is done.`, 'good') + `<div class="btnrow">${nx ? `<button class="btn primary go" id="nxt">Next: Station ${RX[nx].n} →</button>` : `<button class="btn primary go" data-go="clean">All ten stations done: go to clean-up →</button>`}<button class="btn" id="back2">← All stations</button></div>` : ''}`;
   on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); $('station').scrollIntoView(); });
   /* hands-on: tap the tube (or hold the burner in Station 5) instead of the buttons; the buttons stay for keyboard and screen readers */
-  L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', hold: '#hHeat'}] : []));
-  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
+  L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', below: true, tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', hold: '#hHeat'}] : []));
+  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { if (o.go) addAnim(id, o.l); o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
   wireExtras(id, r);
   on('redo', () => { if (!confirm('Start this station’s bench work over? Your notebook answers stay.')) return; S().rx[id] = {t: 0, notes: [...r.notes, 'Restarted the bench work for this station.'], tests: [], feels: [], temps: [], lits: []}; L.say('Fresh start: clean tube, same reagents.'); save(); rer(); });
   if (benchDone(id)) wireNotebook(el, id); }
