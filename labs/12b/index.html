@@ -343,12 +343,12 @@ function wireValve(t){ const vi = $('valve'); if (!vi) return; vi.oninput = () =
   on('vClose', () => { setValve(0, t); save(); rer(); });
   /* drag the stopcock handle in the picture: right opens, left closes */
   const sc = $('scn'), svg = sc && sc.querySelector('svg'); if (!svg) return; let hz = sc.querySelector('.scock'); if (!hz){ hz = document.createElement('div'); hz.className = 'scock'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to turn the stopcock'; sc.appendChild(hz); }
-  const placeHz = () => { const R = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 360, R.height / 440), ox = R.left - E.left + (R.width - 360 * k) / 2, oy = R.top - E.top + (R.height - 440 * k) / 2;
+  const placeHz = () => { const svg = sc.querySelector(':scope > svg'); if (!svg) return; const R = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 360, R.height / 440), ox = R.left - E.left + (R.width - 360 * k) / 2, oy = R.top - E.top + (R.height - 440 * k) / 2;
     Object.assign(hz.style, {left: (ox + 143 * k) + 'px', top: (oy + 300 * k) + 'px', width: Math.max(44, 60 * k) + 'px', height: Math.max(44, 42 * k) + 'px'}); };
-  placeHz(); let d0 = null;
+  placeHz(); requestAnimationFrame(placeHz); if (window.ResizeObserver && !sc._ro){ sc._ro = new ResizeObserver(() => { if (sc._place) sc._place(); }); sc._ro.observe(sc); } sc._place = placeHz; let d0 = null;
   hz.onpointerdown = e => { e.preventDefault(); try { hz.setPointerCapture(e.pointerId); } catch (_) {} d0 = {x: e.clientX, v: VALVE}; hz.classList.add('on'); };
   hz.onpointermove = e => { if (d0) setValve(d0.v + (e.clientX - d0.x) * 0.8, t); };
-  hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); };
+  hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); }; hz.onlostpointercapture = () => { if (d0){ d0 = null; hz.classList.remove('on'); save(); } };
   hz.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); }
 function wireTitr(t){ if (t.ph !== 'titr') return;
   on('redoT', () => { if (t.ranOut || confirm('Redo this trial? Its numbers stay in your notebook, crossed out.')) redoTrial(t, t.ranOut ? 'Ran the NaOH below the 25-mL mark.' : 'Redone during the titration.'); });

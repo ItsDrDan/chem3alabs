@@ -213,12 +213,13 @@ function wireValve(B, e, h){ const vi = $('valve'); if (!vi) return;
       redrawBuret(); if (h.live) h.live(); }, 50); };
   vi.oninput = () => set(+vi.value);
   const sc = $('scn'), svg = sc && sc.querySelector('svg'); if (!svg) return; let hz = sc.querySelector('.scock'); if (!hz){ hz = document.createElement('div'); hz.className = 'scock'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to turn the stopcock'; sc.appendChild(hz); }
-  const R0 = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), kk = Math.min(R0.width / 420, R0.height / 300), ox = R0.left - E.left + (R0.width - 420 * kk) / 2, oy = R0.top - E.top + (R0.height - 300 * kk) / 2;
-  Object.assign(hz.style, {left: (ox + 184 * kk) + 'px', top: (oy + 216 * kk) + 'px', width: Math.max(44, 44 * kk) + 'px', height: Math.max(44, 32 * kk) + 'px'});
+  const placeHz = () => { const sv = sc.querySelector(':scope > svg'); if (!sv) return; const R0 = sv.getBoundingClientRect(), E = sc.getBoundingClientRect(), kk = Math.min(R0.width / 420, R0.height / 300), ox = R0.left - E.left + (R0.width - 420 * kk) / 2, oy = R0.top - E.top + (R0.height - 300 * kk) / 2;
+    Object.assign(hz.style, {left: (ox + 206 * kk - Math.max(44, 44 * kk) / 2) + 'px', top: (oy + 232 * kk - Math.max(44, 32 * kk) / 2) + 'px', width: Math.max(44, 44 * kk) + 'px', height: Math.max(44, 32 * kk) + 'px'}); };
+  placeHz(); requestAnimationFrame(placeHz); if (window.ResizeObserver && !sc._ro){ sc._ro = new ResizeObserver(() => { if (sc._place) sc._place(); }); sc._ro.observe(sc); } sc._place = placeHz;
   let d0 = null;
   hz.onpointerdown = ev => { ev.preventDefault(); try { hz.setPointerCapture(ev.pointerId); } catch (_) {} d0 = {x: ev.clientX, v: VALVE}; hz.classList.add('on'); };
   hz.onpointermove = ev => { if (d0) set(d0.v + (ev.clientX - d0.x) * 0.8); };
-  hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); };
+  hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); }; hz.onlostpointercapture = () => { if (d0){ d0 = null; hz.classList.remove('on'); save(); } };
   hz.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, {passive: false}); }
 const about = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
 const soFar = v => v < 0.25 ? 'Added so far: just a few drops' : 'Added so far: about ' + about(v) + ' mL';
@@ -259,7 +260,7 @@ function renderBuret(el){ const s = S(), B = s.B, e = s.env; const st = B.st;
   else if (st === 'rinse') ctl = `<div class="btnrow"><button class="btn go" id="rin">Rinse the hanging drop into the flask with the wash bottle</button></div>`;
   else if (st === 'final') ctl = `<div class="btnrow"><button class="btn go" id="rdF">🔍 Read the final buret reading</button></div>`;
   el.innerHTML = `<h2>🧪 Using a buret</h2><p class="tip">Practice reading and controlling a buret. Read the bottom of the meniscus at eye level, one digit past the 0.1 mL lines.</p>
-   <div class="bench"><div class="scene" id="scn">${buretSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   <div class="bench${['five', 'drop', 'half'].includes(st) ? ' titr' : ''}"><div class="scene" id="scn">${buretSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${buretNotebook()}${buretDone() ? fb('✅ Buret practice done. Your volume delivered is a calculation in the Calculations station.', 'good') + L.nextBtn('flask', 'Go to pipets and volumetric flasks') : ''}`;
   const go = st2 => { B.st = st2; VALVE = 0; save(); L.render(); };   /* a new step starts with the stopcock closed */
   const needAdj = () => B.R <= 0.05 || B.R >= 10;
@@ -300,7 +301,6 @@ function renderBuret(el){ const s = S(), B = s.B, e = s.env; const st = B.st;
     onFlow: dv => { outflow(B, dv, false); }, onClose: () => { const f = B.tip / e.drop; save();
       if (f < 0.2){ L.say('Only a tiny bead so far. Open it a crack again, then close it at half a drop.', ''); redrawBuret(); return; }
       B.half = f; L.say(`About ${f > 0.7 ? 'three quarters of' : f < 0.35 ? 'a third of' : 'half'} a drop hangs from the tip. Now rinse it into the flask.`, 'ok'); go('rinse'); }});
-  if (['five', 'drop', 'half'].includes(st)) $('scn').closest('.bench').classList.add('titr');
   on('d5', () => { if (B.five < 3.5){ L.say('Add a bit more: about 5 mL.', 'warn'); return; } L.say('Stopcock closed. You swirled the flask as the water went in.', 'ok'); go('drop'); });
   let tacc = 0;
   if (st === 'drop') wireHold(hb, {start: () => { tacc = 0; }, tick: dt => { tacc += dt; if (tacc >= 0.5){ tacc -= 0.5; outflow(B, e.drop, false); B.drops++; const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + B.drops; redrawBuret(); } },
