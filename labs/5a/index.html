@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 5a Empirical Formula · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 5a: burn magnesium in a crucible, heat to constant mass, and find the empirical formula and percent composition of magnesium oxide.">
-<link rel="stylesheet" href="../../shared/lab.css?v=11">
+<link rel="stylesheet" href="../../shared/lab.css?v=12">
 <!-- Exp 5a Empirical Formula (FCC CHEM 3A Lab Manual, Fall 2026). 0.10–0.15 g Mg turnings burned in a porcelain crucible.
      Physics: Mg + O2 → MgO (gain 16.00/24.31 g per g Mg) with a small unavoidable Mg3N2 share (gain 28.02/72.93 g per g Mg).
      Conversion follows first-order kinetics with the strong-heating time (lid ajar lets in less air); a small "core" of each
@@ -10,8 +10,8 @@
      warm = convection reads light and drifts, finger oils ≈ 0.3–1 mg that burn off in the flame, stopping the heat early) move the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -137,17 +137,19 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
   if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/><path d="M152 291.4 L195 285.8" stroke="#dfe5ea" stroke-width=".8" stroke-linecap="round"/>`;
   /* analytical balance */
-  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
+  o += K.balance({x: 300, y: 248, w: 112, h: 14, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
   /* top-loader and weigh paper for the Mg */
   if (B.st === 'paper' && A.st === 'done'){ o += K.balance({x: 244, y: 244, w: 52, h: 18, text: B.paper.toFixed(2) + ' g', lcd: {x: 250, y: 248, w: 40, h: 11, fs: 8}, pan: {cx: 270, y: 240, w: 40}}) + `<path d="M252 240 L270 233 L288 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
     if (B.paper > 0) o += `<path d="M262 238 l3 -3 l3 2 l3 -3 l3 3 l2 -2" stroke="#6b7280" stroke-width="1.6" fill="none"/>`; }
   /* crucible and lid */
   const lidOnCru = (C.pos === 'tri' && C.lid !== 'off') || C.lidOn || C.pos === 'bench';
   const lidHere = C.pos === 'tri' ? C.lid : lidOnCru ? 'on' : 'off';
+  o += '<g id="cruG">';
   if (C.pos === 'tri') o += cruSVG(120, 164, Object.assign({lid: lidHere}, cruOpt));
   else if (C.pos === 'bal') o += (L.balanceState('ana') || {}).on ? cruSVG(356, 236, Object.assign({lid: lidHere}, cruOpt)) : K.shadow(272, 262, 15, 2) + cruSVG(272, 262, Object.assign({lid: lidHere}, cruOpt));   /* beside the balance until it goes on the pan */
   else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, Object.assign({lid: lidHere}, cruOpt));
   else o += cruSVG(200, 262, Object.assign({lid: lidHere, shadow: true}, cruOpt));
+  o += '</g>';
   if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M93 153 A30 7 0 0 0 147 153" fill="none" stroke="#6b7785" stroke-width=".8"/>`;
   if (!lidOnCru && built('mesh')) o += `<g transform="translate(228 256) scale(.62)">${lidSVG(0, 0, 180)}</g>`;
   /* flare and smoke */
@@ -155,12 +157,21 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
   if (B.smoke && C.pos === 'tri') o += `<path d="M112 128 C100 108 128 96 114 76 C104 62 126 50 118 36" stroke="#e5e7eb" stroke-width="10" fill="none" opacity=".85" stroke-linecap="round"/>`;
   /* timer */
   const showClock = r || C.pos === 'mesh' && C.cool < 30 || A.st === 'heat';
-  if (showClock){ o += `<rect x="318" y="12" width="92" height="46" rx="8" fill="${K.lcd()}" stroke="#05090c"/><text x="364" y="28" font-size="9" text-anchor="middle" fill="#cbd5e1">${esc(r ? (r.kind === 'cool' ? 'cooling' : 'heating') : 'cooling')}</text><text x="364" y="50" font-family="ui-monospace,Menlo" font-size="19" font-weight="700" text-anchor="middle" fill="#7ef0b0">${mmss(clockMin())}</text>`;
+  if (showClock){ o += `<rect x="318" y="12" width="92" height="46" rx="8" fill="${K.lcd()}" stroke="#05090c"/><text x="364" y="28" font-size="9" text-anchor="middle" fill="#cbd5e1">${esc(r ? (r.kind === 'cool' ? 'cooling' : 'heating') : A.st === 'heat' ? 'heating' : 'cooling')}</text><text x="364" y="50" font-family="ui-monospace,Menlo" font-size="19" font-weight="700" text-anchor="middle" fill="#7ef0b0">${mmss(clockMin())}</text>`;
     if (r) o += `<rect x="326" y="54" width="${76 * clamp(r.done / r.target, 0, 1)}" height="2" fill="#7ef0b0"/>`; }
   KIT = null;
   const where = {tri: 'on the clay triangle', mesh: 'on the wire mesh', bal: 'on the balance', bench: 'on the bench'}[C.pos];
   return `<svg viewBox="0 0 420 300" role="img" aria-label="Bench: ring stand with iron ring and clay triangle, Bunsen burner${C.burner ? ' (lit)' : ''}, wire mesh and analytical balance. The crucible is ${where}${B.xfer ? ', holding ' + lookOf(f) : ''}. It feels ${feel(T)}.${B.flare ? ' The magnesium is flaring with a bright white light.' : ''}">${K.defs()}${o}</svg>`; }
 
+/* hands-on: tap or drag things in the picture. Each one drives a button in the step panel (the keyboard and screen-reader path). */
+function handsOn(){ const C = S().C, onPan = !!(L.balanceState('ana') || {}).on;
+  const at = C.pos === 'tri' ? [100, 126, 40, 42] : C.pos === 'mesh' ? [176, 220, 40, 38] : C.pos === 'bal' ? (onPan ? [336, 200, 40, 38] : [252, 226, 40, 38]) : [180, 226, 40, 38];
+  const TRI = [86, 118, 68, 50], MESH = [160, 224, 84, 38], BAL = [296, 160, 120, 104];
+  return [
+    {box: at, label: 'Crucible', move: '#cruG', tap: ['#cd', '#cs', '#cw', '#lo', '#mx'], drag: [
+      {to: TRI, btn: ['#pl', '#pa'], label: 'the clay triangle'}, {to: MESH, btn: '#tm', label: 'the wire mesh'},
+      {to: BAL, btn: ['#ct', '#gt'], label: 'the balance (with tongs)'}].concat(C.pos === 'bal' && !onPan ? [{to: [316, 170, 84, 80], btn: '[data-bp="ana"]', label: 'the pan'}] : [])},
+    {box: [98, 196, 44, 66], label: 'Burner', tap: ['#lt', '#ht', '#hA', '#hO', '#resume']}]; }   /* the balance's doors and tare key come from art.js (lcdId) */
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 
@@ -213,6 +224,7 @@ function renderSetup(el){ const s = S(), A = s.A, C = s.C, run = s.run && A.st !
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneSetup() ? fb('✅ Empty crucible weighed. From now on, move it with tongs.', 'good') + L.nextBtn('burn', 'Burn the magnesium') : ''}`;
   if (A.st === 'weigh' && !run) L.wireBalance(BAL, L.render);
+  L.scene($('scn'), handsOn());
   wireRun();
   el.querySelectorAll('[data-bu]').forEach(b => b.onclick = () => { const k = b.dataset.bu;
     if (DECOY.some(d => d[0] === k)){ A.miss++; L.say(k === 'towel' ? 'A hot crucible would scorch a paper towel. It cools on the wire mesh.' : k === 'hot' ? 'A hot plate cannot get a crucible red-hot. This lab uses a Bunsen burner.' : 'No beaker is needed. The magnesium burns right in the crucible.', 'warn'); save(); L.render(); return; }
@@ -271,6 +283,7 @@ function renderBurn(el){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env; co
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneBurn() ? fb('✅ Constant mass reached. Check your data with your instructor (here: your notebook), then empty the oxide into the solids waste.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (['wMg', 'weigh'].includes(B.st) && !B.flare && !heatRun) L.wireBalance(BAL, L.render);
+  L.scene($('scn'), handsOn());
   wireRun();
   on('ma', () => { B.paper = +(B.paper + rnd(0.03, 0.065)).toFixed(3); B.paper = +B.paper.toFixed(2); save(); L.render(); });
   on('mr', () => { B.paper = +Math.max(0, B.paper - rnd(0.01, 0.03)).toFixed(2); save(); L.render(); });

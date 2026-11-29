@@ -2,14 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=11">
+<link rel="stylesheet" href="../../shared/lab.css?v=12">
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -58,7 +58,7 @@ function sceneSVG(which){ const s = S(), A = s.A, B = s.B, K = Art.kit();
   const fracA = A.soln || A.set ? 1 : A.nearLine ? 0.985 : A.half ? 0.5 : 0, fracB = B.soln || B.set ? 1 : B.near ? 0.985 : B.deliv ? 0.4 : 0;
   const tintA = A.color ? '#f9a8d4' : '#e0f2fe', tintB = A.color ? '#fbcfe8' : '#e0f2fe';
   let o = K.room(420, 260, 226);
-  o += K.balance({x: 16, y: 196, w: 98, h: 30, text: PAN ? 'flask' : '0.0000', lcd: {x: 30, y: 204, w: 70, h: 15, fs: 10}, pan: {cx: 65, y: 191, w: 56}}) + K.label(65, 246, 'balance');
+  o += K.balance({x: 16, y: 196, w: 98, h: 30, lcdId: 'ana', text: L.balanceShown('ana') || '0.0000', lcd: {x: 30, y: 204, w: 70, h: 15, fs: 10}, pan: {cx: 65, y: 191, w: 56}}) + K.label(65, 246, 'balance');
   o += K.washBottle(142, 181.5, .56) + K.label(153, 246, 'DI water');
   o += K.jar(180, 198, 30, 28, 'NaCl');
   o += flask(270, 226, 1, fracA, tintA, 'A', A.label);

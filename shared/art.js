@@ -114,7 +114,10 @@ function kit(){
       if (o.shield){ const q = o.shield; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${K.glassFlat()}" stroke="#93a3b2" stroke-width="1"/><rect x="${q.x}" y="${q.y}" width="3" height="${q.h}" fill="${K.metalV()}" opacity=".9"/><rect x="${q.x + q.w - 3}" y="${q.y}" width="3" height="${q.h}" fill="${K.metalV()}" opacity=".9"/><rect x="${q.x - 1.5}" y="${q.y - 4}" width="${q.w + 3}" height="6" rx="2" fill="${K.enamel()}" stroke="#93a3b2" stroke-width=".8"/>` + K.hl(q.x + 7, q.y + 6, q.y + q.h - 6, 2.4, .55) + K.hl(q.x + q.w * .55, q.y + 10, q.y + q.h * .55, 1.6, .35); }
       if (o.pan){ const q = o.pan; s += `<rect x="${n(q.cx - 2.5)}" y="${n(q.y + 2)}" width="5" height="${n(o.y - q.y - 2)}" fill="#7d8894"/><rect x="${n(q.cx - q.w / 2)}" y="${n(q.y)}" width="${n(q.w)}" height="4" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`; }
       s += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="5" fill="${K.enamel()}" stroke="#94a3b1" stroke-width="1"/><path d="M${o.x + 4} ${o.y + 1.2} H${o.x + o.w - 4}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`;
-      if (o.lcd){ const q = o.lcd; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="2.5" fill="${K.lcd()}" stroke="#05090c" stroke-width=".8"/><text x="${n(q.x + q.w - 4)}" y="${n(q.y + q.h * .5 + (q.fs || 9) * .36)}" font-family="${MONO}" font-size="${q.fs || 9}" text-anchor="end" fill="#7ef0b0">${esc(o.text)}</text>`; }
+      if (o.lcd){ const q = o.lcd; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="2.5" fill="${K.lcd()}" stroke="#05090c" stroke-width=".8"/><text x="${n(q.x + q.w - 4)}" y="${n(q.y + q.h * .5 + (q.fs || 9) * .36)}" font-family="${MONO}" font-size="${q.fs || 9}" text-anchor="end" fill="#7ef0b0"${o.lcdId ? ` data-lcd="${esc(o.lcdId)}"` : ''}>${esc(o.text)}</text>`; }
+      if (o.lcdId){ const q = o.lcd || {x: o.x, y: o.y, w: o.w, h: o.h}; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="transparent" data-tap='[data-bz="${esc(o.lcdId)}"]' data-label="Tare (zero)"/>`;
+        if (o.shield) s += `<rect x="${o.shield.x}" y="${o.shield.y}" width="${o.shield.w}" height="${n(o.shield.h * .6)}" fill="transparent" data-tap='[data-bd="${esc(o.lcdId)}"]' data-label="Balance doors"/>`; }
+      if (o.shield && o.doors === 'open'){ const q = o.shield; s += `<rect x="${n(q.x + q.w * .55)}" y="${n(q.y + 4)}" width="${n(q.w * .5)}" height="${n(q.h - 6)}" fill="${K.glassFlat()}" stroke="#93a3b2" stroke-width=".9" opacity=".95"/><rect x="${n(q.x + q.w * .55 + 2)}" y="${n(q.y + q.h * .45)}" width="2.2" height="${n(q.h * .18)}" rx="1" fill="#6b7682"/>` + K.hl(q.x + q.w * .6, q.y + 10, q.y + q.h * .5, 1.6, .5); }
       return s; },
     washBottle(tx, ty, sc = 1){ const cap = def('cb', id => lin(id, [[0, '#1e40af'], [.45, '#4f7cf0'], [1, '#1e3a8a']]));
       return `<g transform="translate(${tx} ${ty}) scale(${sc})">${K.shadow(20, 80, 24, 3)}<path d="M20 3 V-8 Q20 -14 28 -14 L45 -10" fill="none" stroke="#5f6d7a" stroke-width="2.6" stroke-linecap="round"/><path d="M20 3 V-8 Q20 -14 28 -14 L45 -10" fill="none" stroke="#e7edf2" stroke-width="1" stroke-linecap="round"/>
@@ -156,6 +159,21 @@ function kit(){
       s += K.mark(x, y - h * 0.78, nk / 2 + 1, {ry: 1.6});
       if (o.stopper !== false) s += K.stopper(x, y - h - 8 * sc, nk + 2, 8 * sc + 2);
       return s; },
+    /* ---------- effects (CSS-animated; frozen by the reduced-motion rule, so a still frame still shows them) ---------- */
+    /* bubbles rising in a liquid: box x, y (surface), w, h (depth); n bubbles; rate 0..1 sets speed */
+    bubbles(x, y, w, h, n = 8, o = {}){ let s = '';
+      for (let i = 0; i < n; i++){ const bx = x + ((i * 37) % 100) / 100 * w, r = (o.r || 1.6) * (.6 + ((i * 53) % 10) / 14), dur = (o.dur || 1.6) * (.75 + ((i * 29) % 10) / 20), del = -((i * 0.37) % dur);
+        s += `<circle class="fx-bub" cx="${n(bx)}" cy="${n(y + h)}" r="${n(r)}" fill="#fff" fill-opacity=".55" stroke="${o.c || '#9fb2c2'}" stroke-width=".5" style="--rise:${n(-h + r)}px;animation-duration:${n(dur)}s;animation-delay:${n(del)}s"/>`; }
+      return `<g class="fx" aria-hidden="true">${s}</g>`; },
+    /* steam or smoke wisps from (x, y) upward; kind 'steam' | 'smoke' | 'fume' (yellowish, e.g. SO2) */
+    wisp(x, y, o = {}){ const k = o.kind || 'steam', c = k === 'smoke' ? '#9aa3ab' : k === 'fume' ? '#e8e2b8' : '#ffffff', h = o.h || 60, w = o.w || 10; let s = '';
+      for (let i = 0; i < 3; i++){ const dx = (i - 1) * w * .5, d = `M${n(x + dx)} ${n(y)} c${n(-w)} ${n(-h * .3)} ${n(w)} ${n(-h * .5)} 0 ${n(-h * .8)} c${n(-w * .6)} ${n(-h * .12)} ${n(w * .4)} ${n(-h * .2)} ${n(w * .2)} ${n(-h * .25)}`;
+        s += `<path class="fx-wisp" d="${d}" stroke="${c}" stroke-width="${n(w * .9)}" stroke-linecap="round" fill="none" opacity="${k === 'steam' ? .55 : .6}" style="animation-delay:${n(-i * .7)}s"/>`; }
+      return `<g class="fx" aria-hidden="true" filter="url(#${p}blur)">${s}</g>` + (D.has('blur') ? '' : (D.set('blur', `<filter id="${p}blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>`), '')); },
+    /* a pouring stream along a path d, colored c; animated dashes show it moving */
+    stream(d, c, w = 2.4){ return `<g aria-hidden="true"><path d="${d}" stroke="${c}" stroke-width="${n(w)}" fill="none" stroke-linecap="round" opacity=".9"/><path class="fx-flow" d="${d}" stroke="#fff" stroke-opacity=".55" stroke-width="${n(w * .4)}" fill="none" stroke-dasharray="3 7" stroke-linecap="round"/></g>`; },
+    /* a hanging or falling drop at (x, y) */
+    drop: (x, y, c, r = 2.2) => `<path d="M${n(x)} ${n(y - r * 1.6)} Q${n(x + r)} ${n(y - r * .2)} ${n(x)} ${n(y + r)} Q${n(x - r)} ${n(y - r * .2)} ${n(x)} ${n(y - r * 1.6)} Z" fill="${c}" stroke="${dark(c, .45)}" stroke-width=".5"/>`,
     /* red etched ring on glass */
     mark: (x, y, rx, o = {}) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(o.ry || Math.max(1.2, rx * .28))}" fill="none" stroke="${o.c || '#b3261e'}" stroke-width="${o.sw || 1.3}"/>`,
   };

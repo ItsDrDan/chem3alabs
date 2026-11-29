@@ -119,7 +119,7 @@ function tables(root){ root.querySelectorAll('.tablewrap:not([tabindex])').forEa
 /* keyboard focus survives a re-render: back to the same control (same id or data-*), or else to the highlighted next step */
 function focusKey(a){ if (!a || a === document.body || !$('station').contains(a)) return null; if (a.id) return '#' + CSS.escape(a.id);
   const d = [...a.attributes].filter(x => /^data-/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join(''); return d ? a.tagName.toLowerCase() + d : 'GO'; }
-function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document);
+function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document); el.querySelectorAll('.scene').forEach(sc => { if (!SCN.has(sc) && sc.querySelector(':scope > svg [data-tap], :scope > svg [data-hold]')) scene(sc, []); });
   if (fk) requestAnimationFrame(() => { const now = document.activeElement; if (now && now !== document.body && document.contains(now)) return;
     let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled) t = el.querySelector('.go:not([disabled]), .btn.primary:not([disabled])') || el;
     try { t.focus({preventScroll: true}); } catch (e) {} }); }
@@ -235,7 +235,7 @@ function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.le
     const z = B.zeroAtPut && +B.zeroAtPut !== 0 ? B.zeroAtPut : null; /* the empty pan read this (not 0) when the item went on: not zeroed first */
     b.onRecord(raw, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
   const inp = $('bi_' + b.id); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); rb.click(); } }; }
-setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); const B = balState(b); if (!B.on) B.lastEmpty = t; if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
+setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); document.querySelectorAll(`[data-lcd="${b.id}"]`).forEach(x => { x.textContent = t; }); const B = balState(b); if (!B.on) B.lastEmpty = t; if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
 const balanceState = id => BAL[id];
 
 /* ---------------- eye height (parallax) ---------------- */
@@ -344,6 +344,58 @@ function hold(btn, h){ if (!btn) return;
   btn.onclick = e => { e.preventDefault(); if (HOLD || btn.disabled || performance.now() - (btn._pd || 0) < 1500) return; start(); setTimeout(stopHold, 300); }; }
 window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------------- hands-on scene layer ---------------- */
+/* Lab.scene(sceneEl, items): makes things in a bench picture tappable, draggable and press-and-hold, for mouse and touch.
+   Each item drives a control that already exists in the step panel, so the keyboard and screen-reader path is always those buttons
+   (the overlay is aria-hidden) and the lab logic is not duplicated. Coordinates are in the picture's viewBox units.
+   item = {box: [x, y, w, h], label, tap: '#btn', hold: '#holdBtn', drag: [{to: [x, y, w, h], btn: '#btn', label}], move: 'svg selector'}
+   An item shows only while one of its controls exists and is enabled; it pulses when that control is the highlighted next step. */
+const SCN = new WeakMap();
+const ctl1 = sel => { const b = document.querySelector('#station ' + sel); return b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent !== null ? b : null; };
+const ctlOf = sel => { if (!sel) return null; if (Array.isArray(sel)){ const c = sel.map(ctl1).filter(Boolean); return c.find(b => b.classList.contains('go')) || (c.length === 1 ? c[0] : null); } return ctl1(sel); };   /* a list: the highlighted one, or the only one; never a guess between choices */
+function scene(el, items){ if (!el) return; let st = SCN.get(el); if (!st){ st = {items: []}; SCN.set(el, st);
+    new MutationObserver(() => { if (!el.isConnected) return; if (!el.querySelector(':scope > .hotl')) draw(el); else place(el); }).observe(el, {childList: true});
+    if (window.ResizeObserver) new ResizeObserver(() => place(el)).observe(el); }
+  st.items = items || []; draw(el); }
+function vbMap(el){ const svg = el.querySelector(':scope > svg'); if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return null; const vb = svg.viewBox.baseVal, R = svg.getBoundingClientRect(), E = el.getBoundingClientRect();
+  const k = Math.min(R.width / vb.width, R.height / vb.height), ox = R.left - E.left + (R.width - vb.width * k) / 2, oy = R.top - E.top + (R.height - vb.height * k) / 2;
+  return (x, y) => [ox + (x - vb.x) * k, oy + (y - vb.y) * k]; }
+function draw(el){ const st = SCN.get(el); if (!st) return; let L0 = el.querySelector(':scope > .hotl'); if (L0) L0.remove();
+  L0 = document.createElement('div'); L0.className = 'hotl'; L0.setAttribute('aria-hidden', 'true'); el.appendChild(L0);
+  const svg = el.querySelector(':scope > svg'); st.auto = svg ? [...svg.querySelectorAll('[data-tap],[data-hold]')].map(e => ({el: e, label: e.dataset.label || '', tap: e.dataset.tap, hold: e.dataset.hold})) : [];
+  st.items.concat(st.auto).forEach((it, i) => { const d = document.createElement('div'); d.className = 'hot'; d.dataset.i = i; d.innerHTML = `<span class="hotlab">${esc(it.label || '')}</span>`; L0.appendChild(d); wireHot(el, d, it); });
+  place(el); }
+function place(el){ const st = SCN.get(el), L0 = el.querySelector(':scope > .hotl'); if (!st || !L0) return; const m = vbMap(el); if (!m) return;
+  const all = st.items.concat(st.auto || []), E = el.getBoundingClientRect();
+  L0.querySelectorAll('.hot').forEach(d => { const it = all[+d.dataset.i]; let a, b;
+    if (it.el){ const q = it.el.getBoundingClientRect(); a = [q.left - E.left, q.top - E.top]; b = [q.right - E.left, q.bottom - E.top]; } else { const [x, y, w, h] = it.box; a = m(x, y); b = m(x + w, y + h); }
+    const tap = ctlOf(it.tap), hld = ctlOf(it.hold), drags = (it.drag || []).filter(t => ctlOf(t.btn));
+    const live = !!(tap || hld || drags.length); d.hidden = !live;
+    d.classList.toggle('go', !!((tap && tap.classList.contains('go')) || (hld && hld.classList.contains('go')) || drags.some(t => ctlOf(t.btn).classList.contains('go'))));
+    d.classList.toggle('dragx', !!drags.length);
+    Object.assign(d.style, {left: a[0] + 'px', top: a[1] + 'px', width: Math.max(28, b[0] - a[0]) + 'px', height: Math.max(28, b[1] - a[1]) + 'px'});
+    const hint = drags.length ? `Drag to ${drags.map(t => t.label).join(' or ')}` : hld ? 'Press and hold' : tap ? (it.verb || 'Tap') : '';
+    d.querySelector('.hotlab').textContent = (it.label ? it.label + ': ' : '') + hint; }); }
+function wireHot(el, d, it){ let drag = null, holding = null;
+  const zones = () => { const m = vbMap(el); return (it.drag || []).map(t => { const b = ctlOf(t.btn); if (!b || !m) return null; const [x, y, w, h] = t.to, a = m(x, y), c = m(x + w, y + h); return {t, b, a, c}; }).filter(Boolean); };
+  const showZones = zs => { el.querySelectorAll('.dropz').forEach(z => z.remove()); zs.forEach(z => { const q = document.createElement('div'); q.className = 'dropz'; q.setAttribute('aria-hidden', 'true');
+    Object.assign(q.style, {left: z.a[0] + 'px', top: z.a[1] + 'px', width: (z.c[0] - z.a[0]) + 'px', height: (z.c[1] - z.a[1]) + 'px'}); q.innerHTML = `<span>${esc(z.t.label)}</span>`; el.querySelector(':scope > .hotl').appendChild(q); z.q = q; }); };
+  const mover = () => it.move ? el.querySelector(`:scope > svg ${it.move}`) : null;
+  d.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (_) {}
+    const hb = ctlOf(it.hold); if (hb && !(it.drag || []).some(t => ctlOf(t.btn))){ holding = hb; hb.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 0})); d.classList.add('on'); return; }
+    drag = {x0: e.clientX, y0: e.clientY, on: false, zs: null}; });
+  d.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.on && Math.hypot(dx, dy) > 8){ drag.zs = zones(); if (!drag.zs.length){ drag = null; return; } drag.on = true; d.classList.add('dragging'); showZones(drag.zs); }
+    if (!drag.on) return; d.style.transform = `translate(${dx}px, ${dy}px)`; const g = mover(); if (g){ const m = vbMap(el), k = m ? (m(1, 0)[0] - m(0, 0)[0]) : 1; g.setAttribute('transform', `translate(${dx / k} ${dy / k})`); }
+    const E = el.getBoundingClientRect(), px = e.clientX - E.left, py = e.clientY - E.top; drag.over = drag.zs.find(z => px >= z.a[0] && px <= z.c[0] && py >= z.a[1] && py <= z.c[1]) || null;
+    drag.zs.forEach(z => z.q.classList.toggle('over', z === drag.over)); });
+  const end = () => { if (holding){ holding.dispatchEvent(new PointerEvent('pointerup', {bubbles: true})); holding = null; d.classList.remove('on'); return; }
+    if (!drag) return; const D = drag; drag = null; el.querySelectorAll('.dropz').forEach(z => z.remove()); d.classList.remove('dragging'); d.style.transform = ''; const g = mover(); if (g) g.removeAttribute('transform');
+    if (!D.on){ const tb = ctlOf(it.tap); if (tb) tb.click(); else if ((it.drag || []).length) toast('Drag it to ' + (it.drag || []).filter(t => ctlOf(t.btn)).map(t => t.label).join(' or ') + '.'); return; }
+    if (D.over) D.over.b.click(); };
+  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end); d.addEventListener('lostpointercapture', () => { if (holding || drag) end(); });
+  d.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); d.addEventListener('contextmenu', e => e.preventDefault()); }
 
 /* ---------------- volumetric neck (fill to the mark) ---------------- */
 /* level = mL above (+) or below (−) the etched line. Returns an SVG close-up. With o.eye set, the etched ring is drawn in perspective
@@ -482,7 +534,7 @@ function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last
     ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
     ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); return S; }
-return {start, render, go, save, announce, toast, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
+return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 1a Making Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 1a: measure the mass, dimensions and displacement volume of an unknown metal bar and of aluminum shot, then find densities and identify the metal.">
-<link rel="stylesheet" href="../../shared/lab.css?v=11">
+<link rel="stylesheet" href="../../shared/lab.css?v=12">
 <!-- Exp 1a Making Measurements (FCC CHEM 3A Lab Manual, Fall 2026). Unknown bar: brass, cast iron, copper, lead, stainless steel, steel, tin, titanium
      (department density table) or aluminum (about 1 in 4); cast iron 7.2 and tin 7.3
      (department values). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
@@ -17,8 +17,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
@@ -104,7 +104,7 @@ function pellets(cx, yb, wid, hgt, n, r){ let o = ''; const per = Math.max(1, Ma
     const x = cx - wid / 2 + r + col * (wid - 2 * r) / Math.max(1, per - 1) + (hash(i + 7) - 0.5) * 2;
     o += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(r * (0.85 + hash(i + 3) * 0.3)).toFixed(1)}" ry="${(r * 0.8).toFixed(1)}" fill="#c9d0d6" stroke="#7b8792" stroke-width=".7"/>`; }
   return o; }
-function balanceArt(A, x, y, onPan){ return A.balance({x, y: y + 120, w: 150, h: 26, text: onPan ? '· · · ·' : '0.0000', lcd: {x: x + 44, y: y + 127, w: 62, h: 13, fs: 9}, shield: {x: x + 8, y, w: 134, h: 120}, pan: {cx: x + 75, y: y + 100, w: 70}})
+function balanceArt(A, x, y, onPan, id){ return A.balance({x, y: y + 120, w: 150, h: 26, lcdId: id, doors: id && (L.balanceState(id) || {}).doors, text: (id && L.balanceShown(id)) || '0.0000', lcd: {x: x + 44, y: y + 127, w: 62, h: 13, fs: 9}, shield: {x: x + 8, y, w: 134, h: 120}, pan: {cx: x + 75, y: y + 100, w: 70}})
   + `<line x1="${x + 75}" y1="${y + 2}" x2="${x + 75}" y2="${y + 98}" stroke="#a9b7c4" stroke-width="1"/>` + A.label(x + 75, y + 160, 'analytical balance'); }
 function rulerArt(A, x, y, len, k){ let o = A.shadow(x + len / 2, y + 20, len * .5, 2) + `<rect x="${x}" y="${y}" width="${len}" height="20" rx="2" fill="${A.rulerFill()}" stroke="#a38b52"/>`;
   for (let c = 0; c * k < len - 12; c++){ const xx = x + 8 + c * k; o += `<line x1="${xx}" x2="${xx}" y1="${y}" y2="${y + 9}" stroke="#5b4a22"/>`; if (c % 2 === 0) o += `<text x="${xx}" y="${y + 18}" font-size="7" font-weight="600" text-anchor="middle" fill="#5b4a22">${c}</text>`; }
@@ -112,7 +112,7 @@ function rulerArt(A, x, y, len, k){ let o = A.shadow(x + len / 2, y + 20, len * 
 
 function sceneBar(){ const e = S().env, on = (L.balanceState('bar') || {}).on; const k = 19, A = Art.kit();
   let o = `<defs>${grad('mgB', METALS[e.metal].fill)}</defs>` + A.room(420, 260, 222);
-  o += balanceArt(A, 14, 54, on);
+  o += balanceArt(A, 14, 54, on, 'bar');
   if (on){ const sk = 7; o += `<g transform="translate(${89 - e.L * sk / 2} 154)">${barSide(0, 0, sk, 'mgB', false)}</g>`; }
   else o += A.shadow(186 + e.L * k / 2, 197, e.L * k * .52, 2.5) + barSide(186, 196, k, 'mgB', true);
   o += rulerArt(A, 180, 202, 232, k);
@@ -139,7 +139,7 @@ function sceneCyl(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db :
   const nm = which === 'bar' ? 'the bar' : 'the aluminum shot';
   return `<svg viewBox="0 0 420 290" role="img" aria-label="A ${d.cyl ? n + '-mL ' : ''}graduated cylinder${d.water ? ' with water' : ''}${d.added ? ', ' + nm + ' inside' + (d.bubbles > 0.05 ? ', air bubbles clinging to it' : '') : ', ' + nm + ' standing beside it for comparison'}${d.splash ? ', water splashed on the bench' : ''}">${A.defs()}${o}</svg>`; }
 
-function sceneShotBal(){ const s = S(), B = L.balanceState('shot') || {}, A = Art.kit(); let o = A.room(420, 260, 222) + balanceArt(A, 100, 54, B.on);
+function sceneShotBal(){ const s = S(), B = L.balanceState('shot') || {}, A = Art.kit(); let o = A.room(420, 260, 222) + balanceArt(A, 100, 54, B.on, 'shot');
   if (B.on){ o += `<path d="M140 150 h70 l-7 9 h-56 z" fill="${A.plastic()}" stroke="#94a3b8"/>` + pellets(175, 153, 52, 10, Math.round(s.shot.g * 1.6), 2.6); }
   o += `<g>${pellets(331, 214, 52, 40, 60, 3)}${A.jar(300, 160, 62, 62, null, {r: 6, fill: A.glassFill()})}${A.label(331, 240, 'Al shot')}</g>`;
   return `<svg viewBox="0 0 420 260" role="img" aria-label="Analytical balance${B.on ? ' with a weighing boat' + (s.shot.g ? ' holding aluminum shot' : '') : ''}, and a jar of small silvery aluminum pellets">${A.defs()}${o}</svg>`; }

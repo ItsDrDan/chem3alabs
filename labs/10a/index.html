@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 10a Types of Reactions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 10a: run ten test-tube reactions, record your own observations, classify each reaction two ways, and write balanced molecular, complete ionic and net ionic equations.">
-<link rel="stylesheet" href="../../shared/lab.css?v=11">
+<link rel="stylesheet" href="../../shared/lab.css?v=12">
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -42,8 +42,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -600,6 +600,8 @@ function renderRx(el){ const id = S().cur;
    ${benchDone(id) ? notebookHTML(id) : `<p class="tip">📓 Your notebook for this station opens when the bench steps are done.</p>`}
    ${stDone(id) ? fb(`✅ Station ${D.n} is done.`, 'good') + `<div class="btnrow">${nx ? `<button class="btn primary go" id="nxt">Next: Station ${RX[nx].n} →</button>` : `<button class="btn primary go" data-go="clean">All ten stations done: go to clean-up →</button>`}<button class="btn" id="back2">← All stations</button></div>` : ''}`;
   on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); $('station').scrollIntoView(); });
+  /* hands-on: tap the tube (or hold the burner in Station 5) instead of the buttons; the buttons stay for keyboard and screen readers */
+  L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', hold: '#hHeat'}] : []));
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
   wireExtras(id, r);
   on('redo', () => { if (!confirm('Start this station’s bench work over? Your notebook answers stay.')) return; S().rx[id] = {t: 0, notes: [...r.notes, 'Restarted the bench work for this station.'], tests: [], feels: [], temps: [], lits: []}; L.say('Fresh start: clean tube, same reagents.'); save(); rer(); });

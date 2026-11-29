@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 4a Law of Constant Composition · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 4a: heat copper wire with sulfur in a crucible, weigh before and after, find the copper to sulfur mass ratio, and compare it with the rest of the class.">
-<link rel="stylesheet" href="../../shared/lab.css?v=11">
+<link rel="stylesheet" href="../../shared/lab.css?v=12">
 <!-- Exp 4a Law of Constant Composition (FCC CHEM 3A Lab Manual, department edition only). Copper wire + excess sulfur in a porcelain crucible.
      Chemistry: 2 Cu + S → Cu2S (theoretical mass ratio Cu/S = 2(63.55)/32.06 = 3.96; CuS would be 1.98). Excess S burns off as SO2.
      Copper mass by wire size (student's pick): small 0.45-0.65 g, medium 0.80-1.10 g, large 1.30-1.70 g. Crucible 13.9-16.9 g (5a class data).
@@ -26,8 +26,8 @@ table.ctab td,table.ctab th{text-align:center;min-width:44px}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -171,7 +171,7 @@ function sceneSVG(){ const s = S(), A = s.A, W = s.W, R = s.R, C = s.C, O = s.O;
   if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/>`;
   /* analytical balance */
-  o += K.balance({x: 300, y: 248, w: 112, h: 14, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
+  o += K.balance({x: 300, y: 248, w: 112, h: 14, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
   /* top-loader + weigh paper for the sulfur */
   if (W.st === 'paper'){ o += K.balance({x: 254, y: 244, w: 44, h: 18, text: W.paper.toFixed(2) + ' g', lcd: {x: 258, y: 248, w: 36, h: 11, fs: 7.5}, pan: {cx: 276, y: 240, w: 36}}) + `<path d="M258 240 L276 233 L294 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
     if (W.paper > 0) o += `<ellipse cx="276" cy="237" rx="${(4 + 3 * Math.min(1.4, W.paper / 3)).toFixed(1)}" ry="2.6" fill="#f2d13a" stroke="#caa516" stroke-width=".6"/>`; }

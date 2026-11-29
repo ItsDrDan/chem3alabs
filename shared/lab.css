@@ -175,3 +175,22 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .sketches{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}.sketches .sk{margin:4px 0;text-align:center;font-size:12.5px}.sketches .sk svg{display:block;margin:0 auto 4px;border:1px solid #d5dee6;border-radius:6px;background:#fff}
 .main>*,.side>*,.side .body{min-width:0}.side .ref{overflow-x:auto}
 .num.go{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.28)}
+/* hands-on scene layer (Lab.scene): tap, drag and hold things in the picture */
+.scene{position:relative}
+.hotl{position:absolute;inset:0;pointer-events:none}
+.hot{position:absolute;pointer-events:auto;border-radius:12px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:2px solid transparent;transition:outline-color .15s,background .15s}
+.hot.dragx{cursor:grab}.hot.dragging{cursor:grabbing;z-index:3;outline:2px dashed var(--teal);background:rgba(15,118,110,.08)}
+.hot:hover,.hot.on{outline-color:rgba(15,118,110,.75);background:rgba(15,118,110,.07)}
+.hot.go{outline:2px solid rgba(15,118,110,.9);animation:hotpulse 1.6s ease-in-out infinite}
+@keyframes hotpulse{0%,100%{box-shadow:0 0 0 0 rgba(15,118,110,.45)}50%{box-shadow:0 0 0 7px rgba(15,118,110,0)}}
+.hotlab{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .15s}
+.hot:hover .hotlab,.hot.go .hotlab,.hot.dragging .hotlab{opacity:1}
+.dropz{position:absolute;border:2px dashed var(--teal);border-radius:12px;background:rgba(15,118,110,.08);pointer-events:none;display:flex;align-items:flex-start;justify-content:center}
+.dropz span{white-space:nowrap;background:var(--teal);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:7px;margin-top:-11px}
+.dropz.over{background:rgba(15,118,110,.22);border-style:solid}
+.scenehint{font-size:13px;color:var(--muted,#55636f);margin:4px 2px 0}
+@media print{.hotl,.dropz{display:none!important}}
+/* art.js effects */
+.fx-bub{animation:bubrise linear infinite}@keyframes bubrise{from{transform:translateY(0);opacity:.9}85%{opacity:.85}to{transform:translateY(var(--rise));opacity:0}}
+.fx-wisp{animation:wisp 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes wisp{0%{opacity:0;transform:translateY(6px) scale(.9)}35%{opacity:.6}100%{opacity:0;transform:translateY(-14px) scale(1.15)}}
+.fx-flow{animation:flow .5s linear infinite}@keyframes flow{to{stroke-dashoffset:-10}}

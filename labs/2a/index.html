@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 2a Atomic Mass · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 2a: scoop a sample of the bead element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
-<link rel="stylesheet" href="../../shared/lab.css?v=11">
+<link rel="stylesheet" href="../../shared/lab.css?v=12">
 <!-- Exp 2a Atomic Mass (FCC CHEM 3A Lab Manual, department edition). Model: a supply bin of "Fresnocitium" beads with three
      color isotopes. Each color has its own mean bead mass (about 0.04 to 0.13 g, shuffled among the colors per student) with
      2 to 4 % bead-to-bead variation, and a bin abundance of about 20 to 50 %. A full 100-mL beaker holds a number of beads set by
@@ -15,8 +15,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -90,7 +90,7 @@ function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
   o += A.shadow(74, 226, 66, 3) + `<rect x="14" y="128" width="120" height="98" rx="6" fill="${A.glassFill()}" stroke="#64748b" stroke-width="1.6"/>${binBeads()}` + A.hl(19, 134, 220, 3, .55) + `<rect x="10" y="120" width="128" height="10" rx="3" fill="${A.metalV()}" stroke="#64748b"/>
    ${A.label(74, 244, 'Fresnocitium supply bin')}<text x="74" y="255" font-size="9" text-anchor="middle" fill="#475569">${s.binMixed ? 'shaken: evenly mixed' : 'settled: small beads at the bottom'}</text>`;
   /* analytical balance with draft shield */
-  o += A.balance({x: 326, y: 200, w: 88, h: 26, text: L.balanceShown('ana') || '0.0000', lcd: {x: 334, y: 207, w: 50, h: 13, fs: 9}, shield: {x: 330, y: 108, w: 80, h: 92}, pan: {cx: 370, y: 195, w: 48}}) + A.label(370, 244, 'analytical balance');
+  o += A.balance({x: 326, y: 200, w: 88, h: 26, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || '0.0000', lcd: {x: 334, y: 207, w: 50, h: 13, fs: 9}, shield: {x: 330, y: 108, w: 80, h: 92}, pan: {cx: 370, y: 195, w: 48}}) + A.label(370, 244, 'analytical balance');
   /* where the beaker is and what is in it */
   let content = null;
   if (T.scooped && !T.sorted) content = 'mix';
