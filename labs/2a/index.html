@@ -86,10 +86,10 @@ function beakerSVG(x, y, content){ /* x = center, y = bottom */
   o += A.ticks(x + w / 2 - 10, [1, 2, 3, 4].map(k => y - k * 11), 8, {sw: 1});
   return o + A.label(x, y - h - 5, '100 mL', {fs: 8}); }
 function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
-  let o = A.room(420, 164, 226, 96);
+  let o = A.room(420, 210, 226, 58);   /* taller frame: the balance top and the labels fit */
   /* supply bin */
   o += A.shadow(74, 226, 66, 3) + `<rect x="14" y="128" width="120" height="98" rx="6" fill="${A.glassFill()}" stroke="#64748b" stroke-width="1.6"/>${binBeads()}` + A.hl(19, 134, 220, 3, .55) + `<rect x="10" y="120" width="128" height="10" rx="3" fill="${A.metalV()}" stroke="#64748b"/>
-   ${A.label(74, 244, 'Fresnocitium supply bin')}<text x="74" y="255" font-size="9" text-anchor="middle" fill="#475569">${s.binMixed ? 'shaken: evenly mixed' : 'settled: small beads at the bottom'}</text>`;
+   ${A.label(74, 244, 'Fresnocitium supply bin')}${A.label(74, 260, s.binMixed ? 'shaken: evenly mixed' : 'settled: small beads at the bottom', {fs: 8.5, fw: 600})}`;
   /* analytical balance with draft shield */
   o += A.balance({x: 326, y: 200, w: 88, h: 26, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || '0.0000', lcd: {x: 334, y: 207, w: 50, h: 13, fs: 9}, shield: {x: 330, y: 108, w: 80, h: 92}, pan: {cx: 370, y: 195, w: 48}}) + A.label(370, 244, 'analytical balance');
   /* where the beaker is and what is in it */
@@ -106,7 +106,7 @@ function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
       o += `<text x="${px}" y="236" font-size="8.5" font-weight="600" text-anchor="middle" fill="#334155">${NAME[c]}</text>`; }); }
   ANIM = false; KIT = null;
   const what = content === 'mix' ? 'full of mixed beads' : content ? 'holding the ' + NAME[content] + ' atoms' : 'empty';
-  return `<svg viewBox="0 96 420 164" role="img" aria-label="Bench with the Fresnocitium supply bin (${s.binMixed ? 'shaken' : 'settled'}), a sorting tray, an analytical balance, and the 100-mL beaker ${PAN ? 'on the balance' : 'on the bench'}, ${what}.">${A.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 58 420 210" role="img" aria-label="Bench with the Fresnocitium supply bin (${s.binMixed ? 'shaken' : 'settled'}), a sorting tray, an analytical balance, and the 100-mL beaker ${PAN ? 'on the balance' : 'on the bench'}, ${what}.">${A.defs()}${o}</svg>`; }
 function countSVG(c, n){ const A = Art.kit(), sp = 26, cols = 10, rows = Math.ceil(n / cols), W = 20 + cols * sp + 12, H = 16 + rows * sp + (Math.floor((rows - 1) / 5)) * 10;
   let o = ''; for (let i = 0; i < n; i++){ const r = Math.floor(i / cols), k = i % cols; const x = 22 + k * sp + (k >= 5 ? 12 : 0), y = 20 + r * sp + Math.floor(r / 5) * 10;
     o += `<g class="bd" data-bd="${i}"><circle cx="${x}" cy="${y}" r="11.5" fill="transparent"/><circle cx="${x}" cy="${y}" r="9.5" fill="${A.bead(FILL[c])}" stroke="${EDGE[c]}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c === 'k' ? '#555' : '#fff'}" opacity=".8"/></g>`; }
