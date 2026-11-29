@@ -36,7 +36,7 @@
 .hp>div{height:100%;background:linear-gradient(90deg,#b3261e,#e0b24c);transition:width .4s}
 textarea.scr{min-height:70px;font-size:16px}
 table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
-.ch td,.ch th{font-size:13.5px}.ch td.hl{background:#fff4c2;outline:2px solid #b7791f;outline-offset:-2px;font-weight:800}
+.ch td,.ch th{font-size:13.5px}.tapdice{cursor:pointer}.tapdice:hover{filter:drop-shadow(0 0 6px rgba(15,118,110,.5))}.fprev{font-size:20px;font-weight:700;margin:4px 2px 0;min-height:28px;letter-spacing:.02em}.fprev .ph{font-size:13px;font-weight:500;color:var(--muted)}.ch td.hl{background:#fff4c2;outline:2px solid #b7791f;outline-offset:-2px;font-weight:800}
 .rules{margin:4px 0 8px;padding-left:20px}.rules li{margin:2px 0}
 #report td{white-space:normal}
 </style>
@@ -393,7 +393,14 @@ function fieldHTML(k){ const D = DEF(k), c = CK(k);
   if (D.kind === 'choice') return `<div class="fld ${c.ok ? 'done' : ''}"><div class="lab2" id="lb_${k}">${esc(D.lab)}${SA(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${D.opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
       return `<button class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}</div>`;
   if (c.ok) return `<div class="fld done"><div class="lab2">${esc(D.lab)}</div><div class="ans">${dispK(k)}${SA(k)}</div>${footHTML(k)}</div>`;
-  return `<div class="fld"><label class="f" for="t_${k}">${esc(D.lab)}</label><div class="inline"><input class="num ${c.t ? 'no' : ''}" id="t_${k}" ${D.num ? 'inputmode="numeric"' : ''} enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(c.v || '')}"><button class="btn primary" data-kc="${k}" aria-label="Check ${esc(D.lab)}">✓ Check</button></div>${footHTML(k)}</div>`; }
+  return `<div class="fld"><label class="f" for="t_${k}">${esc(D.lab)}</label><div class="inline"><input class="num ${c.t ? 'no' : ''}" id="t_${k}" ${D.num ? 'inputmode="numeric"' : ''} enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(c.v || '')}"><button class="btn primary" data-kc="${k}" aria-label="Check ${esc(D.lab)}">✓ Check</button></div>${D.fmt === 'formula' || D.fmt === 'ion' ? `<div class="fprev" id="fp_${k}" aria-hidden="true">${prevFm(c.v || '', D.fmt)}</div>` : ''}${footHTML(k)}</div>`; }
+/* live preview of what was typed, the way it would be written: subscripts for counts, superscript charges (not checked, just shown) */
+function prevFm(t, kind){ t = String(t || '').trim(); if (!t) return '<span class="ph">Your formula will show here</span>';
+  const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = {'0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻'};
+  let body = t, chg = '';
+  if (kind === 'ion'){ const m = /^(.*?)(?:\s+|\^)?(\d*[+-])$/.exec(t); if (m && m[1]){ body = m[1]; chg = m[2]; } }
+  const out = body.replace(/([A-Za-z)\]])(\d+)/g, (_, a, d) => a + d.split('').map(x => SUB[+x]).join(''));
+  return esc(out) + (chg ? '<span class="sup">' + esc(chg.split('').map(x => SUP[x] || x).join('')) + '</span>' : ''); }
 function afterAnswer(k, wasOk, fromKey){ const c = CK(k), p = phOfK(k), y = scrollY;
   if (c.ok && !wasOk && p !== 'fin'){ const i = +/^\w(\d+)_/.exec(k)[1]; if (rowDone(p, i)) S().justDone = {p, i}; }
   save(); L.render(); scrollTo(0, y);
@@ -402,7 +409,7 @@ function afterAnswer(k, wasOk, fromKey){ const c = CK(k), p = phOfK(k), y = scro
 function doCheck(k, fromKey){ const el = $('t_' + k), c = CK(k), D = DEF(k); if (el) c.v = el.value; const was = c.ok; const r = D.check(c.v);
   if (r.empty) c.fb = fb(r.msg, 'bad'); else if (r.ok) passK(k, r.note); else failK(k, r.msg, r.tags); afterAnswer(k, was, fromKey); }
 function wireFields(root){
-  root.querySelectorAll('input.num[id^="t_"]').forEach(el => { const k = el.id.slice(2); el.oninput = () => { CK(k).v = el.value; save(); };
+  root.querySelectorAll('input.num[id^="t_"]').forEach(el => { const k = el.id.slice(2); el.oninput = () => { CK(k).v = el.value; save(); const pv = $('fp_' + k); if (pv) pv.innerHTML = prevFm(el.value, DEF(k).fmt); };
     el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); doCheck(k, true); } }; });
   root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => doCheck(b.dataset.kc));
   root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = DEF(k).hints(); c.h = Math.min(H.length, (c.h || 0) + 1); const ph = S().help[phOfK(k)]; ph.h++;
@@ -480,7 +487,7 @@ function renderPhase(el, p){ const P = PH[p], R = rows(p), i = curIdx(p), jd = S
     const st = [['Roll ' + P.dice, !!r && !roll], ['Fill in every box of row ' + n, false]];
     card = `<div class="rowcard"><h3>Row ${n} <span class="pill">${nDone(p)}/${P.n} rows done</span></h3><ol class="steps">${st.map(([t, ok], j) => `<li class="${ok ? 'ok' : j === st.findIndex(x => !x[1]) ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
     if (jd && jd.p === p && jd.i === i - 1) card += fb(`✅ Row ${n - 1} is complete.`, 'good');
-    if (!r) card += `<div class="btnrow"><button class="btn primary go" id="roll">🎲 Roll ${P.dice} for row ${n}</button></div>`;
+    if (!r) card += `<div class="dice tapdice" id="dtap" aria-hidden="true" title="Tap the dice to roll">${diceHTML(p, Array(P.nd).fill(P.sides)).replace(/>\d+</g, '>?<')}</div><div class="btnrow"><button class="btn primary go" id="roll">🎲 Roll ${P.dice} for row ${n}</button></div>`;
     else if (roll) card += `<div class="dice" id="dice" aria-hidden="true">${diceHTML(p, ROLLING.show, true)}</div><p class="tip" role="status">Rolling…</p>`;
     else card += `<div class="dice">${diceHTML(p, r.d)}</div>${r.re.length ? `<p class="tip">🔁 ${r.re.join(' ')}</p>` : ''}<p class="rollres">${rollResult(p, r.d)}</p>
       <div class="fgrid">${rowKeys(p, i).map(fieldHTML).join('')}</div>`;
@@ -489,6 +496,7 @@ function renderPhase(el, p){ const P = PH[p], R = rows(p), i = curIdx(p), jd = S
     <h3>Your table</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Your ${P.title} table">${tableHTML(p)}</div>${p === 'mol' ? '<p class="tip">* Prefixes for the number of atoms (mono, di, tri, tetra...).</p>' : ''}
     <details class="panel" id="dchart" ${cr && !cRoll && p === 'ionic' ? 'open' : ''}><summary><b>🎲 Dice chart</b></summary>${chartHTML(p, cr && !cRoll ? cr.d : null)}</details>`;
   wireFields(el);
+  const dt = $('dtap'); if (dt) dt.onclick = () => { const rb = $('roll'); if (rb) rb.click(); };   /* tap the dice themselves to roll */
   on('roll', () => { const nr = newRoll(p, R); if (!nr) return; R.push({d: nr.d, re: nr.re}); S().justDone = null; save();
     if (L.reduceMotion()){ rer(); focusFirst(); return; }
     ROLLING = {p, show: nr.d.map(() => ri(P.sides))}; rer(); let n = 0;
