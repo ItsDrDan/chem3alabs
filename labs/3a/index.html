@@ -17,6 +17,7 @@
      direction" mistake); it is flagged and must be re-read. Moving the spectroscope after aiming swings the aim 3 steps off (lines fade).
      Rydberg: 1/λ = R_H(1/nf² − 1/ni²), R_H = 1.097 × 10^7 m⁻¹. Pure functions are tested by selfTest(). -->
 <style>
+.aimz{position:absolute;cursor:ew-resize;touch-action:none;border-radius:10px;z-index:2}.aimz:hover,.aimz.on{outline:2px solid rgba(47,127,193,.8);background:rgba(47,127,193,.08)}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
 .pk .btn{text-align:left;display:grid;gap:2px;min-height:58px}
 .pk .btn small{font-weight:600;color:var(--muted);font-size:12.5px}
@@ -41,7 +42,7 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=3"></script>
+<script src="../../shared/art.js?v=4"></script>
 <script src="../../shared/lab.js?v=12"></script>
 <script>
 'use strict';
@@ -195,6 +196,19 @@ function aimHTML(id){ const l = lamp(id); return `<p class="live" aria-live="pol
   <div class="btnrow"><button class="btn ${l.aim === 0 ? 'go' : ''}" id="aOK">The slit is on the brightest part ✓</button></div>`; }
 function wireAim(id){ const l = lamp(id);
   on('aL', () => { l.aim = Math.max(-4, l.aim - 1); L.say(''); save(); rer(); }); on('aR', () => { l.aim = Math.min(4, l.aim + 1); L.say(''); save(); rer(); });
+  /* drag to aim: slide across the lamp in the picture; the slit (blue circle) follows, the lines brighten as it reaches the middle */
+  const sc = document.querySelector('#station .scene'), sv = sc && sc.querySelector(':scope > svg');
+  if (sc && sv && l.on){ let hz = sc.querySelector('.aimz'); if (!hz){ hz = document.createElement('div'); hz.className = 'aimz'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to aim the slit'; sc.appendChild(hz); }
+    const map = () => { const v = sc.querySelector(':scope > svg'), R = v.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 360, R.height / 96); return {k, ox: R.left - E.left + (R.width - 360 * k) / 2, oy: R.top - E.top + (R.height - 96 * k) / 2, R}; };
+    const place = () => { const m = map(); Object.assign(hz.style, {left: (m.ox + 226 * m.k) + 'px', top: (m.oy + 2 * m.k) + 'px', width: (120 * m.k) + 'px', height: Math.max(44, 56 * m.k) + 'px'}); };
+    place(); requestAnimationFrame(place);
+    const setAt = cx => { const m = map(), x = (cx - m.R.left - (m.R.width - 360 * m.k) / 2) / m.k, a = clamp(Math.round((x - 286) / 13), -4, 4) || 0; if (a === l.aim) return; l.aim = a;
+      const v = sc.querySelector(':scope > svg'); if (v) v.outerHTML = benchSVG(id); const lv = document.querySelector('#station .live'); if (lv) lv.textContent = AIMT[Math.min(4, Math.abs(a))] + (a ? ` The slit points to the ${a < 0 ? 'left' : 'right'} of the tube.` : ''); };
+    let dn = false;
+    hz.onpointerdown = e => { e.preventDefault(); dn = true; try { hz.setPointerCapture(e.pointerId); } catch (_) {} hz.classList.add('on'); setAt(e.clientX); };
+    hz.onpointermove = e => { if (dn) setAt(e.clientX); };
+    hz.onpointerup = hz.onpointercancel = hz.onlostpointercapture = () => { if (!dn) return; dn = false; hz.classList.remove('on'); save(); rer(); };
+    hz.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); }
   on('aOK', () => { if (l.aim !== 0){ L.say('The spectrum is still dim. Turn the spectroscope until the lines are as bright as they get.', 'warn'); return; } l.aimed = 1; L.say('Aimed. The lines are bright and sharp.', 'ok'); save(); rer(); }); }
 /* what is under the hairline */
 function underHair(id){ const l = lamp(id), d = dataOf(id), o = optsFor(id), hv = scaleAt(l.u, env().rev);

@@ -69,7 +69,8 @@ function kit(){
     /* label: a small white chip with the text, readable on the wall and on the bench front */
     label: (x, y, t, o = {}) => { const fs = Math.max(o.fs || 10, 9.5), w = String(t).length * fs * .54 + fs * .9, h = fs * 1.42, a = o.anchor || 'middle', x0 = a === 'middle' ? x - w / 2 : a === 'end' ? x - w : x;
       const tx = a === 'middle' ? x : a === 'end' ? x - fs * .45 : x + fs * .45;
-      return (o.chip === false ? '' : `<rect x="${n(x0)}" y="${n(y - fs * 1.02)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" fill="#fff" fill-opacity=".9" stroke="#9fb0bf" stroke-width=".6"/>`)
+      const lt = o.fill ? (c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2])(rgb(o.fill)) / 255 > .6 : false;   /* light text (a dark room): a dark chip */
+      return (o.chip === false ? '' : `<rect x="${n(x0)}" y="${n(y - fs * 1.02)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" fill="${lt ? '#0f1a24' : '#fff'}" fill-opacity="${lt ? .78 : .9}" stroke="${lt ? '#475569' : '#9fb0bf'}" stroke-width=".6"/>`)
         + `<text x="${n(tx)}" y="${n(y)}" font-size="${fs}" font-weight="${o.fw || 650}" text-anchor="${a}" fill="${o.fill || '#24323f'}" letter-spacing=".01em">${esc(t)}</text>`; },
     glass: (d, o = {}) => `<path d="${d}" fill="${o.fill || K.glassFill()}" stroke="${o.stroke || GL}" stroke-width="${o.sw || 1.5}" stroke-linejoin="round" stroke-linecap="round"${o.op != null ? ` opacity="${o.op}"` : ''}/>`,
     hl: (x, y1, y2, w = 3, op = .8) => y2 - y1 > 1 ? `<rect x="${n(x)}" y="${n(y1)}" width="${n(w)}" height="${n(y2 - y1)}" rx="${n(w / 2)}" fill="${K.hlFill()}" opacity="${op}"/>` : '',
