@@ -15,6 +15,7 @@
      Grading of connectivity is by graph isomorphism (element labels + bond orders) against the intended structure, so any
      atom order is accepted and isomers (HNCO for HOCN) are told apart. -->
 <style>
+[data-add],.ab[data-w="area"]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* a drag starting on a ball or atom moves it, not the page */
 body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{outline:3px solid var(--teal);outline-offset:2px}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0}
 .pk .btn{text-align:left;display:grid;gap:1px;min-height:50px;padding:6px 8px;font-size:15px}
@@ -554,6 +555,8 @@ const ui = key => UIS[key] || (UIS[key] = {sel: null, tool: 'bond', hist: [], ms
 let BD = null, DR = null;
 const atomAt = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest && e.closest('[data-a][data-w="area"]'); };
 function dragStart(e, kind, val){ if (e.button > 0 || !BD || BD.U.tool === 'lp' || BD.U.tool === 'rm' || BD.ctx.mode === 'lp') return; DR = {kind, val, x: e.clientX, y: e.clientY, on: false}; }
+/* iPhone: a drag that began on a ball or atom must not scroll the page (taps still click: only moves are stopped) */
+document.addEventListener('touchmove', e => { if (DR && e.cancelable) e.preventDefault(); }, {passive: false});
 window.addEventListener('pointermove', e => { if (!DR || !BD) return; if (!DR.on && Math.hypot(e.clientX - DR.x, e.clientY - DR.y) > 10){ DR.on = true; document.body.classList.add('bonddrag'); }
   if (!DR.on) return; BD.root.querySelectorAll('.dropover').forEach(x => x.classList.remove('dropover')); const t = atomAt(e.clientX, e.clientY); if (t && !(DR.kind === 'atom' && +t.dataset.a === DR.val)) t.classList.add('dropover'); });
 window.addEventListener('pointerup', e => { if (!DR || !BD) return; const D = DR; DR = null; document.body.classList.remove('bonddrag'); BD.root.querySelectorAll('.dropover').forEach(x => x.classList.remove('dropover')); if (!D.on) return;
