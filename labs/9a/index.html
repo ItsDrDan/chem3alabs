@@ -153,8 +153,8 @@ function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
   on('bn', () => { B.near = true; B.level = +(-rnd(0.2, 0.5)).toFixed(3); save(); L.render(); });
   on('bfm', () => L.fillMark({title: 'Fill flask B to the mark', label: '25-mL flask neck', tint: '#fbcfe8', px: 330, level: B.level, kind: 'flask', tol: 0.03, rate: 0.35,
     onLevel: l => { B.level = l; save(); }, onClose: () => L.render(),
-    onOver: l => { const keep = {label: B.label, empty: B.empty}; Object.assign(B, fresh().B, keep); offPan(); s.notes.push(`Solution B: filled ${l.toFixed(2)} mL past the mark, so it was poured out and made again.`);
-      L.say('Flask B was filled past the line. You poured it out, rinsed and dried the flask, and are making Solution B again: pipet 10.00 mL of Solution A into it.', 'warn'); save(); L.render(); },
+    onOver: l => { const keep = {label: B.label}; Object.assign(B, fresh().B, keep); offPan(); s.notes.push(`Solution B: filled ${l.toFixed(2)} mL past the mark, so it was poured out and made again, starting from weighing the empty flask.`);
+      L.say('Flask B was filled past the line. You poured it out, rinsed and dried the flask, and are making Solution B again, starting from weighing the empty flask B.', 'warn'); save(); L.render(); },
     done: (l, info) => { B.level = l; B.set = true; if (info.parallax) s.notes.push(`Solution B: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the mark. Stopper it and mix.', 'ok'); save(); L.render(); }}));
   on('binv', () => { B.inverts++; save(); L.render(); });
 }

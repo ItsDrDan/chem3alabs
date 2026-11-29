@@ -391,10 +391,10 @@ function renderFlask(el){ const s = S(), F = s.F, e = s.env; const st = F.st;
     Object.assign(F, F0, {st: 'salt', empty: F.empty}); saltBalInit = false; const Bs = L.balanceState('salt'); if (Bs){ Bs.on = false; Bs.tare = 0; Bs.recent = []; }
     s.notes.push(`Part 3: filled the stock flask ${l.toFixed(2)} mL past the mark, so it was poured out and made again.`);
     L.say('The stock flask was filled past the line. You poured it out, rinsed and dried the flask, and are starting the stock again from weighing the salt. (Your empty-flask mass still counts.)', 'warn'); save(); L.render(); }));
-  on('fm2', () => fillTo('level2', 'Fill the second flask to the mark', '#fecaca', 'inv2', l => {
-    Object.assign(F, {st: 'pip', pip: 'empty', plev: 0, blown: false, deliv: 0, near2: false, level2: null, inverts2: 0});
-    s.notes.push(`Part 3: filled the second flask ${l.toFixed(2)} mL past the mark, so the dilution was made again.`);
-    L.say('The second flask was filled past the line. You poured it out, rinsed it, and are making the dilution again: pipet 10.00 mL of stock into it.', 'warn'); save(); L.render(); }));
+  on('fm2', () => fillTo('level2', 'Fill the second flask to the mark', '#fecaca', 'inv2', l => { const F0 = fresh().F;
+    Object.assign(F, F0, {st: 'salt', empty: F.empty}); saltBalInit = false; const Bs = L.balanceState('salt'); if (Bs){ Bs.on = false; Bs.tare = 0; Bs.recent = []; }
+    s.notes.push(`Part 3: filled the second flask ${l.toFixed(2)} mL past the mark, so the stock and the dilution were made again, starting from weighing the salt.`);
+    L.say('The second flask was filled past the line. You poured out both flasks, rinsed and dried them, and are starting the stock again from weighing the salt, then the dilution. (Your empty-flask mass still counts.)', 'warn'); save(); L.render(); }));
   on('inv', () => { F.inverts++; if (F.inverts >= 10){ F.mixed = true; L.say('Mixed: 10 inversions. The color is even all the way through.', 'ok'); go('full'); return; } save(); L.render(); });
   on('skip', () => { F.mixed = false; s.notes.push(`Part 3: inverted the stock only ${F.inverts} times.`); L.say('The color is streaky near the bottom: the stock is not evenly mixed yet.', 'warn'); go('full'); });
   on('pd', () => { F.pip = 'above'; F.plev = +rnd(0.05, 0.12).toFixed(3); L.say('Stock drawn above the line slowly, finger over the top. (Never draw liquid into the bulb.)', ''); save(); L.render(); });
