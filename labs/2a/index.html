@@ -11,6 +11,7 @@
      Sorting quickly can roll a few beads off the tray (they were in the Nature's Mix weighing but are never weighed or counted). -->
 <style>
 .cnt svg{display:block;width:100%;max-width:340px;height:auto;margin:6px 0}
+.cnt svg .bd{cursor:pointer}.cnt svg .bd.moved{opacity:.22}.cnt .cntbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
 .det td,.det th{font-size:14px}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
@@ -108,7 +109,7 @@ function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
   return `<svg viewBox="0 96 420 164" role="img" aria-label="Bench with the Fresnocitium supply bin (${s.binMixed ? 'shaken' : 'settled'}), a sorting tray, an analytical balance, and the 100-mL beaker ${PAN ? 'on the balance' : 'on the bench'}, ${what}.">${A.defs()}${o}</svg>`; }
 function countSVG(c, n){ const A = Art.kit(), sp = 26, cols = 10, rows = Math.ceil(n / cols), W = 20 + cols * sp + 12, H = 16 + rows * sp + (Math.floor((rows - 1) / 5)) * 10;
   let o = ''; for (let i = 0; i < n; i++){ const r = Math.floor(i / cols), k = i % cols; const x = 22 + k * sp + (k >= 5 ? 12 : 0), y = 20 + r * sp + Math.floor(r / 5) * 10;
-    o += `<circle cx="${x}" cy="${y}" r="9.5" fill="${A.bead(FILL[c])}" stroke="${EDGE[c]}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c === 'k' ? '#555' : '#fff'}" opacity=".8"/>`; }
+    o += `<g class="bd" data-bd="${i}"><circle cx="${x}" cy="${y}" r="11.5" fill="transparent"/><circle cx="${x}" cy="${y}" r="9.5" fill="${A.bead(FILL[c])}" stroke="${EDGE[c]}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c === 'k' ? '#555' : '#fff'}" opacity=".8"/></g>`; }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The ${NAME[c]} atoms laid out in rows of ten, with a gap after the fifth bead in each row, so you can count them.">${A.defs()}${o}</svg>`; }
 
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
@@ -136,7 +137,7 @@ function renderTrial(el, t){ CUR = t; const s = S(), T = s.tr[t], e = s.env;
   else if (phase){ const c = phase, n = T.beads[c].length;
     ctl = `<div class="panel cnt"><h3>🔢 Count the ${NAME[c]} atoms</h3><p class="tip">They are laid out in rows of 10. Count carefully, then double-check.</p>
       <div class="inline"><div><label class="f" for="cntIn">📝 Number of ${NAME[c]} atoms</label><input class="num" id="cntIn" inputmode="numeric" autocomplete="off"></div><button class="btn primary" id="cntRec">Record</button></div>
-      <div id="cntFb" aria-live="polite"></div>${countSVG(c, n)}</div>`; }
+      <div id="cntFb" aria-live="polite"></div><div class="cntbar"><span>Tip: tap each bead as you count it, to push it aside (it fades).</span><button class="btn" id="cntReset" style="min-height:36px;padding:4px 10px">Put them all back</button></div>${countSVG(c, n)}</div>`; }
   else if (!T.returned) ctl = `<div class="btnrow"><button class="btn go" id="ret">Pour all the atoms back into the supply bin</button></div>`;
   const next = t === 0 ? (trialDone(0) ? fb('✅ Trial 1 is done.', 'good') + L.nextBtn('t2', 'Go to Trial 2') : '') : (trialDone(1) ? fb('✅ Both trials are done.', 'good') + L.nextBtn('calc', 'Go to the calculations') : '');
   el.innerHTML = `<h2>${t === 0 ? '🔴' : '⚫'} Trial ${t + 1}</h2><p class="tip">${t === 0 ? 'Scoop a sample of Fresnocitium, then weigh and count each isotope.' : 'Same procedure, same beaker, a new scoop.'}</p>
@@ -157,7 +158,17 @@ function renderTrial(el, t){ CUR = t; const s = S(), T = s.tr[t], e = s.env;
     const rec = () => { const raw = ci.value.trim(); if (!/^\d+$/.test(raw)){ $('cntFb').innerHTML = fb('Type a whole number.', 'bad'); return; }
       T.tries[c]++; if (+raw !== n){ save(); $('cntFb').innerHTML = fb(`That does not match. Count again${T.tries[c] >= 2 ? ': count the full rows of 10 first, then the beads in the last row' : ''}.`, 'bad'); return; }
       T.cnt[c] = n; L.say(`Recorded <b>${n}</b> ${NAME[c]} atoms.`, 'ok'); save(); L.render(); };
-    $('cntRec').onclick = rec; ci.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); rec(); } }; }
+    $('cntRec').onclick = rec; ci.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); rec(); } };
+    /* counting by hand: tap or drag across beads to push them aside; no tally is shown, the count is the student's own */
+    const box = el.querySelector('.cnt svg'); let painting = false;
+    const hit = ev => { const g = ev.target.closest && ev.target.closest('.bd'); if (g) g.classList.add('moved'); };
+    if (box){ box.addEventListener('pointerdown', ev => { painting = true; hit(ev); }); box.addEventListener('pointerover', ev => { if (painting) hit(ev); }); window.addEventListener('pointerup', () => { painting = false; });
+      on('cntReset', () => box.querySelectorAll('.bd.moved').forEach(g => g.classList.remove('moved'))); } }
+  /* hands-on bench: tap the bin to shake or scoop, drag the beaker onto the balance, tap the tray to sort, tap the bin to pour the atoms back */
+  const onPanNow = !!(L.balanceState('ana') || {}).on;
+  L.scene(el.querySelector('.scene'), [{box: [14, 126, 120, 100], label: 'Supply bin', tap: ['#shk', '#scp', '#ret']},
+    {box: [262, 186, 48, 42], label: 'Beaker', below: true, drag: onPanNow ? [] : [{to: [322, 150, 96, 76], btn: '[data-bp="ana"]', label: 'the balance'}]},
+    {box: [148, 196, 108, 32], label: 'Sorting tray', tap: '#srt'}]);
 }
 
 function notebook(){ const s = S(), [a, b] = s.tr; const c = v => esc(v || ''), n = (T, k) => T.cnt[k] ? T.cnt[k] : '';
