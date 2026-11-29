@@ -19,6 +19,10 @@
 .findbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
 .findbar .big{font-size:20px;font-weight:800}
 .hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.valve{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:4px 0 2px}.valve small{font-weight:700;color:var(--muted);font-size:12.5px}
+.valve input{width:100%;height:44px;accent-color:var(--teal)}.vtx{font-weight:800;margin:0 0 4px}
+.scock{position:absolute;cursor:ew-resize;touch-action:none;border-radius:10px}.scock:hover,.scock.on{outline:2px solid rgba(15,118,110,.75);background:rgba(15,118,110,.07)}
+@media(max-width:900px){.bench.titr .scene{position:sticky;top:0;z-index:3}.bench.titr .scene svg{max-height:34vh}}
 .hold[aria-pressed="true"]{background:#d9f2ee;box-shadow:inset 0 0 0 3px var(--teal)}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid #0003}
 .live{font-weight:700;margin:6px 0 0}
@@ -163,7 +167,9 @@ function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bT
   o += k.glass('M200 16 V228 H212 V16', {sw: 1.4}) + k.rim(199.3, 212.7, 16, {sw: 2.2}) + k.hl(202.4, 20, 224, 1.8, .85);
   for (let r = 0; r <= 50; r++){ const yy = y(r); o += `<line x1="200" x2="${r % 5 ? 204 : 207}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width="${r % 5 ? .7 : 1}"/>`; if (r % 10 === 0) o += `<text x="196" y="${yy + 3}" font-size="8" font-weight="600" text-anchor="end" fill="#22303c">${r}</text>`; }
   /* stopcock + tip */
-  const open = B.open; o += k.stopcock({cx: 206, y: 228, w: 16, h: 8, open, lo: 26, lc: 40, t: 4});
+  const VR = vRate(VALVE), open = B.open || VR.k !== 'closed';
+  o += VALVE > 0 ? `<g transform="rotate(${(-88 * VALVE / 100).toFixed(1)} 206 232)">${k.stopcock({cx: 206, y: 228, w: 16, h: 8, open: false, lo: 26, lc: 40, t: 4})}</g>` : k.stopcock({cx: 206, y: 228, w: 16, h: 8, open, lo: 26, lc: 40, t: 4});
+  if (VR.k === 'stream') o += k.stream('M206 253 L206 284', bc, 2.4);
   o += k.glass('M202 236 L205 253 H207 L210 236', {sw: 1.3});
   if (B.tip > 0){ const f = clamp(B.tip / S().env.drop, 0, 1), r = 1.2 + 3.2 * Math.sqrt(f), cy = 255 + 3 * Math.sqrt(f); o += `<circle cx="206" cy="${cy}" r="${r}" fill="${k.liq(bc, .85)}" stroke="${Art.dark(bc, .4)}" stroke-width=".6"/><circle cx="${205 - r * .3}" cy="${cy - r * .35}" r="${r * .3}" fill="#fff" opacity=".8"/>`; }
   if (B.funnel) o += k.glass('M190 2 H222 L209 16 V24 H203 V16 Z', {sw: 1.3}) + `<path d="M194 4 L204 14" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
@@ -187,7 +193,33 @@ function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bT
   o += k.washBottle(330, 210);
   const desc = `Buret on a bench post${B.R != null ? ', filled with ' + (B.bc || '') + ' water' : ', empty'}. Stopcock ${open ? 'open' : 'closed'}.${B.funnel ? ' Funnel on top.' : ''}${B.bubble > 0 ? ' An air bubble is in the tip.' : ''}${showFlask ? ' Erlenmeyer flask under the tip.' : ''}`;
   return `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
-const redrawBuret = () => { const sc = $('scn'); if (sc) sc.innerHTML = buretSVG(); };
+const redrawBuret = () => { const sc = $('scn'); if (!sc) return; const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = buretSVG(); else sc.innerHTML = buretSVG(); };   /* keeps the stopcock handle overlay */
+/* the stopcock as a real valve (same feel as Exp 12b): a little open, a drop grows on the tip and falls (faster as it opens); past halfway, a stream */
+let VALVE = 0, VLOOP = 0;
+const vRate = v => { const p = v / 100; if (p < 0.06) return {k: 'closed'}; if (p < 0.5) return {k: 'drops', per: 0.4 + (p - 0.06) / 0.44 * 4.6}; return {k: 'stream', mL: 0.9 * (0.15 + 0.85 * (p - 0.5) / 0.5)}; };
+const vText = v => { const R = vRate(v); return R.k === 'closed' ? 'Closed' : R.k === 'drops' ? `Dripping: about ${R.per < 1 ? 'one drop every ' + (1 / R.per).toFixed(1) + ' s' : (Math.round(R.per) === 1 ? 'one drop' : Math.round(R.per) + ' drops') + ' each second'}` : R.mL > 0.65 ? 'Wide open: a fast stream' : 'Open: a steady stream'; };
+const valveHTML = () => `<div class="grp">Stopcock: turn it (drag the slider, or drag the stopcock in the picture)</div>
+  <div class="valve"><small>Closed</small><input type="range" id="valve" min="0" max="100" step="1" value="${VALVE}" aria-label="Stopcock: how far it is turned open" aria-valuetext="${esc(vText(VALVE))}"><small>Wide open</small></div>
+  <p class="vtx" id="vtx" aria-live="polite">${esc(vText(VALVE))}</p>`;
+/* each step decides what the flow means: onFlow(dv mL, stream?) and onDrop() when a drop falls; onClose() when the valve is turned shut */
+function wireValve(B, e, h){ const vi = $('valve'); if (!vi) return;
+  const set = v => { const was = VALVE; VALVE = clamp(Math.round(v), 0, 100); if (+vi.value !== VALVE) vi.value = VALVE; vi.setAttribute('aria-valuetext', vText(VALVE)); const vt = $('vtx'); if (vt) vt.textContent = vText(VALVE);
+    if (VALVE && !VLOOP) loop(); if (was && !VALVE && h.onClose) h.onClose(); else redrawBuret(); };
+  const loop = () => { let last = performance.now();
+    VLOOP = setInterval(() => { const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000); last = now; const R = vRate(VALVE);
+      if (!$('valve') || R.k === 'closed'){ clearInterval(VLOOP); VLOOP = 0; if (!$('valve')) VALVE = 0; save(); return; }
+      if (R.k === 'drops'){ tipGrow(B, e.drop * R.per * dt); if (B.tip >= e.drop){ tipIn(B); if (h.onDrop) h.onDrop(); } }
+      else { if (B.tip > 0) tipIn(B); if (h.onFlow) h.onFlow(R.mL * dt * rnd(0.95, 1.05)); }
+      redrawBuret(); if (h.live) h.live(); }, 50); };
+  vi.oninput = () => set(+vi.value);
+  const sc = $('scn'), svg = sc && sc.querySelector('svg'); if (!svg) return; let hz = sc.querySelector('.scock'); if (!hz){ hz = document.createElement('div'); hz.className = 'scock'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to turn the stopcock'; sc.appendChild(hz); }
+  const R0 = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), kk = Math.min(R0.width / 420, R0.height / 300), ox = R0.left - E.left + (R0.width - 420 * kk) / 2, oy = R0.top - E.top + (R0.height - 300 * kk) / 2;
+  Object.assign(hz.style, {left: (ox + 184 * kk) + 'px', top: (oy + 216 * kk) + 'px', width: Math.max(44, 44 * kk) + 'px', height: Math.max(44, 32 * kk) + 'px'});
+  let d0 = null;
+  hz.onpointerdown = ev => { ev.preventDefault(); try { hz.setPointerCapture(ev.pointerId); } catch (_) {} d0 = {x: ev.clientX, v: VALVE}; hz.classList.add('on'); };
+  hz.onpointermove = ev => { if (d0) set(d0.v + (ev.clientX - d0.x) * 0.8); };
+  hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); };
+  hz.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, {passive: false}); }
 const about = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
 const soFar = v => v < 0.25 ? 'Added so far: just a few drops' : 'Added so far: about ' + about(v) + ' mL';
 
@@ -216,20 +248,20 @@ function renderBuret(el){ const s = S(), B = s.B, e = s.env; const st = B.st;
      <div class="btnrow"><button class="btn ${B.cyl >= 20 && B.cyl <= 30 ? 'go' : ''}" id="rdC" ${B.cyl > 0 ? '' : 'disabled'}>🔍 Read the graduated cylinder</button></div>`;
   else if (st === 'xfer') ctl = `<div class="btnrow"><button class="btn go" id="xf">Pour the water into a clean Erlenmeyer flask</button></div>`;
   else if (st === 'fcolor') ctl = `<div class="grp">Add 1 drop of a different color to the flask</div>${colorBtns('fcl', B.bc)}`;
-  else if (st === 'five') ctl = `<p class="tip">Press and hold to open the stopcock all the way. Let go to close it. (Keyboard: hold Space.)</p>
-     <div class="btnrow"><button class="btn go hold" id="hold" aria-pressed="false">Hold: stopcock wide open</button></div><p class="live" id="live">${B.five ? soFar(B.five) : ''}</p>
+  else if (st === 'five') ctl = `<p class="tip">Open the stopcock all the way and add about 5 mL while swirling, then close it.</p>${valveHTML()}
+     <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn ${VALVE ? '' : 'go'} hold" id="hold" aria-pressed="false">Hold: stopcock wide open</button></div><p class="live" id="live">${B.five ? soFar(B.five) : ''}</p>
      <div class="btnrow"><button class="btn ${B.five >= 4 ? 'go' : ''}" id="d5" ${B.five > 0 ? '' : 'disabled'}>Done: about 5 mL added</button></div>`;
-  else if (st === 'drop') ctl = `<p class="tip">Skill check 1. Press and hold to open the stopcock just barely: the water comes out one drop at a time. Add about 1 mL.</p>
-     <div class="btnrow"><button class="btn go hold" id="hold" aria-pressed="false">Hold: stopcock barely open</button></div><p class="live" id="live" aria-live="polite">Drops: ${B.drops}</p>
+  else if (st === 'drop') ctl = `<p class="tip">Skill check 1. Open the stopcock just barely, so the water comes out one drop at a time. Add about 1 mL (about 20 drops), then close it.</p>${valveHTML()}
+     <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn ${VALVE ? '' : 'go'} hold" id="hold" aria-pressed="false">Hold: stopcock barely open</button></div><p class="live" id="live" aria-live="polite">Drops: ${B.drops}</p>
      <div class="btnrow"><button class="btn" id="d1" ${B.drops ? '' : 'disabled'}>Done: about 1 mL added</button></div>`;
-  else if (st === 'half') ctl = `<p class="tip">Skill check 2. Hold to open the stopcock a crack. A drop grows on the tip. Let go when it is about <b>half</b> a drop, before it falls.</p>
-     <div class="btnrow"><button class="btn go hold" id="hold" aria-pressed="false">Hold: open a crack</button></div><p class="live" id="live"></p>`;
+  else if (st === 'half') ctl = `<p class="tip">Skill check 2. Open the stopcock a crack. A drop grows on the tip. Close it when the drop is about <b>half</b> size, before it falls.</p>${valveHTML()}
+     <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn ${VALVE ? '' : 'go'} hold" id="hold" aria-pressed="false">Hold: open a crack</button></div><p class="live" id="live"></p>`;
   else if (st === 'rinse') ctl = `<div class="btnrow"><button class="btn go" id="rin">Rinse the hanging drop into the flask with the wash bottle</button></div>`;
   else if (st === 'final') ctl = `<div class="btnrow"><button class="btn go" id="rdF">🔍 Read the final buret reading</button></div>`;
   el.innerHTML = `<h2>🧪 Using a buret</h2><p class="tip">Practice reading and controlling a buret. Read the bottom of the meniscus at eye level, one digit past the 0.1 mL lines.</p>
    <div class="bench"><div class="scene" id="scn">${buretSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${buretNotebook()}${buretDone() ? fb('✅ Buret practice done. Your volume delivered is a calculation in the Calculations station.', 'good') + L.nextBtn('flask', 'Go to pipets and volumetric flasks') : ''}`;
-  const go = st2 => { B.st = st2; save(); L.render(); };
+  const go = st2 => { B.st = st2; VALVE = 0; save(); L.render(); };   /* a new step starts with the stopcock closed */
   const needAdj = () => B.R <= 0.05 || B.R >= 10;
   el.querySelectorAll('[data-bcl]').forEach(b => b.onclick = () => { B.bc = b.dataset.bcl; L.say(`About 30 mL of DI water in a 50-mL beaker with 1 drop of ${B.bc} food coloring, swirled to mix.`, ''); go('fill'); });
   on('cockT', () => { B.open = !B.open; L.say(B.open ? 'Stopcock open.' : 'Stopcock closed: the handle is now across the buret.', ''); save(); L.render(); });
@@ -259,6 +291,16 @@ function renderBuret(el){ const s = S(), B = s.B, e = s.env; const st = B.st;
   const hb = $('hold');
   if (st === 'five') wireHold(hb, {tick: dt => { const dv = 0.9 * dt * rnd(0.95, 1.05); if (outflow(B, dv, true)) L.say('A bubble of air popped out of the tip as the water rushed out.', 'warn'); B.five += dv; redrawBuret(); const lv = $('live'); if (lv) lv.textContent = 'Flowing… ' + soFar(B.five); },
     stop: () => { save(); if (B.five > 7) L.say(`That was about ${about(B.five)} mL, more than 5 mL. That is OK: your two readings give the real total.`, 'warn'); const y = scrollY; L.render(); scrollTo(0, y); }});
+  const rerKeep = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+  if (st === 'five') wireValve(B, e, {onFlow: dv => { if (outflow(B, dv, true)) L.say('A bubble of air popped out of the tip as the water rushed out.', 'warn'); B.five += dv; }, onDrop: () => { B.five += e.drop; },
+    live: () => { const lv = $('live'); if (lv) lv.textContent = 'Flowing… ' + soFar(B.five); }, onClose: () => { save(); if (B.five > 7) L.say(`That was about ${about(B.five)} mL, more than 5 mL. That is OK: your two readings give the real total.`, 'warn'); rerKeep(); }});
+  if (st === 'drop') wireValve(B, e, {onDrop: () => { B.drops++; }, onFlow: dv => { outflow(B, dv, false); B.drops += dv / e.drop; if (!B.streamNoted){ B.streamNoted = 1; L.say('That is a stream, not drops. Turn it back until single drops fall.', 'warn'); } },
+    live: () => { const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + Math.round(B.drops); }, onClose: () => { B.drops = Math.round(B.drops); save(); rerKeep(); }});
+  if (st === 'half') wireValve(B, e, {onDrop: () => { B.halfFell++; L.say('The drop got too big and fell into the flask. Keep going: the next one starts growing.', 'warn'); },
+    onFlow: dv => { outflow(B, dv, false); }, onClose: () => { const f = B.tip / e.drop; save();
+      if (f < 0.2){ L.say('Only a tiny bead so far. Open it a crack again, then close it at half a drop.', ''); redrawBuret(); return; }
+      B.half = f; L.say(`About ${f > 0.7 ? 'three quarters of' : f < 0.35 ? 'a third of' : 'half'} a drop hangs from the tip. Now rinse it into the flask.`, 'ok'); go('rinse'); }});
+  if (['five', 'drop', 'half'].includes(st)) $('scn').closest('.bench').classList.add('titr');
   on('d5', () => { if (B.five < 3.5){ L.say('Add a bit more: about 5 mL.', 'warn'); return; } L.say('Stopcock closed. You swirled the flask as the water went in.', 'ok'); go('drop'); });
   let tacc = 0;
   if (st === 'drop') wireHold(hb, {start: () => { tacc = 0; }, tick: dt => { tacc += dt; if (tacc >= 0.5){ tacc -= 0.5; outflow(B, e.drop, false); B.drops++; const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + B.drops; redrawBuret(); } },
