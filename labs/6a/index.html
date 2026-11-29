@@ -55,6 +55,13 @@ body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{out
 .ab small{position:absolute;right:-4px;bottom:-5px;font-size:10.5px;font-weight:800;color:#334155;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:0 3px;line-height:1.3}
 .bh{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:1.5px solid #64748b;background:rgba(255,255,255,.88);font-size:14px;font-weight:800;padding:0;z-index:1;cursor:pointer;color:#334155;line-height:1;touch-action:manipulation}
 .bh::before{content:"";position:absolute;inset:-8px;border-radius:50%}
+.bview{margin-top:8px}
+.a3{background:radial-gradient(ellipse at 50% 35%,#ffffff,#eef3f7 70%,#e2e9ef);border-style:solid;border-color:#cfd9e2;touch-action:pan-y;cursor:grab;overflow:hidden}
+.a3:focus-visible{outline:3px solid var(--navy2);outline-offset:2px}
+.a3svg{position:absolute;inset:0;pointer-events:none}
+.ab.b3{background:transparent!important;border-color:transparent!important;box-shadow:none;color:transparent}
+.ab.b3:hover{border-color:#94a3b8aa!important}.ab.b3.sel{outline:4px solid #f59e0b;outline-offset:1px}
+.a3 .bh{width:24px;height:24px;font-size:13px;background:rgba(255,255,255,.7);border-color:#94a3b8;color:#475569}.a3 .bh:hover,.a3 .bh:focus-visible{background:#fff;border-color:#334155}
 .blist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.blist .btn{flex:0 1 auto;padding:5px 10px;font-size:14px;min-height:44px;touch-action:manipulation}
 /* 3-D viewer */
 .v3{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#f7fafc,#e8eef3);padding:8px;margin:8px 0}
@@ -64,6 +71,13 @@ body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{out
 .v3ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}.v3ctl .btn{flex:0 1 auto;padding:6px 8px;font-size:14px;touch-action:manipulation}
 .v3ctl .btn[aria-pressed="true"]{background:#efe9fb;border-color:#7c3aed}
 .v3 .tip{margin:6px 2px 0}
+.v3seg{display:flex;justify-content:center;gap:0;margin:0 auto 4px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.v3seg .btn{border:0;border-radius:0;flex:0 1 auto;padding:6px 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px;touch-action:manipulation;min-height:44px}
+.v3seg .btn+.btn{border-left:1px solid var(--line)}
+.v3seg .btn[aria-pressed="true"]{background:#e3eef8;box-shadow:inset 0 -3px 0 var(--navy2);font-weight:800}
+.ic{width:22px;height:14px;flex:none;display:inline-block;position:relative}
+.ic.bs{background:radial-gradient(circle at 4px 7px,#cf2f2b 4px,transparent 4.5px),radial-gradient(circle at 18px 7px,#2a2e33 4px,transparent 4.5px),linear-gradient(#8a939c,#8a939c) center/12px 2.4px no-repeat}
+.ic.sfi{background:radial-gradient(circle at 7px 7px,#cf2f2b 6.5px,transparent 7px),radial-gradient(circle at 15px 7px,#2a2e33 7px,transparent 7.5px)}
 .nb{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:12px 0}
 .nb h3{margin:0 0 6px}
 .nbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
@@ -398,6 +412,7 @@ const rotP = (yaw, pitch) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cpp
 /* ball-and-stick picture: balls with shading and their symbol, gray connectors (1 short rigid, or 2-3 long flexible), depth-sorted */
 function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rotP(v.yaw, v.pitch), p = 'q' + (++GID) + '_', items = [];
   const Q = geo.P.map(R); let s = Math.min(W, H) * .49 / geo.rad, ox = 0, oy = 0;
+  if (o.sf) return svgSF(g, geo, Q, W, H, p, o);
   if (o.fit){ /* snapshots: fit the drawn balls to the box (same margin for every molecule); small molecules keep a size cap so they do not balloon */
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; Q.forEach((q, i) => { const r = BR(g.a[i].el); x0 = Math.min(x0, q[0] - r); x1 = Math.max(x1, q[0] + r); y0 = Math.min(y0, q[1] - r); y1 = Math.max(y1, q[1] + r); });
     s = Math.min(W * .9 / (x1 - x0), H * .9 / (y1 - y0), Math.min(W, H) * .49 / 2.3); ox = -(x0 + x1) / 2; oy = -(y0 + y1) / 2; }
@@ -407,6 +422,11 @@ function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rot
     if (o.lp) geo.LPD[i].forEach(d => { const q2 = R(d), lc = V3.add(q, V3.mul(q2, BR(x.el) + .36)), ex = X(lc), ey = Y(lc), sxy = Math.hypot(q2[0], q2[1]);
       const rot = Math.atan2(-q2[1], q2[0]) * 180 / Math.PI, rx = .42 * s * (.42 + .58 * sxy), ry = .27 * s;
       items.push({z: q[2] + q2[2] * .6, d: `<g transform="translate(${f1(ex)} ${f1(ey)}) rotate(${f1(rot)})"><ellipse rx="${f1(rx)}" ry="${f1(ry)}" fill="#8b5cf6" fill-opacity=".22" stroke="#7c3aed" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="4 3"/><circle cx="${f1(rx * .25)}" cy="-4" r="2.6" fill="#5b21b6" opacity=".7"/><circle cx="${f1(rx * .25)}" cy="4" r="2.6" fill="#5b21b6" opacity=".7"/></g>`}); }); });
+  /* open holes (3-D build): a socket on the ball's surface, foreshortened as the ball turns; the selected ball's holes glow orange */
+  if (o.holes) g.a.forEach((x, i) => { const n = holesLeft(g, i); if (n <= 0) return; const rr = BR(x.el);
+    (geo.HD[i] || []).slice(0, n).forEach((d, hk) => { const on = o.sel === i && (o.nextH == null || o.nextH === hk), q2 = R(d), a = V3.add(Q[i], V3.mul(q2, rr * .92)), t = V3.add(Q[i], V3.mul(q2, rr + .62)), hr = (on ? .17 : .13) * s;
+      const col = on ? '#d97706' : o.sel === i ? '#e0a25a' : '#64748b', face = Math.max(.35, Math.abs(q2[2])), rot = Math.atan2(-q2[1], q2[0]) * 180 / Math.PI;
+      items.push({z: (a[2] + t[2]) / 2 + 2e-3, d: `<line x1="${f1(X(a))}" y1="${f1(Y(a))}" x2="${f1(X(t))}" y2="${f1(Y(t))}" stroke="${col}" stroke-width="${f1((on ? .07 : .05) * s)}" stroke-dasharray="${f1(.09 * s)} ${f1(.07 * s)}" stroke-linecap="round" opacity="${q2[2] < -.3 ? .5 : .95}"/><g transform="translate(${f1(X(t))} ${f1(Y(t))}) rotate(${f1(rot)})"><ellipse rx="${f1(hr * face)}" ry="${f1(hr)}" fill="${on ? '#fde68a' : '#fff'}" stroke="${col}" stroke-width="${on ? 2.4 : 1.6}" opacity="${q2[2] < -.3 ? .6 : 1}"/></g>`}); }); });
   g.b.forEach(b => { const qa = Q[b.i], qb = Q[b.j], ax = X(qa), ay = Y(qa), bx = X(qb), by = Y(qb), mx = (ax + bx) / 2, my = (ay + by) / 2; let dx = bx - ax, dy = by - ay; const l = Math.hypot(dx, dy);
     let nx = 0, ny = 1; if (l > 1e-3){ nx = -dy / l; ny = dx / l; }
     const half = (x1, y1, x2, y2, side) => { if (b.o === 1) return lineS(x1, y1, x2, y2, '#4b5563', f1(.17 * s)) + lineS(x1, y1, x2, y2, '#a9b1ba', f1(.11 * s)) + lineS(x1 + nx * .03 * s, y1 + ny * .03 * s, x2 + nx * .03 * s, y2 + ny * .03 * s, '#e8ecef', f1(.025 * s));
@@ -415,6 +435,17 @@ function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rot
     items.push({z: qa[2] - 1e-3, d: half(ax, ay, mx, my)}); items.push({z: qb[2] - 1e-3, d: half(bx, by, mx, my)}); });
   items.sort((a, b) => a.z - b.z);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || 'Ball-and-stick model')}"${o.style ? ` style="${o.style}"` : ''}><defs>${gradDefs(p, g.a.map(x => x.el))}</defs>${items.map(x => x.d).join('')}</svg>`; }
+/* space-filling picture: each atom at its van der Waals size (scaled like a CPK kit), so neighbors merge; bonds are hidden inside */
+const VDW = {H: 1.20, C: 1.70, N: 1.55, O: 1.52, Cl: 1.75, Br: 1.85, I: 1.98};
+const SFR = el => VDW[el] * 1.45 * .8;
+function svgSF(g, geo, Q, W, H, p, o){ let rad = 2.3; Q.forEach((q, i) => { rad = Math.max(rad, Math.hypot(q[0], q[1]) + SFR(g.a[i].el)); });
+  const s = Math.min(W, H) * .49 / rad, X = q => W / 2 + s * q[0], Y = q => H / 2 - s * q[1];
+  /* a symbol shows only when its ball's middle is not covered by a nearer ball */
+  const hid = i => { const tr = Math.min(SFR(g.a[i].el) * .62, 26 / s) * 1.0; return Q.some((q, j) => j !== i && q[2] > Q[i][2] && Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]) < SFR(g.a[j].el) + tr); };
+  const items = g.a.map((x, i) => { const q = Q[i], r = SFR(x.el) * s, cx = X(q), cy = Y(q), E = EL[x.el], fs = Math.min(r * .62, 26);
+    return {z: q[2], d: `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#8d928a' : Art.dark(E.c, .6)}" stroke-width="1.1"/><ellipse cx="${f1(cx - r * .32)}" cy="${f1(cy - r * .36)}" rx="${f1(r * .26)}" ry="${f1(r * .16)}" fill="#fff" opacity=".38"/>${o.noSym || hid(i) ? '' : `<text x="${f1(cx)}" y="${f1(cy + fs * .36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="800" fill="${E.tx}" opacity=".9">${x.el}</text>`}`}; });
+  items.sort((a, b) => a.z - b.z);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((o.label || 'Model').replace(/ball-and-stick model/i, 'model') + ', space-filling view')}"><defs>${gradDefs(p, g.a.map(x => x.el))}</defs>${items.map(x => x.d).join('')}</svg>`; }
 /* a view angle that keeps the balls apart, for snapshots */
 function bestView(g, geo){ let best = {yaw: .6, pitch: .35}, bs = -1;
   [.3, .65, 1.0, 1.35, 1.9, 2.5].forEach(yaw => [.3, .55, -.35, .85].forEach(pitch => { const R = rotP(yaw, pitch), Q = geo.P.map(R); let m = 9;
@@ -441,20 +472,25 @@ function desc3d(g, ci, o = {}){ const c = counts(g), at = g.a[ci], nb = nbrs(g, 
   if (o.lp && lp) t += ` Lone pairs shown: ${X} has ${plural(lp, 'lone pair')}, drawn as faint lobes.`;
   return t; }
 const VIEWS = {}, VIEWERS = {};
-function viewerHTML(vk, g, o = {}){ const geo = geom3d(g), V = VIEWS[vk] || (VIEWS[vk] = Object.assign({lp: false, turned: 0}, bestView(g, geo)));
+const SF_TXT = ' Space-filling view: each atom is drawn at its real size, so the balls merge into one shape, the way the molecule fills space. The bonds are hidden inside.';
+function viewerHTML(vk, g, o = {}){ const geo = geom3d(g), V = VIEWS[vk] || (VIEWS[vk] = Object.assign({lp: false, turned: 0, sf: false}, bestView(g, geo)));
   if (!o.allowLP) V.lp = false; const ci = o.ci != null ? o.ci : centerOf(g);
   VIEWERS[vk] = {g, geo, ci, o};
-  const d = o.noSym ? descKit(g) : desc3d(g, ci, {lp: V.lp, reveal: o.reveal});
-  return `<div class="v3" id="v3_${vk}"><div class="v3box" id="v3b_${vk}" tabindex="0" role="group" aria-label="3-D model. Drag sideways, use the turn buttons, or press the arrow keys to turn it." aria-describedby="v3d_${vk}">${svg3d(g, geo, V, {lp: V.lp, noSym: o.noSym, label: o.label || '3-D ball-and-stick model'})}</div>
-   <div class="v3ctl"><button type="button" class="btn" data-rot="l" aria-label="Turn left">↺ Left</button><button type="button" class="btn" data-rot="r" aria-label="Turn right">↻ Right</button><button type="button" class="btn" data-rot="u" aria-label="Tilt the top away">⤒ Tilt</button><button type="button" class="btn" data-rot="d" aria-label="Tilt the top toward you">⤓ Tilt</button>${o.allowLP ? `<button type="button" class="btn" data-lpt="1" aria-pressed="${V.lp}">${V.lp ? '◉' : '○'} Show lone pairs</button>` : ''}</div>
+  const d = v3desc(VIEWERS[vk], V);
+  return `<div class="v3" id="v3_${vk}"><div class="v3seg" role="group" aria-label="Model style"><button type="button" class="btn" data-sf="0" aria-pressed="${!V.sf}"><span class="ic bs" aria-hidden="true"></span>Ball-and-stick</button><button type="button" class="btn" data-sf="1" aria-pressed="${!!V.sf}"><span class="ic sfi" aria-hidden="true"></span>Space-filling</button></div>
+   <div class="v3box" id="v3b_${vk}" tabindex="0" role="group" aria-label="3-D model. Drag sideways, use the turn buttons, or press the arrow keys to turn it." aria-describedby="v3d_${vk}">${svg3d(g, geo, V, {lp: V.lp && !V.sf, sf: V.sf, noSym: o.noSym, label: o.label || '3-D ball-and-stick model'})}</div>
+   <div class="v3ctl"><button type="button" class="btn" data-rot="l" aria-label="Turn left">↺ Left</button><button type="button" class="btn" data-rot="r" aria-label="Turn right">↻ Right</button><button type="button" class="btn" data-rot="u" aria-label="Tilt the top away">⤒ Tilt</button><button type="button" class="btn" data-rot="d" aria-label="Tilt the top toward you">⤓ Tilt</button>${o.allowLP ? `<button type="button" class="btn" data-lpt="1" aria-pressed="${V.lp}"${V.sf ? ' hidden' : ''}>${V.lp ? '◉' : '○'} Show lone pairs</button>` : ''}</div>
    <p class="tip" id="v3d_${vk}">${esc(d)}</p></div>`; }
+const v3desc = (W0, V) => (W0.o.noSym ? descKit(W0.g) : desc3d(W0.g, W0.ci, {lp: V.lp && !V.sf, reveal: W0.o.reveal})) + (V.sf ? SF_TXT : '');
 function wireViewer(vk, onTurn){ const box = $('v3b_' + vk), W0 = VIEWERS[vk]; if (!box || !W0) return; const V = VIEWS[vk], wrap = $('v3_' + vk);
-  let raf = 0; const draw = () => { raf = 0; box.innerHTML = svg3d(W0.g, W0.geo, V, {lp: V.lp, noSym: W0.o.noSym, label: W0.o.label || '3-D ball-and-stick model'}); };
+  let raf = 0; const draw = () => { raf = 0; box.innerHTML = svg3d(W0.g, W0.geo, V, {lp: V.lp && !V.sf, sf: V.sf, noSym: W0.o.noSym, label: W0.o.label || '3-D ball-and-stick model'}); };
   const sched = () => { if (!raf) raf = requestAnimationFrame(draw); };
   const turned = () => { if (!V.turned){ V.turned = 1; if (onTurn) onTurn(); } };
   const turn = (dy, dp) => { V.yaw += dy; V.pitch = clamp(V.pitch + dp, -1.45, 1.45); turned(); draw(); };
   wrap.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { const r = b.dataset.rot; turn(r === 'l' ? -.4 : r === 'r' ? .4 : 0, r === 'u' ? -.35 : r === 'd' ? .35 : 0); });
-  const lb = wrap.querySelector('[data-lpt]'); if (lb) lb.onclick = () => { V.lp = !V.lp; lb.setAttribute('aria-pressed', String(V.lp)); lb.textContent = (V.lp ? '◉' : '○') + ' Show lone pairs'; draw(); $('v3d_' + vk).textContent = desc3d(W0.g, W0.ci, {lp: V.lp, reveal: W0.o.reveal}); };
+  const lb = wrap.querySelector('[data-lpt]'); if (lb) lb.onclick = () => { V.lp = !V.lp; lb.setAttribute('aria-pressed', String(V.lp)); lb.textContent = (V.lp ? '◉' : '○') + ' Show lone pairs'; draw(); $('v3d_' + vk).textContent = v3desc(W0, V); };
+  wrap.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { V.sf = b.dataset.sf === '1'; wrap.querySelectorAll('[data-sf]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.sf === '1') === V.sf))); if (lb) lb.hidden = V.sf;
+    draw(); $('v3d_' + vk).textContent = v3desc(W0, V); L.announce(V.sf ? 'Space-filling view' : 'Ball-and-stick view'); });
   box.addEventListener('keydown', e => { const m = {ArrowLeft: [-.3, 0], ArrowRight: [.3, 0], ArrowUp: [0, -.3], ArrowDown: [0, .3]}[e.key]; if (m){ e.preventDefault(); turn(m[0], m[1]); } });
   let dr = null;
   box.addEventListener('pointerdown', e => { if (e.button > 0) return; dr = {x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, t: e.pointerType}; try { box.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -568,6 +604,7 @@ const atomAria = (g, i, mode, sel) => { const x = g.a[i], E = EL[x.el], nb = nbr
   return `${longNm(g, i)}, ${plural(nb, 'bonded atom')}, ${plural(x.lp || 0, 'lone pair')}, ${elec(g, i)} electrons around it${sel ? ', selected' : ''}`; };
 const TIPS = {bond: 'Tap a ball to add an atom; it is selected (orange ring), and each ball you tap next is bonded to it. Tap two atoms to bond them. Tap a bond (or the same two atoms) again for double, then triple.',
   lp: 'Tap an atom to add a lone pair. Tap again for more; after 3 it goes back to 0.', rm: 'Tap an atom or a bond to remove it.'};
+const TIP3 = 'Tap a ball in the model to select it: its open holes turn orange, and the one with the bold ring faces you. Tap a ball in the kit, and it snaps into that hole. Turn the model to bring a different hole to the front. Drag one ball onto another to bond them. Tap a bond for double, then triple. Drag an empty spot (or use the turn buttons) to turn the model.';
 function builderHTML(ctx){ const g = mol(ctx.id).g, U = ui(ctx.key), mode = ctx.mode, model = mode === 'model';
   if (mode === 'lp') U.tool = 'lp'; else if (model && U.tool === 'lp') U.tool = 'bond';
   const cn = counts(g), cc = conn(g);
@@ -579,11 +616,11 @@ function builderHTML(ctx){ const g = mol(ctx.id).g, U = ui(ctx.key), mode = ctx.
   let stat;
   if (model){ const h = holesText(g); stat = `<b>Holes left: ${h.tot}</b>${h.tot ? ` (${esc(h.txt)})` : g.a.length ? ' ✓ every hole is filled' : ''} · Short connectors left: ${KIT.short - cc.short} of ${KIT.short} · Long: ${KIT.long - cc.long} of ${KIT.long}`; }
   else stat = `<b>Electrons used: ${usedE(g)}${ctx.VE != null ? ' of ' + ctx.VE : ''}</b>${mode === 'lewis' ? ` · Atoms placed: ${g.a.length} of ${Object.values(ctx.lim).reduce((s, x) => s + x, 0)}` : ''}`;
-  const area = areaHTML(ctx, g, U);
+  const b3 = model && !!S().b3d, area = (model ? `<div class="v3seg bview" role="group" aria-label="Work area view"><button type="button" class="btn" data-b3="0" aria-pressed="${!b3}">▦ Flat board</button><button type="button" class="btn" data-b3="1" aria-pressed="${b3}">🧊 Build in 3-D</button></div>` : '') + (b3 ? stageHTML(ctx, g, U) : areaHTML(ctx, g, U));
   const lists = g.a.length ? `<div class="lab2" id="bl_${ctx.key}">Bonds ${U.tool === 'rm' ? '(tap one to remove it)' : mode === 'lp' ? '' : '(tap one to change it)'}</div><div class="blist" role="group" aria-labelledby="bl_${ctx.key}">${g.b.length ? g.b.map((b, bi) => `<button type="button" class="btn" data-b="${bi}" data-w="list">${nm(g, b.i)}–${nm(g, b.j)}: ${BW[b.o]}</button>`).join('') : '<span class="tip">No bonds yet.</span>'}</div>
     <div class="lab2" id="al_${ctx.key}">Atoms</div><div class="blist" role="group" aria-labelledby="al_${ctx.key}">${g.a.map((x, i) => `<button type="button" class="btn" data-a="${i}" data-w="list" aria-pressed="${U.sel === i}">${nm(g, i)}: ${model ? `${Math.max(0, holesLeft(g, i))} open` : `${x.lp || 0} pair${x.lp === 1 ? '' : 's'}, ${elec(g, i)} e⁻`}<span class="sr">. ${esc(atomAria(g, i, mode, U.sel === i))}</span></button>`).join('')}</div>` : '';
   return `<div class="bld" id="bld_${ctx.key}">${tray}${tools}<div class="bstat" aria-live="polite">${stat}</div><div class="bmsg ${U.cls}" role="status">${U.msg}</div>
-   ${area}<p class="btip">${TIPS[U.tool]}</p>${footHTML(ctx.ck, ctx.label)}${lists}${clr}</div>`; }
+   ${area}<p class="btip">${b3 && U.tool === 'bond' ? TIP3 : TIPS[U.tool]}</p>${footHTML(ctx.ck, ctx.label)}${lists}${clr}</div>`; }
 function areaHTML(ctx, g, U){ const model = ctx.mode === 'model';
   if (!g.a.length) return `<div class="area empty" role="group" aria-label="Work area">${model ? 'Tap a ball in the kit to put an atom here.' : 'Tap an atom above to put it here.'}</div>`;
   const Lo = layout2d(g, narrow() ? 4 : 6), F = frame(Lo), C = F.C, pc = (v, t) => (v / t * 100).toFixed(2), wB = `max(44px,${(50 / F.VW * 100).toFixed(2)}%)`;
@@ -593,6 +630,118 @@ function areaHTML(ctx, g, U){ const model = ctx.mode === 'model';
   const as = g.a.map((x, i) => { const {k, tot} = idxOf(g, i);
     return `<button type="button" class="ab ${model ? 'mb' : 'lw'} ${U.sel === i ? 'sel' : ''}" data-a="${i}" data-w="area" style="left:${pc(C[i][0], F.VW)}%;top:${pc(C[i][1], F.VH)}%;width:${wB};${model ? `background:${ballGrad(x.el)};color:${EL[x.el].tx};border-color:${x.el === 'H' ? '#9aa097' : Art.dark(EL[x.el].c, .45)}` : ''}" aria-pressed="${U.sel === i}" aria-label="${esc(x.el + ': ' + atomAria(g, i, ctx.mode, U.sel === i))}">${x.el}${tot > 1 ? `<small aria-hidden="true">${k}</small>` : ''}</button>`; }).join('');
   return `<div class="area" role="group" aria-label="Work area: ${model ? 'model' : 'Lewis structure'}" style="max-width:${Math.round(F.VW * .96)}px;aspect-ratio:${f1(F.VW)}/${f1(F.VH)}">${svg}${hs}${as}</div>`; }
+/* ---- 3-D build (an option for the model kit): the same builder and buttons, drawn as a 3-D model you can turn.
+   Open holes show as sockets on the balls; the selected ball's holes glow, and a new ball snaps into one of them.
+   Each new shape is turned to line up with the last one (Horn's quaternion fit), so the model does not jump around as it grows. ---- */
+const STG = {}, SW = 360, SH = 270;
+function hornR(A, B){ const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; A.forEach((a, k) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S[i][j] += a[i] * B[k][j]; });
+  const [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = S, N = [[xx + yy + zz, yz - zy, zx - xz, xy - yx], [yz - zy, xx - yy - zz, xy + yx, zx + xz], [zx - xz, xy + yx, -xx + yy - zz, yz + zy], [xy - yx, zx + xz, yz + zy, -xx - yy + zz]];
+  const c = S.flat().reduce((t, v) => t + Math.abs(v), 0) + 1; let q = [1, .31, .23, .17];
+  for (let it = 0; it < 120; it++){ const r = N.map((row, i) => row.reduce((t, v, j) => t + v * q[j], 0) + c * q[i]), l = Math.hypot(...r) || 1; q = r.map(v => v / l); }
+  const [w, x, y, z] = q; return [[w * w + x * x - y * y - z * z, 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), w * w - x * x + y * y - z * z, 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z]]; }
+/* rotation matrix that turns unit vector u onto unit vector v (Rodrigues) */
+function rotBetween(u, v){ const k = V3.cross(u, v), sn = V3.len(k), c = V3.dot(u, v);
+  if (sn < 1e-6){ if (c > 0) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; const p = perpOf(u); return [0, 1, 2].map(r => [0, 1, 2].map(q => 2 * p[r] * p[q] - (r === q ? 1 : 0))); }
+  const [x, y, z] = V3.mul(k, 1 / sn), t = 1 - c;
+  return [[c + x * x * t, x * y * t - z * sn, x * z * t + y * sn], [y * x * t + z * sn, c + y * y * t, y * z * t - x * sn], [z * x * t - y * sn, z * y * t + x * sn, c + z * z * t]]; }
+const mulM = (M, v) => M.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+const mean = L0 => L0.reduce((t, p) => V3.add(t, p), [0, 0, 0]).map(v => v / Math.max(1, L0.length));
+/* line the fresh layout up with the last one, so the model does not jump as it grows:
+   turn it to fit the atoms it shares with the last shape (Horn), then let each end atom (one bond) take whichever ideal direction
+   of its center is nearest where it was. A ball that just snapped on takes the marked hole. Repeat a few times; every angle stays ideal. */
+/* each separate piece is fitted on its own (the fresh layout puts pieces side by side in no fixed order) */
+function fitToOld(g, P, HD, old, m, nx){ const n = g.a.length, comp = new Array(n).fill(-1); let nc = 0;
+  for (let s0 = 0; s0 < n; s0++){ if (comp[s0] >= 0) continue; const st = [s0]; comp[s0] = nc; while (st.length){ const v = st.pop(); nbrs(g, v).forEach(x => { if (comp[x.k] < 0){ comp[x.k] = nc; st.push(x.k); } }); } nc++; }
+  let maxX = -Infinity; old.forEach(p => { maxX = Math.max(maxX, p[0]); });
+  for (let c = 0; c < nc; c++){ const mem = P.map((_, i) => i).filter(i => comp[i] === c);
+    if (mem.some(i => i < m || (i === n - 1 && nx && nx.i < m && findB(g, nx.i, i) >= 0))) fitPiece(g, P, HD, old, m, nx, mem);
+    else { /* a loose new ball: set it to the right of the model */ const c0 = mean(mem.map(i => P[i])), sh = [maxX + 3.2 - c0[0], -c0[1], -c0[2]]; mem.forEach(i => { P[i] = V3.add(P[i], sh); }); } } }
+function fitPiece(g, P, HD, old, m, nx, mem){ const n = g.a.length, deg = i => nbrs(g, i).length, a = n - 1, inP = new Set(mem);
+  const snap = n === m + 1 && nx && nx.i < m && findB(g, nx.i, a) >= 0;
+  const tgt = i => !inP.has(i) ? null : i < m ? old[i] : snap && i === a ? V3.add(old[nx.i], V3.mul(unit(nx.d), V3.len(V3.sub(P[a], P[nx.i])))) : null;
+  const ids = mem.filter(i => tgt(i)), B = ids.map(tgt), cb = mean(B), B0 = B.map(p => V3.sub(p, cb));
+  const fit = Q => { const A = ids.map(i => Q[i]), ca = mean(A), A0 = A.map(p => V3.sub(p, ca)), M = A.length >= 2 ? hornR(A0, B0) : [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let res = 0; A0.forEach((p, k) => { const d = V3.sub(mulM(M, p), B0[k]); res += V3.dot(d, d); }); return {M, ca, res}; };
+  for (let it = 0; it < 8; it++){ let changed = false; /* each pass refines; it stops as soon as nothing moves */
+    for (const c of mem){ if (deg(c) < 2) continue;
+      const term = nbrs(g, c).map(x => x.k).filter(t => deg(t) === 1 && tgt(t)); if (!term.length) continue;
+      const free0 = [...term.map(t => unit(V3.sub(P[t], P[c]))), ...HD[c]], len = term.map(t => V3.len(V3.sub(P[t], P[c])));
+      /* one single bond back into the model (the rest are end atoms): the end atoms and holes may also spin about that bond */
+      const kn = nbrs(g, c).filter(x => deg(x.k) >= 2), ax = kn.length === 1 && kn[0].o === 1 ? unit(V3.sub(P[kn[0].k], P[c])) : null;
+      const spun = th => !ax || !th ? free0 : (M => free0.map(d => mulM(M, d)))(rotAxis(ax, th));
+      const search = th => { const free = spun(th); let best = null, bres = Infinity; const pick = [], used = new Array(free.length).fill(false);
+        const rec = j => { if (j === term.length){ const Q = P.slice(); term.forEach((t, k) => { Q[t] = V3.add(P[c], V3.mul(free[pick[k]], len[k])); }); const r = fit(Q).res; if (r < bres - 1e-12){ bres = r; best = pick.slice(); } return; }
+          for (let f = 0; f < free.length; f++){ if (used[f]) continue; used[f] = true; pick[j] = f; rec(j + 1); used[f] = false; } };
+        rec(0); return {best, bres, th}; };
+      let B1 = search(0);
+      if (ax){ for (let k = 1; k < 24; k++){ const r = search(k * Math.PI / 12); if (r.bres < B1.bres - 1e-9) B1 = r; }
+        let lo = B1.th - Math.PI / 12, hi = B1.th + Math.PI / 12; for (let k = 0; k < 40; k++){ const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (search(m1).bres < search(m2).bres) hi = m2; else lo = m1; }
+        const r = search((lo + hi) / 2); if (r.bres < B1.bres) B1 = r; }
+      const {best} = B1, th = B1.bres < search(0).bres - 1e-9 ? B1.th : 0, free = spun(th), bestI = th ? best : search(0).best;
+      if (!bestI || (!th && bestI.every((f, k) => f === k))) continue; changed = true;
+      const Rs = ax && th ? rotAxis(ax, th) : null;
+      term.forEach((t, k) => { const d = free[bestI[k]], cur = Rs ? mulM(Rs, free0[k]) : free0[k], Rt = rotBetween(cur, d); P[t] = V3.add(P[c], V3.mul(d, len[k])); HD[t] = HD[t].map(x => mulM(Rt, Rs ? mulM(Rs, x) : x)); });
+      HD[c] = free.filter((_, f) => !bestI.includes(f)); }
+    if (!changed) break; }
+  const F = fit(P); mem.forEach(i => { P[i] = V3.add(mulM(F.M, V3.sub(P[i], F.ca)), cb); HD[i] = HD[i].map(d => mulM(F.M, d)); });
+  /* the ball it snapped onto had only one other bond: its holes can spin about that bond, so spin them until the new ball sits in the marked hole */
+  if (snap){ const i = nx.i, K = nbrs(g, i).map(x => x.k).filter(k => k !== a);
+    if (K.length === 1){ const ax = unit(V3.sub(P[K[0]], P[i])), pr = v => { const u = V3.sub(v, V3.mul(ax, V3.dot(v, ax))); return V3.len(u) > 1e-6 ? unit(u) : null; };
+      const u1 = pr(unit(V3.sub(P[a], P[i]))), u2 = pr(unit(nx.d));
+      if (u1 && u2){ const th = Math.atan2(V3.dot(ax, V3.cross(u1, u2)), V3.dot(u1, u2)); if (Math.abs(th) > 1e-4){ const Rz = rotAxis(ax, th);
+        P[a] = V3.add(P[i], mulM(Rz, V3.sub(P[a], P[i]))); HD[a] = HD[a].map(d => mulM(Rz, d)); HD[i] = HD[i].map(d => mulM(Rz, d)); } } } } }
+function rotAxis(k, th){ const [x, y, z] = k, c = Math.cos(th), sn = Math.sin(th), t = 1 - c;
+  return [[c + x * x * t, x * y * t - z * sn, x * z * t + y * sn], [y * x * t + z * sn, c + y * y * t, y * z * t - x * sn], [z * x * t - y * sn, z * y * t + x * sn, c + z * z * t]]; }
+function stageGeo(key, g){ const geo = geom3d(g), n = g.a.length, st = STG[key] || (STG[key] = {V: {yaw: .55, pitch: .32}, P: null, els: [], anim: null});
+  let HD = g.a.map((x, i) => { const d = geo.LPD[i].slice(); if (holesLeft(g, i) > d.length) d.push([1, 0, 0]); return d; }), P = geo.P.slice();
+  const old = st.P, m = old ? Math.min(old.length, n) : 0;
+  if (m && st.els.slice(0, m).join() === g.a.slice(0, m).map(x => x.el).join()) fitToOld(g, P, HD, old, m, st.next);
+  const c = mean(P); P = P.map(p => V3.sub(p, c));
+  let rad = 1.9; P.forEach((p, i) => { rad = Math.max(rad, V3.len(p) + BR(g.a[i].el) + (holesLeft(g, i) > 0 ? .85 : .25)); });
+  const nb = n ? nbrs(g, n - 1) : [];
+  st.anim = old && n === old.length + 1 && nb.length && !matchMedia('(prefers-reduced-motion: reduce)').matches ? {i: n - 1, par: nb[0].k} : null;
+  st.P = P; st.els = g.a.map(x => x.el); st.geo = {P, HD, LPD: HD, lp: geo.lp, rad}; return st; }
+function stageDraw(key, g, sel, k){ const st = STG[key], G = st.geo, P = G.P.slice();
+  if (st.anim && k < 1){ const a = st.anim, d = unit(V3.sub(P[a.i], P[a.par])); P[a.i] = V3.add(P[a.i], V3.mul(d, (1 - k) * (1 - k) * 2.6)); }
+  const G2 = Object.assign({}, G, {P}), R = rotP(st.V.yaw, st.V.pitch), s = Math.min(SW, SH) * .49 / G.rad;
+  const pos = P.map(p => { const q = R(p); return {x: (SW / 2 + s * q[0]) / SW * 100, y: (SH / 2 - s * q[1]) / SH * 100, z: q[2]}; });
+  const rank = pos.map((p, i) => i).sort((a, b) => pos[a].z - pos[b].z), zi = []; rank.forEach((i, r) => { zi[i] = 3 + r; });
+  let nextH = null; st.next = null;
+  if (sel != null && g.a[sel] && holesLeft(g, sel) > 0){ const H = (G.HD[sel] || []).slice(0, holesLeft(g, sel)); let bz = -9; H.forEach((d, hk) => { const z = R(d)[2]; if (z > bz){ bz = z; nextH = hk; } }); if (nextH != null) st.next = {i: sel, d: H[nextH]}; }
+  return {svg: svg3d(g, G2, st.V, {holes: true, sel, nextH, label: '3-D model'}), pos, zi, s}; }
+function stageHTML(ctx, g, U){ const key = ctx.key;
+  if (!g.a.length){ delete STG[key]; return `<div class="area empty" role="group" aria-label="3-D work area">Tap a ball in the kit to put an atom here. In 3-D you can see each ball's holes and where the next ball snaps in.</div>`; }
+  stageGeo(key, g); const D = stageDraw(key, g, U.sel, STG[key].anim ? 0 : 1), pc = v => v.toFixed(2);
+  const hs = g.b.map((b, bi) => { const A = D.pos[b.i], B = D.pos[b.j];
+    return `<button type="button" class="bh" data-b="${bi}" data-w="area" style="left:${pc((A.x + B.x) / 2)}%;top:${pc((A.y + B.y) / 2)}%" aria-label="Bond ${nm(g, b.i)} to ${nm(g, b.j)}, ${BW[b.o]}. ${U.tool === 'rm' ? 'Tap to remove it.' : 'Tap to change it.'}">${['', '–', '=', '≡'][b.o]}</button>`; }).join('');
+  const as = g.a.map((x, i) => { const {k, tot} = idxOf(g, i), p = D.pos[i], d = (2 * BR(x.el) * D.s / SW * 100).toFixed(2);
+    return `<button type="button" class="ab mb b3 ${U.sel === i ? 'sel' : ''}" data-a="${i}" data-w="area" style="left:${pc(p.x)}%;top:${pc(p.y)}%;width:max(40px,${d}%);z-index:${D.zi[i]}" aria-pressed="${U.sel === i}" aria-label="${esc(x.el + ': ' + atomAria(g, i, 'model', U.sel === i))}"><span class="sr">${x.el}</span>${tot > 1 ? `<small aria-hidden="true">${k}</small>` : ''}</button>`; }).join('');
+  return `<div class="area a3" id="a3_${key}" tabindex="0" role="group" aria-label="3-D work area: your model. Drag an empty spot or press the arrow keys to turn it." style="aspect-ratio:${SW}/${SH};max-width:470px"><div class="a3svg" aria-hidden="true">${D.svg}</div>${hs}${as}</div>
+   <div class="v3ctl"><button type="button" class="btn" data-r3="l" aria-label="Turn the model left">↺ Left</button><button type="button" class="btn" data-r3="r" aria-label="Turn the model right">↻ Right</button><button type="button" class="btn" data-r3="u" aria-label="Tilt the top away">⤒ Tilt</button><button type="button" class="btn" data-r3="d" aria-label="Tilt the top toward you">⤓ Tilt</button></div>`; }
+function stageMove(ctx, k = 1){ const key = ctx.key, root = $('a3_' + key), st = STG[key]; if (!root || !st) return; const g = mol(ctx.id).g, D = stageDraw(key, g, ui(key).sel, k);
+  root.querySelector('.a3svg').innerHTML = D.svg;
+  root.querySelectorAll('[data-a][data-w="area"]').forEach(b => { const i = +b.dataset.a, p = D.pos[i]; if (!p) return; b.style.left = p.x.toFixed(2) + '%'; b.style.top = p.y.toFixed(2) + '%'; b.style.zIndex = D.zi[i]; });
+  root.querySelectorAll('[data-b][data-w="area"]').forEach(b => { const x = g.b[+b.dataset.b]; if (!x) return; const A = D.pos[x.i], B = D.pos[x.j]; b.style.left = ((A.x + B.x) / 2).toFixed(2) + '%'; b.style.top = ((A.y + B.y) / 2).toFixed(2) + '%'; }); }
+/* the selected ball's open holes all face away? turn the model (smoothly) until one faces you */
+function faceHole(ctx){ const key = ctx.key, st = STG[key], sel = ui(key).sel; if (!st || sel == null || st.lastSel === sel){ if (st) st.lastSel = sel; return; } st.lastSel = sel;
+  const g = mol(ctx.id).g; if (!g.a[sel]) return; const n = holesLeft(g, sel), H = (st.geo.HD[sel] || []).slice(0, n); if (!H.length) return;
+  const vis = (yaw, pitch) => { const R = rotP(yaw, pitch); return Math.max(...H.map(d => { const q = R(d); return q[2] > .1 ? Math.min(q[2], .55) + .4 * Math.hypot(q[0], q[1]) : q[2]; })); };
+  if (vis(st.V.yaw, st.V.pitch) > .3) return;
+  let best = null, bs = -9; for (let k = 1; k <= 24; k++){ for (const sg of [1, -1]){ const y = st.V.yaw + sg * k * Math.PI / 12, v = vis(y, st.V.pitch) - k * .01; if (v > bs){ bs = v; best = y; } } }
+  if (best == null) return; const y0 = st.V.yaw, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 380;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); st.V.yaw = y0 + (best - y0) * e; stageMove(ctx); if (k < 1 && STG[key] === st) requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+function wireStage(ctx){ const key = ctx.key, root = $('a3_' + key), st = STG[key]; if (!root || !st) return; const V = st.V;
+  let raf = 0; const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; stageMove(ctx); }); };
+  const turn = (dy, dp) => { V.yaw += dy; V.pitch = clamp(V.pitch + dp, -1.45, 1.45); stageMove(ctx); };
+  root.parentElement.querySelectorAll('[data-r3]').forEach(b => b.onclick = () => { const r = b.dataset.r3; turn(r === 'l' ? -.4 : r === 'r' ? .4 : 0, r === 'u' ? -.35 : r === 'd' ? .35 : 0); });
+  root.addEventListener('keydown', e => { if (e.target !== root) return; const m = {ArrowLeft: [-.3, 0], ArrowRight: [.3, 0], ArrowUp: [0, -.3], ArrowDown: [0, .3]}[e.key]; if (m){ e.preventDefault(); turn(m[0], m[1]); } });
+  let dr = null;
+  root.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('button')) return; dr = {x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch, t: e.pointerType}; try { root.setPointerCapture(e.pointerId); } catch (_) {} });
+  root.addEventListener('pointermove', e => { if (!dr) return; V.yaw = dr.yaw + (e.clientX - dr.x) * .012; if (dr.t !== 'touch') V.pitch = clamp(dr.pitch + (e.clientY - dr.y) * .012, -1.45, 1.45); sched(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => root.addEventListener(t, () => { dr = null; }));
+  faceHole(ctx);
+  if (st.anim){ const t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / 300); stageMove(ctx, k); if (k < 1 && STG[key] === st) requestAnimationFrame(step); else st.anim = null; }; requestAnimationFrame(step); } }
 const cfgOf = ctx => ({mode: ctx.mode === 'model' ? 'model' : 'lewis', lim: ctx.lim});
 function bApply(ctx, r, focus){ const U = ui(ctx.key), m = mol(ctx.id);
   if (r.note) note(ctx.id, r.note);
@@ -622,6 +771,8 @@ function wireBuilder(ctx){ const root = $('bld_' + ctx.key); if (!root) return; 
     if (U.tool === 'rm') return bApply(ctx, opRmBond(g, bi), `[data-w="${w}"]`);
     if (U.tool === 'lp' || ctx.mode === 'lp'){ U.msg = 'Lone pairs go on atoms: tap an atom.'; U.cls = ''; return bRebuild(ctx, `[data-b="${bi}"][data-w="${w}"]`); }
     U.sel = null; bApply(ctx, opCycle(g, bi, cfg), `[data-b="${bi}"][data-w="${w}"]`); });
+  root.querySelectorAll('[data-b3]').forEach(b => b.onclick = () => { S().b3d = b.dataset.b3 === '1' ? 1 : 0; save(); bRebuild(ctx, `[data-b3="${b.dataset.b3}"]`); L.announce(S().b3d ? 'Building in 3-D. Your open holes show on the balls.' : 'Flat board.'); });
+  if ($('a3_' + ctx.key)) wireStage(ctx);
   wireFoot(root); }
 </script>
 <script>
@@ -840,6 +991,21 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   [...LEWIS_H, ...MODEL_H, ...LP_H].forEach(h => { if (/\b(bent|linear|tetrahedral|pyramidal|planar)\b/i.test(h)) bad('builder hint names a geometry'); });
   /* 3-D descriptions do not name the shape until it is answered */
   [...P1, ...P2].forEach(id => { const D = MOL[id]; if (D.given) return; const d = desc3d(D.g, D.c, {lp: true}).toLowerCase(); if (/bent|pyramidal|tetrahedral|trigonal|linear/.test(d)) bad(id + ' 3-D description names the shape'); });
+  /* 3-D build: each ball snaps into the marked hole, placed atoms stay put, and every angle stays ideal */
+  { const MC2 = {mode: 'model', lim: {H: 9, C: 9, O: 9, N: 9, Cl: 9, Br: 9, I: 9}};
+    [['CH3OH', T(...POOL.CH3OH)], ['H2O2', MOL.m11.g], ['C3H4', MOL.m18.g], ['NH2Cl', T(...POOL.NH2Cl)]].forEach(([f, Tg]) => { const key = '_st_' + f; delete STG[key]; let g = G0(); const map = {};
+      const order = [0], seen = new Set([0]); for (let q = 0; q < order.length; q++) nbrs(Tg, order[q]).forEach(x => { if (!seen.has(x.k)){ seen.add(x.k); order.push(x.k); } });
+      order.forEach((v, k) => { const par = nbrs(Tg, v).map(x => x.k).find(x => map[x] != null), sel = par != null ? map[par] : null;
+        if (sel != null){ STG[key].V.yaw = k * 1.3; stageDraw(key, g, sel, 1); }
+        const nd = sel != null && STG[key].next ? STG[key].next.d : null, oldP = STG[key] ? STG[key].P.slice() : null;
+        g = opAdd(g, Tg.a[v].el, MC2, sel).g; map[v] = g.a.length - 1; stageGeo(key, g); let st = STG[key], P = st.geo.P;
+        if (nd && sel != null && findB(g, sel, map[v]) < 0) bad(f + ': 3-D build did not bond the new ball');
+        if (nd){ if (V3.dot(unit(V3.sub(P[g.a.length - 1], P[sel])), unit(nd)) < .99) bad(f + ': 3-D snap missed the marked hole');
+          const c0 = mean(oldP), c1 = mean(P.slice(0, oldP.length)); if (oldP.some((p, i) => V3.len(V3.sub(V3.sub(p, c0), V3.sub(P[i], c1))) > .1)) bad(f + ': 3-D build moved placed atoms'); }
+        /* make the bond double or triple as the molecule needs (the kit has only 5 short connectors), then check the new shape too */
+        const want = sel != null ? Tg.b[findB(Tg, v, par)].o : 1; for (let o = 1; o < want; o++){ const bi = findB(g, sel, map[v]), r = opCycle(g, bi, MC2); if (r.g){ g = r.g; stageGeo(key, g); } } st = STG[key]; P = st.geo.P;
+        g.a.forEach((_, i) => { const dm = [...nbrs(g, i).map(x => unit(V3.sub(P[x.k], P[i]))), ...st.geo.HD[i].map(unit)]; for (let u = 0; u < dm.length; u++) for (let w = u + 1; w < dm.length; w++) if (V3.dot(dm[u], dm[w]) > -.32) bad(f + ': 3-D build bent an angle'); }); });
+      delete STG[key]; }); }
   return out.length ? [...new Set(out)] : 'OK'; };
 </script>
 </body></html>
