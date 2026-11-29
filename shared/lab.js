@@ -496,14 +496,59 @@ function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = '
 function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }
 function helpNote(){ const n = helpCount(); return 'Help used: ' + (n ? n + ' Show Answer / sample-answer view(s), marked “(SA)”.' : 'none.'); }
 function reportHeader(title){ const date = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'});
-  return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3A &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3A Virtual Lab Hub simulation. ${helpNote()}</small></p></section>`; }
+  return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3A &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3A Virtual Lab Hub simulation.${mkLine()} ${helpNote()}</small></p></section>`; }
 const SA = k => S.calc.as[k] ? ' <i>(SA)</i>' : '';
 const cv = k => prettyNum(S.calc.v[k]);
 function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
+/* ---------------- make-up links ----------------
+   The labs are open for practice. The report PDFs (and the send-a-copy button) open only with a make-up link from the instructor:
+   labs/<id>/?makeup=<payload>.<signature>, payload = base64url JSON {l: lab id, n: student name, x: last day YYYY-MM-DD}.
+   The signature is ECDSA P-256 / SHA-256 over the payload text, made with a private key that is never published; the page checks it
+   with the public key below, so a link cannot be made up or changed. The approved name is printed on the report, so a shared link is
+   no use to anyone else. The link is kept per lab on the device (Start over keeps it). Another school using these labs: set
+   MAKEUP_REQUIRED to false (reports open for everyone), or put your own public key here and make links with your own private key. */
+const MAKEUP_REQUIRED = true;
+const MAKEUP_PUB = {kty: 'EC', crv: 'P-256', x: 'Hp7ZuTitkZHLl__JSIC36J9nGwcqTr8xhnUCs-ZyEcM', y: 'BJ4gz3rLl5FLdHSyFIWqHJJpYAJsdIFktjH5CEBNgb8'};
+let MU = null, MUmsg = '';
+const mkKey = () => 'chem3a.makeup.' + CFG.id;
+const b64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
+const mkTok = raw => { const t = String(raw || '').trim(); const m = t.match(/[?&]makeup=([^&#\s]+)/); return decodeURIComponent(m ? m[1] : t); };
+async function checkMakeup(tok){ try { const [p, g] = mkTok(tok).split('.'); if (!p || !g || !(window.crypto && crypto.subtle)) return {why: 'bad'};
+    const key = await crypto.subtle.importKey('jwk', MAKEUP_PUB, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+    if (!await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, key, b64u(g), new TextEncoder().encode(p))) return {why: 'bad'};
+    const d = JSON.parse(new TextDecoder().decode(b64u(p)));
+    if (d.l !== CFG.id) return {why: 'lab', d};
+    if (d.x && new Date(d.x + 'T23:59:59') < new Date()) return {why: 'expired', d};
+    return {ok: true, d, tok: mkTok(tok)}; } catch (e) { return {why: 'bad'}; } }
+const mkDate = x => x ? new Date(x + 'T12:00:00').toLocaleDateString(undefined, {month: 'long', day: 'numeric', year: 'numeric'}) : '';
+const muWhy = r => r.why === 'lab' ? 'That make-up link is for a different lab. Open it from the link itself, or ask your instructor for the link for this lab.'
+  : r.why === 'expired' ? `That make-up link expired on ${mkDate(r.d.x)}. Ask your instructor for a new one.`
+  : 'That is not a working make-up link. Copy the whole link your instructor sent, or just tap it.';
+function useMakeup(r){ localStorage.setItem(mkKey(), r.tok); MU = r.d; MUmsg = ''; S.name = MU.n; save(); }
+async function initMakeup(){ if (!MAKEUP_REQUIRED) return; let changed = false;
+  if (qs.has('makeup')){ const r = await checkMakeup(qs.get('makeup'));
+    try { const u = new URL(location.href); u.searchParams.delete('makeup'); history.replaceState(null, '', u); } catch (e) {}
+    if (r.ok){ useMakeup(r); toast(`✅ Make-up approved for ${MU.n}. Your report will open on the last station.`); } else MUmsg = muWhy(r); changed = true; }
+  if (!MU){ const t = localStorage.getItem(mkKey()); if (t){ const r = await checkMakeup(t); if (r.ok){ MU = r.d; changed = true; } else if (r.why === 'expired'){ MUmsg = muWhy(r); changed = true; } } }
+  if (changed) render(); }
+const mkLine = () => MU ? ` Make-up approved by the instructor for ${esc(MU.n)}${MU.x ? ' (link good through ' + esc(mkDate(MU.x)) + ')' : ''}.` : '';
+function practiceReport(el){
+  el.innerHTML = `<h2>📄 Report</h2><div class="qbox"><p style="margin-top:0"><b>🔒 Practice mode.</b> Every station in this lab is open for practice. The report PDFs open only with a <b>make-up link</b> from your instructor, for a lab you are approved to make up. Your work so far is saved on this device, so it will be here when you get a link.</p>
+   <label class="f" for="mkIn">Got a make-up link? Tap it, or paste it here.</label><input class="num" id="mkIn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
+   <div class="btnrow"><button class="btn primary" id="mkGo">🔓 Unlock my report</button></div><div id="mkFb" aria-live="polite">${MUmsg ? fb(MUmsg, 'bad') : ''}</div></div>
+   <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
+   <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
+  wireFileBtns(el);
+  $('mkGo').onclick = async () => { const f = $('mkFb'), v = $('mkIn').value; if (!v.trim()){ f.innerHTML = fb('Paste the whole link first.', 'bad'); return; }
+    const r = await checkMakeup(v); if (r.ok){ useMakeup(r); toast(`✅ Make-up approved for ${MU.n}.`); render(); } else f.innerHTML = fb(muWhy(r), 'bad'); };
+  $('reset').onclick = () => { if (confirm('Erase all of your work in this lab on this device and start over with new numbers?')) fresh(); }; }
+
 function reportStation(el){ const R = CFG.report, to = reportTo();
+  if (MAKEUP_REQUIRED && !MU) return practiceReport(el);
   el.innerHTML = `<h2>📄 Report</h2><p class="tip">Save both PDFs and turn them in the way your instructor asks (for example, upload them to Canvas).</p>
-  <div class="qbox"><div class="two"><div><label class="f" for="nm">Your name</label><input class="num" id="nm" autocomplete="name" value="${esc(S.name)}"></div>
+  <div class="qbox"><div class="two"><div><label class="f" for="nm">Your name</label><input class="num" id="nm" autocomplete="name" value="${esc(MU ? MU.n : S.name)}"${MU ? ' readonly aria-describedby="mkNote"' : ''}></div>
    <div><label class="f" for="em">Your school email</label><input class="num" id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${esc(S.email)}"></div></div>
+   ${MU ? `<p class="tip" id="mkNote">✅ Make-up approved for <b>${esc(MU.n)}</b>${MU.x ? `, good through ${esc(mkDate(MU.x))}` : ''}. The name comes from your make-up link.</p>` : ''}
    <div class="btnrow"><button class="btn primary" id="pData">🖨️ PDF 1: Data</button><button class="btn primary" id="pCalc">🖨️ PDF 2: Calculations, Results & Questions</button></div>
    <p class="tip">In the print window choose <b>Save as PDF</b>. On an iPhone: Share → Print → pinch out on the preview → Share → Save to Files.</p>
    ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div>` : ''}</div>
@@ -511,13 +556,13 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
   <details class="qbox"><summary><b>Preview my report</b></summary><div style="overflow-x:auto">${R.data() + R.calc()}</div></details>
   <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
   <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
-  wireFileBtns(el); $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
+  wireFileBtns(el); if (MU) S.name = MU.n; else $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
   const pr = html => { $('report').innerHTML = html; window.print(); };
   $('pData').onclick = () => pr(R.data()); $('pCalc').onclick = () => pr(R.calc());
   if (to) $('send').onclick = async () => { const f = $('sendFb');
     if (!S.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { f.innerHTML = fb('Type your name and school email first.', 'bad'); return; }
     const b = $('send'); b.disabled = true; f.innerHTML = fb('Sending…', 'info');
-    const payload = {kind: 'vlab-report', lab: `CHEM 3A ${CFG.code} ${CFG.title}`, name: S.name.trim(), email: S.email, help: helpCount(), summary: R.summary ? R.summary() : '', data: R.payload ? R.payload() : {}, html: R.data() + R.calc()};
+    const payload = {makeup: MU ? {name: MU.n, until: MU.x || ''} : null, kind: 'vlab-report', lab: `CHEM 3A ${CFG.code} ${CFG.title}`, name: S.name.trim(), email: S.email, help: helpCount(), summary: R.summary ? R.summary() : '', data: R.payload ? R.payload() : {}, html: R.data() + R.calc()};
     try { const r = await fetch(to, {method: 'POST', body: JSON.stringify(payload)}); let ok = r.ok; try { const j = await r.json(); ok = !!j.ok; } catch (e) {}
       if (!ok) throw new Error('not ok'); S.sent = new Date().toISOString(); save(); f.innerHTML = fb('✅ Sent. Still save your PDFs.', 'good'); }
     catch (e) { f.innerHTML = fb('It didn’t go through. Check your internet and try again. Your PDFs still work.', 'bad'); }
@@ -564,7 +609,7 @@ function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CF
     <div class="btnrow"><button class="btn primary" data-rc>Continue</button>${fileBtns()}</div>`;
   const st = $('stations'); st.parentNode.insertBefore(box, st);
   box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
-function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); return S; }
+function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); return S; }
 return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,

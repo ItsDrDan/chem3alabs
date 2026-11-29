@@ -23,7 +23,7 @@
 <main class="wrap doc" id="main">
 <div class="pagehead"><span class="ic" aria-hidden="true" id="facIc"></span><h1>Instructor guide</h1></div>
 <p>The CHEM 3A Virtual Lab Hub is free for any instructor and student. There are no accounts and nothing to install. It runs in any modern browser on a computer, Chromebook, tablet or phone.</p>
-<nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#assign">Assign a lab</a><a href="#collect">Collect reports</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#assign">Assign a lab</a><a href="#makeup">Make-up links</a><a href="#collect">Collect reports</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
 
 <h2 id="uses">Good uses</h2>
 <ul><li><b>Make-up labs</b> for students who miss a lab day for an excused reason.</li><li><b>Pre-lab practice</b>, so students arrive knowing the procedure and the calculations.</li><li><b>Remote or hybrid sections</b>, or a lab day lost to a campus closure.</li><li><b>Post-lab review</b> before the lab practical or a quiz.</li></ul>
@@ -33,6 +33,9 @@
 <ol><li>Open the lab from the <a href="./#labs">hub</a> and copy its address (for example <code>…/chem3alabs/labs/9a/</code>).</li>
 <li>Post the link in Canvas as an assignment or a page. Tell students to save both PDFs and upload them to the assignment.</li>
 <li>Students work at their own pace. Progress saves in their browser, so they should finish on the same device and browser.</li></ol>
+<h3 id="makeup">Reports open with a make-up link</h3>
+<p>Every station is open for practice, so students can preview a lab or review it before a quiz. The <b>report PDFs</b> (and the send-a-copy button) open only with a <b>make-up link</b>: a signed link that names the student, the lab and the last day it works. A changed or made-up link does not work, and the approved name prints on the report, so a shared link is no use to anyone else. This keeps the virtual lab a make-up, not a way to skip lab.</p>
+<p>Dr. Dan makes these links for FCC CHEM 3A students. Instructors at other schools can turn the lock off, or use their own key: see the make-up note at the top of the make-up section in <code>shared/lab.js</code> (set <code>MAKEUP_REQUIRED</code> to <code>false</code>, or put your own public key in <code>MAKEUP_PUB</code> and sign links with your own private key).</p>
 
 <h2 id="collect">Collect reports (optional)</h2>
 <p>By default nothing leaves the student’s device: they print PDFs. If you would also like a copy of every finished report in your own Google Sheet, with a PDF in your Google Drive:</p>
