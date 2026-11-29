@@ -36,7 +36,7 @@
 .hp>div{height:100%;background:linear-gradient(90deg,#b3261e,#e0b24c);transition:width .4s}
 textarea.scr{min-height:70px;font-size:16px}
 table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
-.ch td,.ch th{font-size:13.5px}
+.ch td,.ch th{font-size:13.5px}.ch td.hl{background:#fff4c2;outline:2px solid #b7791f;outline-offset:-2px;font-weight:800}
 .rules{margin:4px 0 8px;padding-left:20px}.rules li{margin:2px 0}
 #report td{white-space:normal}
 </style>
@@ -423,7 +423,7 @@ function diceHTML(p, d, spin){ const P = PH[p], names = p === 'ionic' ? ['Die 1 
   return d.map((v, j) => `<div class="die ${spin ? 'spin' : ''}">${dieSVG(P.sides, v, names[j], DIECOL[j])}${names[j]}</div>`).join(''); }
 let ROLLING = null;
 function rollResult(p, d){ const it = itemOf(p, d);
-  if (p === 'ionic') return `Die 1 rolled <b>${d[0]}</b>: cation <span class="big">${ionD(it.c)}</span>. Die 2 rolled <b>${d[1]}</b>: anion <span class="big">${ionD(it.a)}</span>.`;
+  if (p === 'ionic') return `Die 1 rolled <b>${d[0]}</b> and die 2 rolled <b>${d[1]}</b>. Look them up in the dice chart below: row ${d[0]} of the cation column and row ${d[1]} of the anion column (both are highlighted).`;   /* the student looks the ions up, as with the paper chart */
   if (p === 'acid') return `The die rolled <b>${d[0]}</b>: <span class="big">${fm(it.f)}</span>`;
   return `Die 1 rolled <b>${d[0]}</b>: ${ELN[it.el]} (${it.el}), whose list has ${it.list.length} compounds. Die 2 rolled <b>${d[1]}</b>${d[1] > it.list.length ? `, which counts around the list to number ${it.idx + 1}` : ''}: <span class="big">${fm(it.f)}</span>`; }
 
@@ -441,8 +441,8 @@ function tableHTML(p, cls){ const P = PH[p], R = rows(p);
     return `<tr><td>${n}</td><td>${d[0]}</td><td>${d[1]}</td><td>${fm(it.f)}</td><td>${cell(k('n1'))}</td><td>${cell(k('p1'))}</td><td>${cell(k('n2'))}</td><td>${cell(k('p2'))}</td><td class="nm">${cell(k('n'))}</td></tr>`; }).join('');
   return `<table class="${cls || 't'}"><thead><tr>${HEADS[p].map(h => `<th scope="col">${h || '#'}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`; }
 const acidCell = A => A.skip ? '<i>roll again</i>' : fm(A.f);
-function chartHTML(p){
-  if (p === 'ionic') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Die 1: cation</th><th scope="col">Die 2: anion</th></tr></thead><tbody>${CHARTS.cation.map((c, i) => `<tr><td>${i + 1}</td><td>${ionD(c)}</td><td>${ionD(CHARTS.anion[i])}</td></tr>`).join('')}</tbody></table></div>`;
+function chartHTML(p, d){
+  if (p === 'ionic') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Die 1: cation</th><th scope="col">Die 2: anion</th></tr></thead><tbody>${CHARTS.cation.map((c, i) => `<tr><td>${i + 1}</td><td${d && d[0] === i + 1 ? ' class="hl"' : ''}>${ionD(c)}${d && d[0] === i + 1 ? '<span class="sr"> (your die 1)</span>' : ''}</td><td${d && d[1] === i + 1 ? ' class="hl"' : ''}>${ionD(CHARTS.anion[i])}${d && d[1] === i + 1 ? '<span class="sr"> (your die 2)</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
   if (p === 'acid') return `<div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Roll</th><th scope="col">Acid</th><th scope="col">Roll</th><th scope="col">Acid</th></tr></thead><tbody>${CHARTS.acid.slice(0, 10).map((A, i) => `<tr><td>${i + 1}</td><td>${acidCell(A)}</td><td>${i + 11}</td><td>${acidCell(CHARTS.acid[i + 10])}</td></tr>`).join('')}</tbody></table></div><p class="tip">Phase 2 rolls the anion die and pairs it with H⁺. A roll that would make water, ammonia, or use an anion that already holds hydrogen is rolled again.</p>`;
   return `<p class="tip">Die 2 counts down the element’s list. Past the end, keep counting from the top again.</p><div class="tablewrap" tabindex="0" role="region" aria-label="Dice chart"><table class="t ch"><thead><tr><th scope="col">Die 1</th><th scope="col">Element</th><th scope="col">Die 2 → compound</th></tr></thead><tbody>${CHARTS.molFirst.map((e, i) => { const L2 = CHARTS.molList[e];
     return `<tr><td>${i + 1}</td><td>${e}</td><td style="white-space:normal">${L2.map((f, j) => `${[...Array(10).keys()].map(x => x + 1).filter(x => (x - 1) % L2.length === j).join(', ')} → ${fm(f)}`).join('; ')}</td></tr>`; }).join('')}</tbody></table></div>`; }
@@ -474,7 +474,7 @@ function renderIntro(el){
 const PTIP = {ionic: 'Roll 2d20: die 1 picks the cation and die 2 the anion. Then fill in the row.', acid: 'Roll 1d20 to pick an acid. Then fill in the row.',
   mol: 'Roll 2d10: die 1 picks the first element and die 2 one of its compounds. Then fill in the row. The first element never gets mono-.'};
 function renderPhase(el, p){ const P = PH[p], R = rows(p), i = curIdx(p), jd = S().justDone;
-  let card = '';
+  let card = ''; const cr = i < P.n ? R[i] : null, cRoll = !!(ROLLING && ROLLING.p === p);   /* the current roll, for the chart highlight */
   if (i >= P.n) card = `<div class="fb good">✅ All ${P.n} rows are done. ${allPhases() ? 'The Final Battle is open.' : 'Go on to another phase.'}</div>${nextHTML(p)}`;
   else { const r = R[i], n = P.start + i, roll = ROLLING && ROLLING.p === p;
     const st = [['Roll ' + P.dice, !!r && !roll], ['Fill in every box of row ' + n, false]];
@@ -487,7 +487,7 @@ function renderPhase(el, p){ const P = PH[p], R = rows(p), i = curIdx(p), jd = S
     card += '</div>'; }
   el.innerHTML = `<h2>${P.icon} ${P.title}</h2><p class="tip">${PTIP[p]}</p>${card}
     <h3>Your table</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Your ${P.title} table">${tableHTML(p)}</div>${p === 'mol' ? '<p class="tip">* Prefixes for the number of atoms (mono, di, tri, tetra...).</p>' : ''}
-    <details class="panel"><summary><b>🎲 Dice chart</b></summary>${chartHTML(p)}</details>`;
+    <details class="panel" id="dchart" ${cr && !cRoll && p === 'ionic' ? 'open' : ''}><summary><b>🎲 Dice chart</b></summary>${chartHTML(p, cr && !cRoll ? cr.d : null)}</details>`;
   wireFields(el);
   on('roll', () => { const nr = newRoll(p, R); if (!nr) return; R.push({d: nr.d, re: nr.re}); S().justDone = null; save();
     if (L.reduceMotion()){ rer(); focusFirst(); return; }

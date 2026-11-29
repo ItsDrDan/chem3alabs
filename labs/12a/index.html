@@ -391,6 +391,15 @@ function tLook(t){ if (!t.spot) return 'A clean, empty small test tube.'; if (!t
   if (!t.juice) return `About ${t.vp < 0.6 ? 'half a finger' : 'a finger width'} of ${P[t.prod].n.toLowerCase()} in the tube.`;
   if (!t.mixed) return 'Two layers: the cabbage juice on top, the product below.';
   return 'Product and cabbage juice mixed. Compare the color with the standards.' + (t.unk ? ' You are not sure which product this is.' : ''); }
+/* "Describe this tube": what a lab partner would say about the color, for students who cannot see it well. Hue words from the two
+   nearest named colors in OKLab plus how deep and how clear it is; never a pH number and never the name of a standard. */
+const HUEW = [['red', '#d0202a'], ['pink', '#e04a8c'], ['violet', '#8a4cb0'], ['purple', '#6e3d98'], ['blue', '#3a5ec8'], ['teal', '#2a95a0'], ['green', '#2fa055'], ['yellow-green', '#9cc02a'], ['yellow', '#e2cc22']].map(([n, h]) => [n, okOf(h)]);
+function describeTube(t){ const c = tubeLab(t.prod, t.mpH, t.vp, t.vj, ageOf(t)), ch = Math.hypot(c[1], c[2]);
+  if (ch < 0.03) return 'It looks almost colorless' + (P[t.prod].cloud ? ' and cloudy' : '') + '.';
+  const near = HUEW.map(([n, k]) => [n, dE([.6, c[1] / ch * .15, c[2] / ch * .15], [.6, k[1] / Math.hypot(k[1], k[2]) * .15, k[2] / Math.hypot(k[1], k[2]) * .15])]).sort((a, b) => a[1] - b[1]);
+  const [a, b] = near, lean = b[1] - a[1] < 0.05 && a[0] !== b[0] ? ` with a ${b[0]} tint` : '';
+  const deep = ch > 0.15 ? 'deep' : ch > 0.09 ? 'medium' : 'pale', bright = c[0] > 0.75 ? ', fairly light' : c[0] < 0.5 ? ', fairly dark' : '';
+  return `A lab partner looks at it and says: “It is a ${deep} ${a[0]}${lean}${bright}${P[t.prod].cloud ? ', and a little cloudy' : ''}.” Compare that with the standards.`; }
 const testDone = () => kt().length >= NEEDT;
 function pickHTML(){ const s = S(), k = kt().length, act = s.tubes.find(t => t.status === 'active');
   return `<h2>🧪 Part 2: Test 8 products</h2><p class="tip">The room has ${env().room.length} stations. Test any 8 of them, in any order. Your own station can be one. Each product gets its own tube and its own spot in the rack. <span class="pill">${k}/${NEEDT} recorded</span></p>
@@ -405,7 +414,7 @@ function renderTest(el){ const t = curT();
     on('newT', () => { const a = S().tubes.findIndex(x => x.status === 'active'); if (a >= 0) S().cur = a; else newTube(); save(); L.render(); });
     el.querySelectorAll('[data-cmpi]').forEach(b => b.onclick = () => openCmp(+b.dataset.cmpi)); return; }
   const st = tSteps(t), now = st.findIndex(x => !x.done), cur = st[now], rec = cur && cur.rec;
-  let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small>${esc(tLook(t))}</div>`;
+  let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small>${esc(tLook(t))}</div>` + (t.juice && t.mixed ? `<div class="btnrow"><button class="btn" id="descT">🗣️ Describe this tube (what a lab partner would say)</button></div>` : '');
   if (cur){ if (cur.html) ctl += typeof cur.html === 'function' ? cur.html() : cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
   else ctl += fb(`✅ Tube ${esc(t.spot)} is recorded.`, 'good');
   if (t.mixed && !rec && !t.unk && t.status === 'active') ctl += `<div class="btnrow"><button class="btn" id="cmpD">🔍 Compare with the standards</button></div>`;
@@ -419,6 +428,7 @@ function renderTest(el){ const t = curT();
   const back = () => { S().cur = -1; L.say(''); save(); L.render(); }; on('back', back); on('back2', back);
   on('nxtT', () => { newTube(); save(); L.render(); });
   on('cmpD', () => openCmp(S().cur));
+  on('descT', () => L.say(esc(describeTube(t))));
   on('redo', () => { if (!confirm('Empty this tube into the waste and start it over?')) return; note(t, 'Emptied the tube and started it over.'); redoTube(t, 'Fresh tube.'); save(); rer(); });
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(t); save(); rer(); })); if (cur.wire) cur.wire(t); } }
 

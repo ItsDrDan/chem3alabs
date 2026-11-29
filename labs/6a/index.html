@@ -401,7 +401,7 @@ function svg3d(g, geo, v, o = {}){ const W = o.w || 360, H = o.h || 270, R = rot
     s = Math.min(W * .9 / (x1 - x0), H * .9 / (y1 - y0), Math.min(W, H) * .49 / 2.3); ox = -(x0 + x1) / 2; oy = -(y0 + y1) / 2; }
   const X = q => W / 2 + s * (q[0] + ox), Y = q => H / 2 - s * (q[1] + oy);
   g.a.forEach((x, i) => { const q = Q[i], r = BR(x.el) * s, cx = X(q), cy = Y(q), E = EL[x.el];
-    items.push({z: q[2], d: `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#868b83' : Art.dark(E.c, .55)}" stroke-width="1.2"/><ellipse cx="${f1(cx - r * .33)}" cy="${f1(cy - r * .38)}" rx="${f1(r * .3)}" ry="${f1(r * .2)}" fill="#fff" opacity=".45"/><text x="${f1(cx)}" y="${f1(cy + r * .34)}" text-anchor="middle" font-size="${f1(r * .95)}" font-weight="800" fill="${E.tx}">${x.el}</text>`});
+    items.push({z: q[2], d: `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${p}${x.el})" stroke="${x.el === 'H' ? '#868b83' : Art.dark(E.c, .55)}" stroke-width="1.2"/><ellipse cx="${f1(cx - r * .33)}" cy="${f1(cy - r * .38)}" rx="${f1(r * .3)}" ry="${f1(r * .2)}" fill="#fff" opacity=".45"/>${o.noSym ? '' : `<text x="${f1(cx)}" y="${f1(cy + r * .34)}" text-anchor="middle" font-size="${f1(r * .95)}" font-weight="800" fill="${E.tx}">${x.el}</text>`}`});
     if (o.lp) geo.LPD[i].forEach(d => { const q2 = R(d), lc = V3.add(q, V3.mul(q2, BR(x.el) + .36)), ex = X(lc), ey = Y(lc), sxy = Math.hypot(q2[0], q2[1]);
       const rot = Math.atan2(-q2[1], q2[0]) * 180 / Math.PI, rx = .42 * s * (.42 + .58 * sxy), ry = .27 * s;
       items.push({z: q[2] + q2[2] * .6, d: `<g transform="translate(${f1(ex)} ${f1(ey)}) rotate(${f1(rot)})"><ellipse rx="${f1(rx)}" ry="${f1(ry)}" fill="#8b5cf6" fill-opacity=".22" stroke="#7c3aed" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="4 3"/><circle cx="${f1(rx * .25)}" cy="-4" r="2.6" fill="#5b21b6" opacity=".7"/><circle cx="${f1(rx * .25)}" cy="4" r="2.6" fill="#5b21b6" opacity=".7"/></g>`}); }); });
@@ -420,6 +420,11 @@ function bestView(g, geo){ let best = {yaw: .6, pitch: .35}, bs = -1;
     if (m > bs + .02){ bs = m; best = {yaw, pitch}; } }));
   return best; }
 const snapSVG = (g, label, w = 220, h = 165) => { if (!g.a.length) return '—'; const geo = geom3d(g); return svg3d(g, geo, bestView(g, geo), {w, h, label: label || 'Model sketch', fit: true, style: 'width:100%;max-width:' + w + 'px;height:auto'}); };
+/* an unknown model in words, the way a student sees the real kit: ball colors, hole counts and connectors, never element symbols */
+function descKit(g){ const c = counts(g), ball = (e, n) => `${n} ${EL[e].color} ball${n > 1 ? 's' : ''} with ${plural(EL[e].holes, 'hole')}`;
+  const con = o => o === 1 ? 'a short connector' : o === 2 ? 'two long connectors' : 'three long connectors';
+  const nm = i => { const e = g.a[i].el, same = g.a.filter(x => x.el === e).length; return same > 1 ? `${EL[e].color} ball ${g.a.slice(0, i + 1).filter(x => x.el === e).length}` : `the ${EL[e].color} ball`; };
+  return 'Balls: ' + ELS.filter(e => c[e]).map(e => ball(e, c[e])).join(', ') + '. Connections: ' + g.b.map(b => `${nm(b.i)} to ${nm(b.j)} by ${con(b.o)}`).join('; ') + '. Every hole is filled.'; }
 /* what the model looks like, in words (the shape name is given only once it is answered) */
 function desc3d(g, ci, o = {}){ const c = counts(g), at = g.a[ci], nb = nbrs(g, ci), lp = idealLP(g, ci), k = nb.length + lp, X = at.el;
   let t = 'Atoms: ' + ELS.filter(e => c[e]).map(e => `${c[e]} ${EL[e].color} ${e}`).join(', ') + '. Bonds: ' + (bondListTxt(g) || 'none') + '. ';
@@ -437,12 +442,12 @@ const VIEWS = {}, VIEWERS = {};
 function viewerHTML(vk, g, o = {}){ const geo = geom3d(g), V = VIEWS[vk] || (VIEWS[vk] = Object.assign({lp: false, turned: 0}, bestView(g, geo)));
   if (!o.allowLP) V.lp = false; const ci = o.ci != null ? o.ci : centerOf(g);
   VIEWERS[vk] = {g, geo, ci, o};
-  const d = desc3d(g, ci, {lp: V.lp, reveal: o.reveal});
-  return `<div class="v3" id="v3_${vk}"><div class="v3box" id="v3b_${vk}" tabindex="0" role="group" aria-label="3-D model. Drag sideways, use the turn buttons, or press the arrow keys to turn it." aria-describedby="v3d_${vk}">${svg3d(g, geo, V, {lp: V.lp, label: o.label || '3-D ball-and-stick model'})}</div>
+  const d = o.noSym ? descKit(g) : desc3d(g, ci, {lp: V.lp, reveal: o.reveal});
+  return `<div class="v3" id="v3_${vk}"><div class="v3box" id="v3b_${vk}" tabindex="0" role="group" aria-label="3-D model. Drag sideways, use the turn buttons, or press the arrow keys to turn it." aria-describedby="v3d_${vk}">${svg3d(g, geo, V, {lp: V.lp, noSym: o.noSym, label: o.label || '3-D ball-and-stick model'})}</div>
    <div class="v3ctl"><button type="button" class="btn" data-rot="l" aria-label="Turn left">↺ Left</button><button type="button" class="btn" data-rot="r" aria-label="Turn right">↻ Right</button><button type="button" class="btn" data-rot="u" aria-label="Tilt the top away">⤒ Tilt</button><button type="button" class="btn" data-rot="d" aria-label="Tilt the top toward you">⤓ Tilt</button>${o.allowLP ? `<button type="button" class="btn" data-lpt="1" aria-pressed="${V.lp}">${V.lp ? '◉' : '○'} Show lone pairs</button>` : ''}</div>
    <p class="tip" id="v3d_${vk}">${esc(d)}</p></div>`; }
 function wireViewer(vk, onTurn){ const box = $('v3b_' + vk), W0 = VIEWERS[vk]; if (!box || !W0) return; const V = VIEWS[vk], wrap = $('v3_' + vk);
-  let raf = 0; const draw = () => { raf = 0; box.innerHTML = svg3d(W0.g, W0.geo, V, {lp: V.lp, label: W0.o.label || '3-D ball-and-stick model'}); };
+  let raf = 0; const draw = () => { raf = 0; box.innerHTML = svg3d(W0.g, W0.geo, V, {lp: V.lp, noSym: W0.o.noSym, label: W0.o.label || '3-D ball-and-stick model'}); };
   const sched = () => { if (!raf) raf = requestAnimationFrame(draw); };
   const turned = () => { if (!V.turned){ V.turned = 1; if (onTurn) onTurn(); } };
   const turn = (dy, dp) => { V.yaw += dy; V.pitch = clamp(V.pitch + dp, -1.45, 1.45); turned(); draw(); };
@@ -703,7 +708,7 @@ function renderUnk(el){ let cur = S().cur.u; if (cur == null || cur > 4) cur = S
   el.innerHTML = `<h2>🔍 Unknown molecular models</h2><p class="tip">Your instructor hands you five models. For each one, write the chemical formula, count its valence electrons, and draw its Lewis structure.</p>
    <div class="pk" role="group" aria-label="Unknown models">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="btn ${unkDone(i) ? 'dn' : ''}" data-pu="${i}" aria-current="${i === cur}"><b>Unknown #${i + 1}</b><small>${CK('F_u' + i).ok ? fm(CK('F_u' + i).v) : unkDone(i) ? '✓ done' : 'not done'}${unkDone(i) ? ' ✓' : ''}</small></button>`).join('')}</div>
    <div class="rowcard" id="mw"><h3>Unknown #${cur + 1}</h3>${stepsHTML(st)}${now ? now.html() : fb(`✅ Unknown #${cur + 1} is done.`, 'good') + (nx != null ? `<div class="btnrow"><button type="button" class="btn go" data-pu="${nx}">Next: Unknown #${nx + 1} →</button></div>` : '')}
-   ${viewerHTML(u + '_v', T0.g, {allowLP: false, label: `Unknown model #${cur + 1}`, ci: centerOf(T0.g)})}</div>
+   ${viewerHTML(u + '_v', T0.g, {allowLP: false, noSym: true, label: `Unknown model #${cur + 1}`, ci: centerOf(T0.g)})}</div>
    ${CK('L_' + u).ok ? `<div class="nb"><h3>📓 Notebook: Unknown #${cur + 1}</h3><div class="nbg"><div><div class="lab2">Formula</div>${fm(CK('F_' + u).v)}${SAk('F_' + u)}<div class="lab2">Valence electrons</div>${L.cv('ve_' + u)}${L.SA('ve_' + u)}</div><div><div class="lab2">Lewis structure${SAk('L_' + u)}</div>${drawSVG(mol(u).g, 'lewis', {label: lewisLabel(mol(u).g, T0.f)})}</div></div>${mol(u).notes.length ? `<p class="tip"><b>Notes:</b> ${esc(mol(u).notes.join(' '))}</p>` : ''}</div>` : ''}
    ${uDone() ? fb('✅ All five unknown models are done.', 'good') + L.nextBtn('report', 'Make my report') : ''}`;
   el.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => { S().cur.u = +b.dataset.pu; save(); rer(); focusWork(); });

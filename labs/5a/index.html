@@ -175,8 +175,8 @@ function wireToMesh(next){ const C = S().C;
   on('tb', () => { note('Started to set the hot crucible on the bench top.'); L.say('A hot crucible scorches the counter (or paper). Set it on the wire mesh instead.', 'bad'); }); }
 function coolCtl(withLid){ const C = S().C, T = tempNow(), ready = T < 23.5;
   return `<div class="panel"><h3>⏱️ Cooling on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${mmss(C.cool)}</b>. Hold your hand near it: it feels <b>${feel(T)}</b>.</p>
-   <div class="btnrow"><button class="btn ${ready ? '' : 'go'}" id="w1">Wait 1 minute</button><button class="btn" id="w5">Wait 5 minutes</button></div>
-   <div class="grp">Carry it to the analytical balance</div><div class="btnrow"><button class="btn ${ready ? 'go' : ''}" id="ct">With crucible tongs</button><button class="btn" id="cf">With your fingers</button>${withLid ? '<button class="btn" id="cl">With the lid still on (tongs)</button>' : ''}</div></div>`; }
+   <p class="tip judge">🧑‍🔬 <b>Your call:</b> no step is highlighted here. Decide from what you see and feel, as you would in the lab.</p><div class="btnrow"><button class="btn" id="w1">Wait 1 minute</button><button class="btn" id="w5">Wait 5 minutes</button></div>
+   <div class="grp">Carry it to the analytical balance</div><div class="btnrow"><button class="btn" id="ct">With crucible tongs</button><button class="btn" id="cf">With your fingers</button>${withLid ? '<button class="btn" id="cl">With the lid still on (tongs)</button>' : ''}</div></div>`; }
 function wireCool(after){ const C = S().C;
   on('w1', () => { RUNNING = true; startRun('cool', 1); L.render(); }); on('w5', () => { RUNNING = true; startRun('cool', 5); L.render(); });
   const carry = (how, lid) => { const T = tempNow();

@@ -217,8 +217,8 @@ function wireToMesh(next){ const C = S().C;
   on('tb', () => { stop('A hot crucible scorches the counter and can set paper on fire. Hot crucibles go on the wire mesh only.', 'Instructor stop: started to set the hot crucible on the bench top.'); save(); rer(); }); }
 function coolCtl(){ const C = S().C, T = tempNow(), ready = T < 23.5;
   return `<div class="panel"><h3>⏱️ Cooling on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${mmss(Math.min(C.cool, 99))}</b>. Hold your hand above it: it feels <b>${feel(T)}</b>.</p>
-   <div class="btnrow"><button class="btn ${ready ? '' : 'go'}" id="w1">Wait 1 minute</button><button class="btn" id="w5">Wait 5 minutes</button></div>
-   <div class="grp">Carry it to the analytical balance</div><div class="btnrow"><button class="btn ${ready ? 'go' : ''}" id="ct">With crucible tongs</button></div></div>`; }
+   <p class="tip judge">🧑‍🔬 <b>Your call:</b> no step is highlighted here. Decide from what you see and feel, as you would in the lab.</p><div class="btnrow"><button class="btn" id="w1">Wait 1 minute</button><button class="btn" id="w5">Wait 5 minutes</button></div>
+   <div class="grp">Carry it to the analytical balance</div><div class="btnrow"><button class="btn" id="ct">With crucible tongs</button></div></div>`; }
 function wireCool(after){ const C = S().C;
   on('w1', () => { C.cool += 1; save(); rer(); }); on('w5', () => { C.cool += 5; save(); rer(); });
   on('ct', () => { const T = tempNow();
@@ -370,9 +370,9 @@ function renderHeat(el){ const s = S(), R = s.R, C = s.C, e = s.env, melted = R.
   else if (R.st === 'cool1') ctl = `<div class="panel"><h3>⏱️ Reacting on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${R.cool1} min</b>. ${R.cool1 >= 4 ? 'The sulfur has set into a yellow-brown crust over the coil.' : 'The melted sulfur is setting into a crust; it is reacting with the copper underneath.'}</p>
     <div class="btnrow"><button class="btn ${R.cool1 < 4 ? 'go' : ''}" id="c5">Wait 5 minutes</button><button class="btn" id="c1">Wait 1 minute</button></div>
     <div class="btnrow"><button class="btn ${R.cool1 >= 4 ? 'go' : ''}" id="sb">With tongs, back on the triangle: heat to burn off the excess sulfur</button></div></div>`;
-  else if (R.st === 'burn') ctl = `<div class="panel"><p style="margin:0">Heating for <b>${mmss(R.tBurn)}</b>. Inside the crucible you see ${burnLook()}.</p></div>
-    <div class="btnrow"><button class="btn ${R.left > 0 ? 'go' : ''}" id="b1">Heat 1 more minute</button><button class="btn" id="b05">Heat 30 seconds</button></div>
-    <div class="btnrow"><button class="btn ${R.left > 0 ? '' : 'go'}" id="bs">Stop: turn off the burner and move it to the wire mesh with tongs</button></div>`;
+  else if (R.st === 'burn') ctl = `<div class="panel"><p style="margin:0">Heating for <b>${mmss(R.tBurn)}</b>. Inside the crucible you see ${burnLook()}.</p></div><p class="tip judge">🧑‍🔬 <b>Your call:</b> no step is highlighted here. Decide from what you see and feel, as you would in the lab.</p>
+    <div class="btnrow"><button class="btn" id="b1">Heat 1 more minute</button><button class="btn" id="b05">Heat 30 seconds</button></div>
+    <div class="btnrow"><button class="btn" id="bs">Stop: turn off the burner and move it to the wire mesh with tongs</button></div>`;
   else if (R.st === 'cool2') ctl = coolCtl();
   else if (R.st === 'weigh'){ BAL.label = 'D: crucible + compound'; BAL.onRecord = raw => { const p = recordParts(); R.D = raw; R.Dparts = p; R.st = 'done'; C.pos = 'mesh'; C.cool = Math.max(C.cool, 99); offPan();
       L.say(`Recorded <b>${raw} g</b>.` + warmNote(p, 'Crucible + compound (D)'), p.T > 24.2 ? 'warn' : 'ok'); save(); rer(); }; ctl = L.balanceHTML(BAL); }
