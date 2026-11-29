@@ -3,7 +3,7 @@
 <title>CHEM 3A Virtual Lab Hub · Fresno City College</title>
 <meta name="description" content="Interactive simulations and practice for every CHEM 3A lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
 <link rel="stylesheet" href="shared/lab.css?v=16">
-<script src="shared/art.js?v=6"></script>
+<script src="shared/art.js?v=7"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
 .hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
@@ -124,10 +124,10 @@ function heroSVG(){ const k = Art.kit(); let o = k.room(420, 260, 214);
  o += `<rect x="0" y="0" width="420" height="214" fill="url(#heroGlow)" opacity=".5"/>`;
  /* ring stand, clamp, buret over an Erlenmeyer with pink endpoint */
  o += k.shadow(345, 214, 52, 3) + k.rod(352, 14, 208, 7) + k.base(300, 205, 98, 9) + k.bar(304, 66, 46, 6) + k.boss(347, 61, 16, 16) + k.jaw(300, 60, 12, 17);
- o += k.liquid({xL: 295, xR: 305, y: 58, yb: 152, c: '#a9cdf3', op: .85, d: 1.6, stroke: '#1e293b', sw: 1}) + k.glass('M294 22 V152 H306 V22', {sw: 1.4}) + k.rim(293.3, 306.7, 22, {sw: 2.2}) + k.hl(296.4, 26, 148, 1.8);
- for (let r = 0; r <= 25; r++){ const yy = 30 + r * 4.6; o += `<line x1="294" x2="${r % 5 ? 297.5 : 300}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width=".7"/>`; }
- o += k.stopcock({cx: 300, y: 152, w: 15, h: 7, open: false, lo: 22, lc: 34, t: 3.6}) + k.glass('M296 159 L298.6 172 H301.4 L304 159', {sw: 1.2}) + `<ellipse cx="300" cy="177" rx="1.7" ry="2.3" fill="${k.liq('#a9cdf3')}"/>`;
- const E = 'M291 182 V190 L268 210 Q266 214 272 214 H328 Q334 214 332 210 L309 190 V182'; o += k.shadow(300, 214, 34, 2.4) + k.liquid({xL: 262, xR: 338, y: 200, yb: 215, c: '#f472b6', op: .82, d: 0, clip: k.clip(E + 'Z')}) + k.glass(E, {sw: 1.5}) + k.rim(289.5, 310.5, 182, {sw: 2.2}) + `<path d="M287 196 L276 207" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+ o += k.liquid({xL: 295, xR: 305, y: 48, yb: 118, c: '#a9cdf3', op: .85, d: 1.6, stroke: '#1e293b', sw: 1}) + k.glass('M294 22 V118 H306 V22', {sw: 1.4}) + k.rim(293.3, 306.7, 22, {sw: 2.2}) + k.hl(296.4, 26, 114, 1.8);
+ for (let r = 0; r <= 25; r++){ const yy = 28 + r * 3.4; o += `<line x1="294" x2="${r % 5 ? 297.5 : 300}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width=".7"/>`; }
+ o += k.stopcock({cx: 300, y: 118, w: 15, h: 7, open: false, lo: 22, lc: 34, t: 3.6}) + k.glass('M296 125 L298.6 138 H301.4 L304 125', {sw: 1.2}) + k.drop(300, 142, k.liq('#a9cdf3'), 1.8);
+ o += k.erlenmeyer(300, 214, 66, {ly: 214 - 17, tint: '#f472b6', op: .82});   /* real Erlenmeyer proportions */
  /* volumetric flask filled to the mark */
  o += k.volFlask({x: 222, y: 214, sc: .95, yl: 214 - 120 * .95 * .78, tint: '#7dd3fc', op: .8});
  /* graduated cylinder */

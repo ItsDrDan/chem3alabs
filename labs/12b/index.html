@@ -28,7 +28,7 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=6"></script>
+<script src="../../shared/art.js?v=7"></script>
 <script src="../../shared/lab.js?v=15"></script>
 <script>
 'use strict';
@@ -107,8 +107,8 @@ let dropAnim = 0, SLOWF = false, VALVE = 0;   /* VALVE: how far the stopcock is 
 const vRate = v => { const p = v / 100; if (p < 0.06) return {k: 'closed'}; if (p < 0.5) return {k: 'drops', per: 0.4 + (p - 0.06) / 0.44 * 4.6}; return {k: 'stream', mL: FAST * (0.15 + 0.85 * (p - 0.5) / 0.5)}; };
 const vText = v => { const R = vRate(v); return R.k === 'closed' ? 'Closed' : R.k === 'drops' ? `Dripping: about ${R.per < 1 ? 'one drop every ' + (1 / R.per).toFixed(1) + ' s' : (Math.round(R.per) === 1 ? 'one drop' : Math.round(R.per) + ' drops') + ' each second'}` : R.mL > 1.1 ? 'Wide open: a fast stream' : 'Open: a steady stream'; };
 function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(VALVE), open = !!HOLD || VR.k !== 'closed', K = Art.kit(); if (VR.k !== 'closed' && !HOLD) SLOWF = VR.k === 'drops';
-  let o = K.room(360, 440, 420);
-  o += K.shadow(244, 420, 80, 3) + K.rod(262, 8, 412, 7) + K.base(150, 410, 150, 10);
+  let o = K.room(360, 480, 460);   /* bench lowered so a full-height Erlenmeyer fits under the buret tip */
+  o += K.shadow(244, 460, 80, 3) + K.rod(262, 8, 452, 7) + K.base(150, 450, 150, 10);
   o += K.bar(180, 116, 80, 7) + K.boss(257, 111, 17, 17) + K.jaw(173, 110, 14, 19);
   /* liquid in the buret */
   if (b.filled){ const yl = y(clamp(b.R, -1.6, 26.4)); o += K.liquid({xL: 167, xR: 179, y: yl, yb: 316, c: '#a9cdf3', op: .85, d: 1.8, stroke: '#1e293b', sw: 1});
@@ -119,26 +119,25 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(
   o += VALVE > 0 && !HOLD ? `<g transform="rotate(${(-88 * VALVE / 100).toFixed(1)} 173 321)">${K.stopcock({cx: 173, y: 316, w: 20, h: 10, open: false, lo: 30, lc: 46, t: 5})}</g>` : K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5});
   o += K.glass('M168 326 L171 349 H175 L178 326', {sw: 1.3});
   /* a drop forms on the tip and falls; a stream reaches the flask (or the waste beaker) */
-  const surf = mode === 'flask' && t ? 412 - Math.min(40, 2 + flVol(t) * 0.85) : 404, since = performance.now() - dropAnim;
+  const surf = mode === 'flask' && t ? 452 - Math.min(66, 2 + flVol(t) * 0.8) : 444, since = performance.now() - dropAnim;
   if (open && SLOWF) o += K.drop(173, 353, '#cfe3fb', 2.1);
   if (since < 450) o += K.drop(173, 353 + (surf - 356) * Math.min(1, since / 300) ** 2, '#cfe3fb', 2.3);
   if (open && !SLOWF) o += K.stream(`M173 349 L173 ${surf}`, '#bcd8f7', 2.6);
   /* under the tip */
-  if (mode === 'flask' && t){ const fx = 173, fy = 414;
-    if (t.white) o += `<path d="M96 418 L110 410 H240 L252 418 Z" fill="#fff" stroke="#c3ccd5" stroke-width=".8"/>`;
+  if (mode === 'flask' && t){ const fx = 173, fy = 454, FH = 98;
+    if (t.white) o += `<path d="M96 458 L110 450 H240 L252 458 Z" fill="#fff" stroke="#c3ccd5" stroke-width=".8"/>`;
     o += t.swirl && t.ph === 'titr' ? '<g class="swirlg">' : '<g>';
-    const P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`, fcl = K.clip(P);
-    o += K.shadow(fx, fy + 1, 42, 2.5);
-    const vol = flVol(t), lk = look(t);
-    if (vol > 0.3){ const lv = fy - 2 - Math.min(40, 2 + vol * 0.85);
-      o += `<g clip-path="${fcl}"><rect x="${fx - 46}" y="${lv}" width="92" height="${fy - lv + 2}" fill="${mixC(t.p === 2 ? '#eef7d9' : '#e4effb', '#ff2d95', lk.k)}" opacity=".95"/><path d="M${fx - 46} ${lv} H${fx + 46}" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/><path d="M${fx - 46} ${lv - .4} H${fx + 46}" stroke="${Art.dark(mixC(t.p === 2 ? '#eef7d9' : '#e4effb', '#ff2d95', lk.k), .35)}" stroke-width=".8"/>`;
-      const f = flashLeft(t); if (f > 0 && lk.k === 0){ const n = clamp(t.flashD / 8, 0.25, 1); o += `<ellipse cx="${fx}" cy="${lv + 8}" rx="${(6 + 20 * n) * (0.6 + 0.4 * (1 - f))}" ry="${(3 + 6 * n) * (0.6 + 0.4 * (1 - f))}" fill="#ec4899" opacity="${(0.75 * f * (0.45 + 0.55 * n)).toFixed(2)}"/>`; }
-      if (t.unmix > 0.04 && lk.k < 0.3) o += `<ellipse cx="${fx}" cy="${lv + 6}" rx="9" ry="4" fill="#ec4899" opacity=".7"/>`;
-      const u = undiss(t); if (u > 0.02) for (let i = 0; i < Math.ceil(u * 30); i++) o += `<rect x="${fx - 24 + ((i * 13) % 48)}" y="${fy - 5 - ((i * 7) % 4)}" width="2.4" height="2.4" fill="#fff" stroke="#94a3b8" stroke-width=".4"/>`;
-      o += '</g>'; }
-    else if (t.p === 1 && t.ph !== 'weigh' && t.ph !== 'fill' && t.ph !== 'init') o += `<path d="M${fx - 14} ${fy - 3} q14 -8 28 0 z" fill="#fff" stroke="#cbd5e1"/>`;
-    o += K.glass(P, {sw: 1.6}) + K.rim(fx - 11, fx + 11, fy - 58, {sw: 3}) + `<path d="M${fx - 13} ${fy - 36} L${fx - 31} ${fy - 10}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>` + K.hl(fx - 6.5, fy - 54, fy - 44, 1.6, .7) + '</g>'; }
-  else o += K.shadow(173, 416, 32, 2.5) + K.glass('M142 369 L145 372 V414 Q145 416 147 416 H199 Q201 416 201 414 V372 L204 369', {sw: 1.5}) + K.hl(148.5, 376, 412, 2.2, .75) + K.label(173, 404, 'waste');
+    const vol = flVol(t), lk = look(t), col = mixC(t.p === 2 ? '#eef7d9' : '#e4effb', '#ff2d95', lk.k);
+    let inner = '';
+    if (vol > 0.3){ const lv = fy - 2 - Math.min(66, 2 + vol * 0.8);
+      const f = flashLeft(t); if (f > 0 && lk.k === 0){ const n = clamp(t.flashD / 8, 0.25, 1); inner += `<ellipse cx="${fx}" cy="${lv + 10}" rx="${(6 + 22 * n) * (0.6 + 0.4 * (1 - f))}" ry="${(3 + 7 * n) * (0.6 + 0.4 * (1 - f))}" fill="#ec4899" opacity="${(0.75 * f * (0.45 + 0.55 * n)).toFixed(2)}"/>`; }
+      if (t.unmix > 0.04 && lk.k < 0.3) inner += `<ellipse cx="${fx}" cy="${lv + 7}" rx="9" ry="4" fill="#ec4899" opacity=".7"/>`;
+      const u = undiss(t); if (u > 0.02) for (let i = 0; i < Math.ceil(u * 30); i++) inner += `<rect x="${fx - 22 + ((i * 13) % 44)}" y="${fy - 5 - ((i * 7) % 4)}" width="2.4" height="2.4" fill="#fff" stroke="#94a3b8" stroke-width=".4"/>`;
+      o += K.erlenmeyer(fx, fy, FH, {ly: lv, tint: col, op: .95, inner}); }
+    else { if (t.p === 1 && t.ph !== 'weigh' && t.ph !== 'fill' && t.ph !== 'init') inner += `<path d="M${fx - 14} ${fy - 3} q14 -8 28 0 z" fill="#fff" stroke="#cbd5e1"/>`; o += K.erlenmeyer(fx, fy, FH, {inner}); }
+    o += '</g>'; }
+  else o += K.shadow(173, 456, 32, 2.5) + K.glass('M142 389 L145 392 V454 Q145 456 147 456 H199 Q201 456 201 454 V392 L204 389', {sw: 1.5}) + K.hl(148.5, 396, 452, 2.2, .75) + K.label(173, 444, 'waste');
+  o += '<g transform="translate(0 40)">';
   /* NaOH bottle, solid or soda, wash bottle */
   o += K.shadow(42, 416, 28, 2.5) + `<path d="M28 344 h28 v-10 h-6 v-8 h-16 v8 h-6 z" fill="${K.plastic()}" stroke="#5b7184"/><rect x="33" y="324" width="18" height="8" rx="1.5" fill="${K.navy()}"/><rect x="20" y="344" width="44" height="72" rx="5" fill="${K.plastic()}" stroke="#5b7184" stroke-width="1.4"/><rect x="21" y="356" width="42" height="56" rx="3" fill="${K.liq('#dbeafe', .75)}"/>` + K.hl(24, 348, 410, 2.4, .9);
   o += `<rect x="24" y="366" width="36" height="22" rx="2" fill="#fff" stroke="#94a3b8"/><rect x="24" y="366" width="36" height="3.5" rx="1.5" fill="#b3261e"/><text x="42" y="378" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">NaOH</text><text x="42" y="386" font-size="7.5" text-anchor="middle" fill="#111">~0.1 M</text>`;
@@ -146,8 +145,9 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(
     o += K.glass('M80 372 L83 375 V414 Q83 416 85 416 H121 Q123 416 123 414 V375 L126 372', {sw: 1.4}) + K.hl(86, 380, 412, 2, .75) + K.label(103, 368, '6 Down', {fs: 9}); }
   else o += K.jar(84, 389, 34, 27, 'oxalic');
   o += K.washBottle(306, 336);
+  o += '</g>';
   const desc = `25-mL buret on a stand${b.filled ? ', filled with NaOH' : ', empty'}. Stopcock ${open ? 'open' : 'closed'}.${b.bubble > 0 && b.filled ? ' An air bubble is in the tip.' : ''}${mode === 'flask' && t ? ` Erlenmeyer flask under the tip${t.white ? ' on white paper' : ''}; the solution looks ${shown(t)}.` : ' Waste beaker under the tip.'}`;
-  return `<svg viewBox="0 0 360 440" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 0 360 480" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; }
 const redraw = (mode, t) => { const sc = $('scn'); if (!sc) return; const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = sceneSVG(mode, t); else sc.innerHTML = sceneSVG(mode, t); };   /* keep the stopcock handle overlay */
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
@@ -343,7 +343,7 @@ function wireValve(t){ const vi = $('valve'); if (!vi) return; vi.oninput = () =
   on('vClose', () => { setValve(0, t); save(); rer(); });
   /* drag the stopcock handle in the picture: right opens, left closes */
   const sc = $('scn'), svg = sc && sc.querySelector('svg'); if (!svg) return; let hz = sc.querySelector('.scock'); if (!hz){ hz = document.createElement('div'); hz.className = 'scock'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to turn the stopcock'; sc.appendChild(hz); }
-  const placeHz = () => { const svg = sc.querySelector(':scope > svg'); if (!svg) return; const R = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 360, R.height / 440), ox = R.left - E.left + (R.width - 360 * k) / 2, oy = R.top - E.top + (R.height - 440 * k) / 2;
+  const placeHz = () => { const svg = sc.querySelector(':scope > svg'); if (!svg) return; const R = svg.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 360, R.height / 480), ox = R.left - E.left + (R.width - 360 * k) / 2, oy = R.top - E.top + (R.height - 480 * k) / 2;
     Object.assign(hz.style, {left: (ox + 143 * k) + 'px', top: (oy + 300 * k) + 'px', width: Math.max(44, 60 * k) + 'px', height: Math.max(44, 42 * k) + 'px'}); };
   placeHz(); requestAnimationFrame(placeHz); if (window.ResizeObserver && !sc._ro){ sc._ro = new ResizeObserver(() => { if (sc._place) sc._place(); }); sc._ro.observe(sc); } sc._place = placeHz; let d0 = null;
   hz.onpointerdown = e => { e.preventDefault(); try { hz.setPointerCapture(e.pointerId); } catch (_) {} d0 = {x: e.clientX, v: VALVE}; hz.classList.add('on'); };

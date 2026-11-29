@@ -29,7 +29,7 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=6"></script>
+<script src="../../shared/art.js?v=7"></script>
 <script src="../../shared/lab.js?v=15"></script>
 <script>
 'use strict';
@@ -52,7 +52,7 @@ const ITEMS = [
  {id: 'gc', name: '100-mL graduated cylinder', use: 'measures liquid volumes. The 100-mL size has 1-mL lines.', look: 'tall glass tube with many lines and a wide flat foot',
   art: k => `${k.shadow(50, 93, 24, 2.5)}${k.glass('M38 8 L42 12 V84 H58 V12 L62 8', {sw: 2})}${k.ticks(42, [18, 22, 30, 34, 38, 42, 50, 54, 58, 62, 70, 74, 78], 6, {sw: 1})}${k.ticks(42, [26, 46, 66], 10, {sw: 1.6})}${k.hl(44.5, 14, 82, 2)}<path d="M28 84 H72 L66 92 H34 Z" fill="${k.plastic()}" stroke="#5b7184" stroke-width="1.8" stroke-linejoin="round"/>`},
  {id: 'erl', name: 'Erlenmeyer flask', use: 'cone-shaped flask you can swirl without splashing, used in titrations.', look: 'cone-shaped glass flask with a short narrow neck',
-  art: k => `${k.shadow(50, 91, 34, 3)}${k.glass('M42 10 V38 L18 84 Q16 90 23 90 H77 Q84 90 82 84 L58 38 V10', {sw: 2})}${k.rim(39, 61, 10, {sw: 3})}${k.hl(44.5, 14, 36, 1.8)}<path d="M30 70 L23 84" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>`},
+  art: k => k.erlenmeyer(50, 90, 82, {marks: false})},
  {id: 'vf', name: '50-mL volumetric flask + stopper', use: 'holds one exact volume (to the etched line), used to make solutions.', look: 'round-bottomed glass flask with a long thin neck, a ring etched on the neck, and a stopper',
   art: k => `${k.shadow(50, 93, 26, 2.5)}${k.glass('M45 14 V54 C24 56 18 90 34 92 H66 C82 90 76 56 55 54 V14', {sw: 2})}${k.mark(50, 32, 6, {ry: 1.8, sw: 1.8})}${k.hl(47, 17, 52, 1.6)}<path d="M30 66 Q25 76 30 86" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>${k.stopper(50, 3, 16, 14)}`},
  {id: 'tp', name: 'Transfer pipet', use: 'plastic dropper for adding liquid a few drops at a time.', look: 'soft plastic dropper with a squeeze bulb on top and a long thin stem',
@@ -156,9 +156,9 @@ function renderHunt(el){ const H = S().H; const target = H.order.find(id => !H.f
 const buretDone = () => S().B.st === 'done';
 const bTint = () => (COLORS[S().B.bc] || ['#93c5fd', '#93c5fd'])[0];
 function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bTint(); const k = Art.kit();
-  let o = k.room(420, 300, 290);
+  let o = k.room(420, 340, 330);   /* bench lowered so a full-height Erlenmeyer fits under the buret tip */
   /* bench post + clamp */
-  o += k.shadow(281, 290, 60, 3) + k.rod(266, 8, 282, 7) + k.base(226, 280, 110, 10);
+  o += k.shadow(281, 330, 60, 3) + k.rod(266, 8, 322, 7) + k.base(226, 320, 110, 10);
   o += k.bar(212, 96, 52, 7) + k.boss(261, 91, 17, 17) + k.jaw(206, 90, 12, 18);
   /* buret liquid (bottom of the meniscus at the true reading) */
   if (B.R != null){ const yl = y(clamp(B.R, -3.5, 51)); o += k.liquid({xL: 201, xR: 211, y: yl, yb: 228, c: bc, op: .62, d: 1.6, sw: 1});
@@ -169,17 +169,16 @@ function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bT
   /* stopcock + tip */
   const VR = vRate(VALVE), open = B.open || VR.k !== 'closed';
   o += VALVE > 0 ? `<g transform="rotate(${(-88 * VALVE / 100).toFixed(1)} 206 232)">${k.stopcock({cx: 206, y: 228, w: 16, h: 8, open: false, lo: 26, lc: 40, t: 4})}</g>` : k.stopcock({cx: 206, y: 228, w: 16, h: 8, open, lo: 26, lc: 40, t: 4});
-  if (VR.k === 'stream') o += k.stream('M206 253 L206 284', bc, 2.4);
+  if (VR.k === 'stream') o += k.stream('M206 253 L206 318', bc, 2.4);
   o += k.glass('M202 236 L205 253 H207 L210 236', {sw: 1.3});
   if (B.tip > 0){ const f = clamp(B.tip / S().env.drop, 0, 1), r = 1.2 + 3.2 * Math.sqrt(f), cy = 255 + 3 * Math.sqrt(f); o += `<circle cx="206" cy="${cy}" r="${r}" fill="${k.liq(bc, .85)}" stroke="${Art.dark(bc, .4)}" stroke-width=".6"/><circle cx="${205 - r * .3}" cy="${cy - r * .35}" r="${r * .3}" fill="#fff" opacity=".8"/>`; }
   if (B.funnel) o += k.glass('M190 2 H222 L209 16 V24 H203 V16 Z', {sw: 1.3}) + `<path d="M194 4 L204 14" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
   /* under the tip */
   const st = B.st; const showFlask = BST.indexOf(st) >= BST.indexOf('five');
-  if (showFlask){ const v = B.inFlask + B.toFlask; const tint = mix((COLORS[B.fc] || COLORS.red)[0], bc, clamp(B.toFlask / Math.max(1, v), 0, 1)); const lv = clamp(v / 60, 0, 1) * 26;
-    const P = 'M199 256 V264 L174 286 Q172 290 178 290 H234 Q240 290 238 286 L213 264 V256'; o += k.shadow(206, 290, 34, 2.5);
-    if (lv > 0) o += k.liquid({xL: 170, xR: 242, y: 290 - lv, yb: 291, c: tint, op: .66, clip: k.clip(P + 'Z')});
-    o += k.glass(P, {sw: 1.5}) + k.rim(197.5, 214.5, 256, {sw: 2.2}) + `<path d="M196 270 L182 284" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>`; }
-  else if (['flush', 'adjust', 'init'].includes(st) || (st === 'funnel')){ o += k.shadow(206, 290, 26, 2.5) + k.glass('M184 258 V288 Q184 290 186 290 H226 Q228 290 228 288 V258', {sw: 1.5}) + k.rim(183, 229, 258, {sw: 2.2}) + k.hl(187, 262, 286, 2, .7) + k.label(206, 282, 'waste', {fs: 9}); }
+  if (showFlask){ const v = B.inFlask + B.toFlask; const tint = mix((COLORS[B.fc] || COLORS.red)[0], bc, clamp(B.toFlask / Math.max(1, v), 0, 1)); const H = 74, ly = v > 0 ? 330 - 2 - clamp(v / 100, 0, 1) * H * .72 : null;
+    o += k.erlenmeyer(206, 330, H, {ly, tint, op: .66}); }
+  else if (['flush', 'adjust', 'init'].includes(st) || (st === 'funnel')){ o += k.shadow(206, 330, 26, 2.5) + k.glass('M184 270 V328 Q184 330 186 330 H226 Q228 330 228 328 V270', {sw: 1.5}) + k.rim(183, 229, 270, {sw: 2.2}) + k.hl(187, 274, 326, 2, .7) + k.label(206, 318, 'waste', {fs: 9}); }
+  o += '<g transform="translate(0 40)">';
   /* colored water beaker, cylinder, wash bottle */
   const BK = 'M34 242 V286 Q34 290 38 290 H80 Q84 290 84 286 V242'; o += k.shadow(59, 290, 30, 2.5);
   if (B.bc){ o += k.liquid({xL: 34, xR: 84, y: 262, yb: 291, c: bc, op: BST.indexOf(st) > BST.indexOf('fill') ? .3 : .62, clip: k.clip(BK + 'Z')}); }
@@ -191,8 +190,9 @@ function buretSVG(){ const B = S().B; const y = r => 30 + r * 3.8; const bc = bT
   for (let v = 10; v <= 100; v += 10) o += `<line x1="120" x2="127" y1="${cy(v)}" y2="${cy(v)}" stroke="#22303c" stroke-width=".9"/>`;
   o += k.label(130, 158, '100 mL', {fs: 9});
   o += k.washBottle(330, 210);
+  o += '</g>';
   const desc = `Buret on a bench post${B.R != null ? ', filled with ' + (B.bc || '') + ' water' : ', empty'}. Stopcock ${open ? 'open' : 'closed'}.${B.funnel ? ' Funnel on top.' : ''}${B.bubble > 0 ? ' An air bubble is in the tip.' : ''}${showFlask ? ' Erlenmeyer flask under the tip.' : ''}`;
-  return `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 0 420 340" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
 const redrawBuret = () => { const sc = $('scn'); if (!sc) return; const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = buretSVG(); else sc.innerHTML = buretSVG(); };   /* keeps the stopcock handle overlay */
 /* the stopcock as a real valve (same feel as Exp 12b): a little open, a drop grows on the tip and falls (faster as it opens); past halfway, a stream */
 let VALVE = 0, VLOOP = 0;
@@ -213,7 +213,7 @@ function wireValve(B, e, h){ const vi = $('valve'); if (!vi) return;
       redrawBuret(); if (h.live) h.live(); }, 50); };
   vi.oninput = () => set(+vi.value);
   const sc = $('scn'), svg = sc && sc.querySelector('svg'); if (!svg) return; let hz = sc.querySelector('.scock'); if (!hz){ hz = document.createElement('div'); hz.className = 'scock'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag sideways to turn the stopcock'; sc.appendChild(hz); }
-  const placeHz = () => { const sv = sc.querySelector(':scope > svg'); if (!sv) return; const R0 = sv.getBoundingClientRect(), E = sc.getBoundingClientRect(), kk = Math.min(R0.width / 420, R0.height / 300), ox = R0.left - E.left + (R0.width - 420 * kk) / 2, oy = R0.top - E.top + (R0.height - 300 * kk) / 2;
+  const placeHz = () => { const sv = sc.querySelector(':scope > svg'); if (!sv) return; const R0 = sv.getBoundingClientRect(), E = sc.getBoundingClientRect(), kk = Math.min(R0.width / 420, R0.height / 340), ox = R0.left - E.left + (R0.width - 420 * kk) / 2, oy = R0.top - E.top + (R0.height - 340 * kk) / 2;
     Object.assign(hz.style, {left: (ox + 206 * kk - Math.max(44, 44 * kk) / 2) + 'px', top: (oy + 232 * kk - Math.max(44, 32 * kk) / 2) + 'px', width: Math.max(44, 44 * kk) + 'px', height: Math.max(44, 32 * kk) + 'px'}); };
   placeHz(); requestAnimationFrame(placeHz); if (window.ResizeObserver && !sc._ro){ sc._ro = new ResizeObserver(() => { if (sc._place) sc._place(); }); sc._ro.observe(sc); } sc._place = placeHz;
   let d0 = null;

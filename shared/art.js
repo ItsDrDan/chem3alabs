@@ -147,6 +147,20 @@ function kit(){
       s += `<path d="M${x - 14} ${top + 5} C${x - 13} ${top + 13} ${x - 10} ${yb - 8} ${x - 7} ${yb - 4}" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${n(.85 - .5 * glow)}"/>`;
       s += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4.2" fill="${def('ci', id => lin(id, [[0, '#bdb5a5'], [.5, '#e4ded2'], [1, '#f7f4ee']], true))}" stroke="#8a8478" stroke-width="1.1"/><ellipse cx="${x}" cy="${top + .4}" rx="15.5" ry="2.8" fill="#d6cfc2" opacity=".8"/>`;
       return s; },
+    /* Erlenmeyer flask with real proportions (a 250-mL flask is about 1.7 times as tall as its base is wide).
+       cx = centre, yb = bottom, h = height. o.ly = liquid level (y) or null; o.tint, o.op; o.inner(clip) adds drawing clipped to the inside.
+       K.erlMouth(yb, h) gives the y of the mouth (where a buret tip or a stream goes in). */
+    erlPath(cx, yb, h){ const bw = h * .3, nw = h * .095, nk = h * .22;
+      return `M${n(cx - nw)} ${n(yb - h)} V${n(yb - h + nk)} C${n(cx - nw)} ${n(yb - h + nk + h * .08)} ${n(cx - bw + 2)} ${n(yb - h * .22)} ${n(cx - bw + 1)} ${n(yb - 6)} Q${n(cx - bw)} ${n(yb)} ${n(cx - bw + 6)} ${n(yb)} H${n(cx + bw - 6)} Q${n(cx + bw)} ${n(yb)} ${n(cx + bw - 1)} ${n(yb - 6)} C${n(cx + bw - 2)} ${n(yb - h * .22)} ${n(cx + nw)} ${n(yb - h + nk + h * .08)} ${n(cx + nw)} ${n(yb - h + nk)} V${n(yb - h)}`; },
+    erlMouth: (yb, h) => yb - h,
+    erlenmeyer(cx, yb, h, o = {}){ const P = K.erlPath(cx, yb, h), bw = h * .3, nw = h * .095, cl = K.clip(P + 'Z');
+      let s = K.shadow(cx, yb, bw * 1.05, 3);
+      if (o.ly != null && o.ly < yb - 1) s += K.liquid({xL: cx - bw - 2, xR: cx + bw + 2, y: o.ly, yb: yb + 2, c: o.tint || '#cfe3fb', op: o.op == null ? .8 : o.op, d: 1.2, clip: cl});
+      if (o.inner) s += `<g clip-path="${cl}">${o.inner}</g>`;
+      s += K.glass(P, {sw: 1.5}) + K.rim(cx - nw - 1.6, cx + nw + 1.6, yb - h, {sw: 2.6});
+      s += `<path d="M${n(cx - nw - bw * .25)} ${n(yb - h * .55)} L${n(cx - bw * .78)} ${n(yb - 10)}" stroke="#fff" stroke-width="${n(Math.max(1.6, h * .03))}" stroke-linecap="round" opacity=".7"/>` + K.hl(cx - nw + 1.4, yb - h + 3, yb - h + h * .2, 1.4, .7);
+      if (o.marks !== false) s += K.ticks(cx + bw * .25, [yb - h * .2, yb - h * .3, yb - h * .4], h * .08, {sw: .7});
+      return s; },
     /* fume hood (interior behind everything): back baffle with exhaust slots, steel side posts, a lit header and a raised glass sash.
        Draw it first; call fumeHoodFront for the sash and sill after the equipment if the sash should sit in front. */
     fumeHood(x, y, w, h, o = {}){ const back = def('fhb', id => lin(id, [[0, '#cfd6dc'], [.6, '#dfe4e8'], [1, '#c3cbd2']], true)), post = K.metal();
