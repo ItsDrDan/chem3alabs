@@ -143,6 +143,18 @@ function thermoSVG(K, x, T){ const y0 = 180, k = 150 / 120, yc = y0 - (clamp(T, 
   s += K.glass(`M${x} 278 V30 Q${x} 26 ${x + 4} 26 Q${x + 8} 26 ${x + 8} 30 V278 Q${x + 9.5} 283 ${x + 4} 290 Q${x - 1.5} 283 ${x} 278 Z`, {sw: 1.1}) + K.hl(x + 1.2, 32, 270, 1.2, .8);
   for (let v = -10; v <= 110; v += 10){ const yy = y0 - (v + 10) * k; s += `<line x1="${x + 8}" x2="${x + (v % 50 ? 11 : 13)}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width=".8"/>`; if (v % 50 === 0) s += `<text x="${x + 15}" y="${yy + 3}" font-size="8" fill="#22303c">${v}</text>`; }
   return s; }
+/* the close-up the student would see bending down to the thermometer: about 12 °C around the top of the red column, 1 °C marks,
+   live as the temperature changes. It shows where the column is, not a number: the reading is still the student's, in the scale dialog. */
+function lensSVG(K, T){ const x = 300, y = 14, w = 128, h = 104, cy = y + h / 2, k = 7.2, c0 = Math.round(T);
+  let o = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#fbfcfd" stroke="#94a3b8" stroke-width="1.2"/>`;
+  const cl = K.clip(`M${x + 2} ${y + 2} h${w - 4} v${h - 4} h-${w - 4} z`); let g = '';
+  g += `<rect x="${x + 44}" y="${y}" width="14" height="${h}" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1"/>`;
+  g += `<rect x="${x + 48.5}" y="${(cy - (T - T) * k).toFixed(1)}" width="5" height="${h}" fill="${K.liq('#dc2626')}"/>`;
+  for (let v = c0 - 8; v <= c0 + 8; v++){ const yy = cy - (v - T) * k; if (yy < y || yy > y + h) continue; const big = v % 5 === 0;
+    g += `<line x1="${x + 58}" x2="${x + (big ? 72 : 66)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#22303c" stroke-width="${big ? 1.2 : .8}"/>`;
+    if (big) g += `<text x="${x + 76}" y="${(yy + 4).toFixed(1)}" font-size="12" font-weight="700" fill="#22303c">${v}</text>`; }
+  o += `<g clip-path="${cl}">${g}</g>` + `<text x="${x + 8}" y="${y + 16}" font-size="9.5" font-weight="700" fill="#475569">close-up</text><text x="${x + 8}" y="${y + h - 8}" font-size="9" fill="#64748b">°C</text>`;
+  return `<g aria-hidden="true">${o}</g>`; }
 function sceneSVG(R, opts = {}){ const K = Art.kit(), E = env(), part = R.kind === 'ice' ? 2 : 1, ph = R.ph; let o = K.room(440, 320, 292);
   const onBal = balOn() && W.what !== 'paper' && (ph === 'cal' || ph === 'wsol' || ph === 'wcw' || ph === 'fin');
   /* left zone: graduated cylinder, ice bin or waste beaker */
@@ -163,7 +175,8 @@ function sceneSVG(R, opts = {}){ const K = Art.kit(), E = env(), part = R.kind =
   const lidOnCup = R.lid && !onBal;
   if (!onBal) o += cupSVG(K, 222, 290, R, lidOnCup, true);
   if (!R.lid && !onBal || onBal && !W.lid) o += `<rect x="258" y="285" width="44" height="5" rx="1.5" fill="#c9a26b" stroke="#8a6a3c" stroke-width=".8"/>` + K.label(280, 281, "lid", {fs: 8});
-  o += thermoSVG(K, 218, R.therm || R.mw > 0 ? shown(R) : env().room + env().off);   /* out of the water it reads the room */
+  const Tsh = R.therm || R.mw > 0 ? shown(R) : env().room + env().off; o += thermoSVG(K, 218, Tsh);   /* out of the water it reads the room */
+  o += lensSVG(K, Tsh);
   /* reagent jar */
   if (part === 1 && ['weigh', 'clean', 'add'].includes(ph)) o += K.jar(262, 236, 30, 46, R.kind === 'cit' ? 'citric' : 'Na₂CO₃', {fs: 7});
   /* balance */
