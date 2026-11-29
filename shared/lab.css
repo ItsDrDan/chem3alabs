@@ -196,3 +196,4 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .fx-flow{animation:flow .5s linear infinite}@keyframes flow{to{stroke-dashoffset:-10}}
 .hot.below .hotlab{bottom:auto;top:calc(100% + 4px)}
 .fx-flip{transform-box:fill-box;transform-origin:50% 50%;animation:flipit .6s ease-in-out}@keyframes flipit{50%{transform:rotate(180deg) scale(.96)}}
+.hot.quiet.go{outline-color:transparent;animation:none}.hot.quiet.go .hotlab{opacity:0}.hot.quiet:hover{outline-color:rgba(15,118,110,.45)}.hot.quiet:hover .hotlab{opacity:1}

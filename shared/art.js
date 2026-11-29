@@ -147,6 +147,19 @@ function kit(){
       s += `<path d="M${x - 14} ${top + 5} C${x - 13} ${top + 13} ${x - 10} ${yb - 8} ${x - 7} ${yb - 4}" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${n(.85 - .5 * glow)}"/>`;
       s += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4.2" fill="${def('ci', id => lin(id, [[0, '#bdb5a5'], [.5, '#e4ded2'], [1, '#f7f4ee']], true))}" stroke="#8a8478" stroke-width="1.1"/><ellipse cx="${x}" cy="${top + .4}" rx="15.5" ry="2.8" fill="#d6cfc2" opacity=".8"/>`;
       return s; },
+    /* fume hood (interior behind everything): back baffle with exhaust slots, steel side posts, a lit header and a raised glass sash.
+       Draw it first; call fumeHoodFront for the sash and sill after the equipment if the sash should sit in front. */
+    fumeHood(x, y, w, h, o = {}){ const back = def('fhb', id => lin(id, [[0, '#cfd6dc'], [.6, '#dfe4e8'], [1, '#c3cbd2']], true)), post = K.metal();
+      let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${back}"/>`;
+      s += `<rect x="${x + 10}" y="${y + 30}" width="${w - 20}" height="${n(h * .55)}" rx="2" fill="#c3ccd4" stroke="#aeb8c2" stroke-width=".8"/>`;
+      for (let i = 0; i < 3; i++) s += `<rect x="${x + 20}" y="${n(y + 44 + i * h * .16)}" width="${w - 40}" height="4" rx="2" fill="#8d99a5" opacity=".55"/>`;
+      s += `<rect x="${x}" y="${y}" width="8" height="${h}" fill="${post}" stroke="#6b7682" stroke-width=".6"/><rect x="${x + w - 8}" y="${y}" width="8" height="${h}" fill="${post}" stroke="#6b7682" stroke-width=".6"/>`;
+      s += `<rect x="${x - 2}" y="${y - 2}" width="${w + 4}" height="18" rx="3" fill="${K.iron()}"/><rect x="${x + 10}" y="${y + 13}" width="${w - 20}" height="2.2" rx="1" fill="#fef9c3" opacity=".85"/>`;
+      s += `<text x="${n(x + w / 2)}" y="${y + 10.5}" font-size="9" font-weight="700" text-anchor="middle" fill="#e2e8f0" letter-spacing=".1em">${esc(o.title || 'FUME HOOD')}</text>`;
+      const sy = o.sash == null ? y + 16 : o.sash;   /* bottom edge of the raised sash */
+      s += `<rect x="${x + 8}" y="${y + 16}" width="${w - 16}" height="${n(sy - y - 10)}" fill="${K.glassFlat()}" stroke="#93a3b2" stroke-width=".8"/>` + K.hl(x + 16, y + 20, sy - 4, 2.4, .5);
+      s += `<rect x="${x + 8}" y="${n(sy - 6)}" width="${w - 16}" height="6" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><rect x="${n(x + w / 2 - 22)}" y="${n(sy - 4)}" width="44" height="2.4" rx="1.2" fill="#4b5563"/>`;
+      return s + `<rect x="${x - 2}" y="${y + h - 5}" width="${w + 4}" height="6" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`; },
     /* pipe-clay triangle on an iron ring, centred at cx with its plane at y. part 'back' goes behind the crucible, 'front' in front of it */
     clayTriangle(cx, y, part){ const L = [cx - 27, y + 1], R = [cx + 27, y + 1], B = [cx, y - 6], F = [cx, y + 6];
       const sleeve = (a, b) => `<path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#7d705a" stroke-width="6.4" stroke-linecap="round"/><path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#e3d8c2" stroke-width="4.6" stroke-linecap="round"/><path d="M${n(a[0])} ${n(a[1] - 1.1)} L${n(b[0])} ${n(b[1] - 1.1)}" stroke="#fbf6ec" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>`;
