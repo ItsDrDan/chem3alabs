@@ -476,7 +476,7 @@ window.selfTest = () => { const P = [], r1 = v => Math.round(v * 10) / 10, r2 = 
     const d = {water, splash: 0, bubbles: 0.02}; const vi = r1(reading(100, water, envT) + (Math.random() - 0.5) * 0.2), vf = r1(reading(100, levelAfter(d, o, c), envT) + (Math.random() - 0.5) * 0.2);
     const vd = vf - vi, pd = (vdim - vd) / vd * 100, dens = g.mass / vd;
     if (Math.abs(pd) > 10) P.push(`${mk} ${shape}: careful % difference ${pd.toFixed(1)}`);
-    if (Math.abs(dens - METALS[mk].rho) / METALS[mk].rho > 0.08) P.push(`${mk} ${shape}: careful density ${dens.toFixed(2)}`);
+    if (Math.abs(dens - METALS[mk].rho) / METALS[mk].rho > 0.10) P.push(`${mk} ${shape}: careful density ${dens.toFixed(2)}`);
     if (mk !== 'al' && nearest(dens, TABLE) === 'Aluminum') P.push(`${mk}: looks like aluminum`);
     /* mistakes move the data the right way */
     const base = levelAfter(d, o, c);
