@@ -346,6 +346,16 @@ function burnerSteps(){ const B = S().B; return [
   {txt: 'Adjust the air vent until the flame is blue with a light-blue inner cone.', done: !!B.ok, html: airHTML, wire: wireAir},
   {txt: 'Find the hottest part of the flame.', done: CK('hot').ok, html: () => choiceHTML('hot', HOTO, 'Where is the hottest part of the flame?'), wire: el => { wireChoice(el); wireFoot(el); }}]; }
 const burnerDone = () => !!S().B.ok && CK('hot').ok;
+/* hands-on: the gas valve, striker and air vent on the burner station; on the flame station, take a swab from the beaker,
+   drag it into the flame, pull it out, drop it in the waste. Each drives the step's own button (the keyboard path). */
+function burnerHands(){ return [{box: [328, BY - 28, 30, 26], label: 'Gas valve', tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner top', tap: ['#op0', '#op1']},
+  {box: [BX - 12, BY - 32, 24, 14], label: 'Air vent', tap: ['#airO']}]; }
+function flameHands(k){ const T = S().T, cur = T && T.k === k ? T : null, i = KS.indexOf(k), bx = 14 + i * 36;
+  if (!cur) return [{box: [bx - 2, BY - 64, 32, 66], label: `Beaker #${k}`, tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner', tap: '#op0'}];
+  const at = cur.st === 'zone' ? TIP.out : cur.st === 'time' || cur.burn ? TIP[cur.zone] : TIP.out, sw = [at[0] - 18, at[1] - 16, 44, 32];
+  if (cur.st === 'zone') return [{box: sw, label: 'Swab', drag: [{to: [BX - 16, FB - 44, 32, 26], btn: '#op0', label: 'just above the inner blue cone'}, {to: [BX + 2, FB - 14, 30, 16], btn: '#op1', label: 'low in the outer flame'}]}];
+  if (cur.st === 'time') return [{box: sw, label: 'Swab', drag: [{to: [232, 104, 84, 44], btn: '#op0', label: 'out of the flame'}]}];
+  return [{box: sw, label: 'Used swab', drag: [{to: [292, BY - 44, 48, 46], btn: '#op0', label: 'the waste beaker'}, {to: [236, BY - 22, 52, 22], btn: '#op1', label: 'the bench (to reuse)'}]}]; }
 function renderBurner(el){ const st = burnerSteps(), now = st.findIndex(x => !x.done), cur = st[now];
   let ctl = stepsHTML(st);
   if (cur){ if (cur.html) ctl += cur.html(); if (cur.opts) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
@@ -354,6 +364,7 @@ function renderBurner(el){ const st = burnerSteps(), now = st.findIndex(x => !x.
   el.innerHTML = `<h2>🔥 Light and adjust the burner</h2><p class="tip">Goggles on, long hair tied back, sleeves pushed up. Keep paper away from the flame.</p>
    <div class="bench"><div class="scene">${benchScene(0, 'burner')}</div><div class="ctl">${ctl}</div></div>
    ${burnerDone() ? L.nextBtn('flame', 'Go to the flame tests') : ''}`;
+  L.scene(el.querySelector('.scene'), burnerHands());
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); })); if (cur.wire) cur.wire(el); } }
 
 /* ======================= Part 1: flame tests ======================= */
@@ -406,6 +417,7 @@ function renderFlame(el){ const st = S(), k = st.curS, sp = st.smp[k], T = st.T,
   if (T) T.fx = 0;
   el.querySelectorAll('[data-smp]').forEach(b => b.onclick = () => { st.curS = +b.dataset.smp; L.say(''); save(); rer(); });
   t.opts.forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); }));
+  L.scene(el.querySelector('.scene'), flameHands(k));
   on('airFix', () => { B.air++; L.say(`The flame now: ${flameDesc(B.air)}.`); save(); rer(); });
   const fc = $('fc' + k); if (fc){ fc.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Describe the color in your own words.'); }; fc.oninput = () => { sp.color = fc.value; save(); }; }
   wireMulti(el); wireFoot(el); }
