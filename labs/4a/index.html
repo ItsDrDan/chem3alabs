@@ -178,9 +178,11 @@ function sceneSVG(){ const s = S(), A = s.A, W = s.W, R = s.R, C = s.C, O = s.O;
   /* watch glass with the product */
   if (O.st !== 'slide'){ o += K.shadow(276, 262, 26, 2) + `<ellipse cx="276" cy="258" rx="24" ry="4.5" fill="${K.glassFill()}" stroke="#7c93a6"/><ellipse cx="276" cy="256.5" rx="9" ry="2.4" fill="#2e3642"/>` + K.label(276, 282, 'watch glass'); }
   /* crucible */
-  if (C.pos === 'tri') o += cruSVG(120, 164, T); else if (C.pos === 'bal') o += (L.balanceState('ana') || {}).on ? cruSVG(356, 236, T) : K.shadow(272, 262, 15, 2) + cruSVG(272, 262, T);   /* beside the balance until it goes on the pan */ else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, T); else o += K.shadow(200, 262, 17, 2) + cruSVG(200, 262, T);
+  o += '<g id="cruG">'; if (C.pos === 'tri') o += cruSVG(120, 164, T); else if (C.pos === 'bal') o += (L.balanceState('ana') || {}).on ? cruSVG(356, 236, T) : K.shadow(272, 262, 15, 2) + cruSVG(272, 262, T);   /* beside the balance until it goes on the pan */ else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, T); else o += K.shadow(200, 262, 17, 2) + cruSVG(200, 262, T);
+  o += '</g>';
   if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/>`;
   if (C.pos === 'tri' && C.burner && (st === 'pool' || st === 'burnt')) o += tear(114, 132, 10) + tear(124, 130, 13) + `<path d="M118 126 C112 108 128 98 120 80 C114 66 128 56 122 44" stroke="#cbd5e1" stroke-width="7" fill="none" opacity=".5" stroke-linecap="round"/>`;
+  if (C.pos === 'tri' && C.burner && R.st === 'burn' && R.left > 0) o += K.wisp(120, 136, {kind: 'fume', h: 70, w: 12});   /* SO2 from the burning excess sulfur, pulled up the hood */
   /* hood front: posts, header, sash */
   const sy = C.sash === 'mark' ? 100 : 34;
   o += `<rect x="10" y="12" width="232" height="${sy - 12}" fill="#dbe8f1" opacity=".42" stroke="#7c93a6" stroke-width="1"/>` + K.hl(18, 16, sy - 8, 3, .5) + `<rect x="10" y="${sy - 6}" width="232" height="6" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`;
@@ -207,6 +209,15 @@ function closeSVG(kind){ const s = S(), W = s.W, R = s.R, O = s.O, K = Art.kit()
     lab = `Close-up: the product on a watch glass. It is dark gray (blue-black) with a dull sheen${R.left > 0.004 ? ', with a few yellow spots of sulfur' : ''}${R.ox > 0.03 ? ', with dull reddish-brown patches' : ''}.${O.bent ? (core ? ' It cracked when bent; inside the cracks a shiny copper-colored core shows.' : ' It cracked and broke into pieces when bent.') : ''}`; }
   return `<svg viewBox="0 0 300 170" role="img" aria-label="${esc(lab)}">${K.defs()}${o}</svg>`; }
 
+/* hands-on: drag the crucible with tongs, tap the burner, sash and sulfur; each drives a step button (keyboard path) */
+function handsOn(){ const s = S(), C = s.C, onPan = !!(L.balanceState('ana') || {}).on, sy = C.sash === 'mark' ? 100 : 34;
+  const at = C.pos === 'tri' ? [100, 126, 40, 42] : C.pos === 'mesh' ? [176, 220, 40, 38] : C.pos === 'bal' ? (onPan ? [336, 200, 40, 38] : [252, 226, 40, 38]) : [180, 226, 40, 38];
+  return [
+    {box: at, label: 'Crucible', move: '#cruG', tap: ['#cs', '#cw', '#lv', '#sa'], drag: [
+      {to: [86, 118, 68, 50], btn: ['#ht', '#pl', '#sb'], label: 'the clay triangle'}, {to: [160, 224, 84, 38], btn: ['#tm', '#m1', '#bs'], label: 'the wire mesh'},
+      {to: [296, 160, 120, 104], btn: '#ct', label: 'the balance (with tongs)'}, {to: [248, 238, 56, 28], btn: '#sl', label: 'the watch glass'}].concat(C.pos === 'bal' && !onPan ? [{to: [316, 170, 84, 80], btn: '[data-bp="ana"]', label: 'the pan'}] : [])},
+    {box: [98, 196, 44, 66], label: 'Burner', tap: ['#lb', '#h15', '#kb']},
+    {box: [10, sy - 12, 232, 18], label: 'Fume hood sash', tap: '#sm'}]; }
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 const stop = (msg, n) => { note(n); L.say('🛑 <b>Instructor stop.</b> ' + msg, 'bad'); };
 
@@ -281,6 +292,7 @@ function renderSetup(el){ const s = S(), A = s.A, C = s.C, e = s.env;
    <div class="bench ${A.st === 'weigh' ? 'kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneSetup() ? fb('✅ Empty crucible weighed. From now on, move it only with tongs.', 'good') + L.nextBtn('cu', 'Copper and sulfur') : ''}`;
   if (A.st === 'weigh') L.wireBalance(BAL, rer);
+  L.scene($('scn'), handsOn());
   el.querySelectorAll('[data-bu]').forEach(b => b.onclick = () => { const k = b.dataset.bu;
     if (DECOY.some(d => d[0] === k)){ A.miss++; L.say(k === 'towel' ? 'A hot crucible would scorch a paper towel. It cools on the wire mesh.' : k === 'hot' ? 'A hot plate cannot get a crucible red-hot. This lab uses a Bunsen burner.' : 'No beaker is needed. The reaction happens right in the crucible.', 'warn'); save(); rer(); return; }
     if (NEED[k] && !A.built.includes(NEED[k])){ A.miss++; const nm = BUILD.find(x => x[0] === NEED[k])[1]; L.say(`That attaches to the ${nm.toLowerCase()}. Set that up first.`, 'warn'); save(); rer(); return; }
@@ -329,6 +341,7 @@ function renderCu(el){ const s = S(), W = s.W, C = s.C, z = SIZES[W.size];
    <div class="bench ${['wB', 'wC'].includes(W.st) ? 'kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneCu() ? fb('✅ B and C recorded. The crucible is ready to heat.', 'good') + L.nextBtn('heat', 'Heat and react') : ''}`;
   if (['wB', 'wC'].includes(W.st)) L.wireBalance(BAL, rer);
+  L.scene($('scn'), handsOn());
   wireChips(el);
   el.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => { const k = b.dataset.sz, z2 = SIZES[k]; W.size = k; W.cu = rnd(...z2.m); W.fBase = rnd(...z2.f); W.st = 'coil'; L.say(`You took a ${k} piece of copper wire.`, ''); save(); rer(); });
   on('cf', () => { W.flat = true; W.st = 'obs'; L.say('Coiled into a flat spiral that will lie flat on the bottom of the crucible.', 'ok'); save(); rer(); });
@@ -380,6 +393,7 @@ function renderHeat(el){ const s = S(), R = s.R, C = s.C, e = s.env, melted = R.
    <div class="bench ${R.st === 'weigh' ? 'kb' : ''}"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneHeat() ? fb('✅ D recorded.', 'good') + L.nextBtn('obs', 'Observe and clean up') : ''}`;
   if (R.st === 'weigh') L.wireBalance(BAL, rer);
+  L.scene($('scn'), handsOn());
   on('pl', () => { if (C.sash !== 'mark'){ C.sash = 'mark'; stop('Before anyone heats sulfur, the sash goes down to the marked height: burning sulfur makes toxic sulfur dioxide. (Done: the sash is at the mark now.)', 'Instructor stop: the sash was raised too high for heating sulfur.'); save(); rer(); return; }
     if (C.flame !== 'blue'){ C.flame = 'blue'; stop('Use a blue flame (air vent open). A yellow flame is cooler and sooty. (Done: the flame is blue now.)', 'Instructor stop: tried to heat with a yellow flame.'); save(); rer(); return; }
     R.heated = true; C.pos = 'tri'; C.burner = true; R.st = 'melt'; L.say('On the clay triangle over a blue flame.', ''); save(); rer(); });
@@ -418,7 +432,7 @@ function renderObs(el){ const s = S(), O = s.O, R = s.R, c = O.ck;
   el.innerHTML = `<h2>🔍 Observe the product and clean up</h2><p class="tip">Compare what you see now with your notes on the copper wire before the reaction.</p>
    <div class="bench"><div class="scene">${O.st === 'slide' ? sceneSVG() : `<div class="closeup" style="margin:0;border:0">${closeSVG('after')}</div>`}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneObs() ? fb('✅ Observations recorded and the bench is clean.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
-  wireChips(el);
+  wireChips(el); if (O.st === 'slide') L.scene(el.querySelector('.scene'), handsOn());
   on('sl', () => { O.st = 'bend'; L.say('The coil slides out easily onto the watch glass. It is dark gray with a dull, blue-black sheen.', ''); save(); rer(); });
   on('bd', () => { O.bent = true; O.st = 'obs'; L.say(R.f < 0.93 ? 'It does not bend. The dark outer layer cracks and flakes off over the watch glass. Inside the cracks you can see a thin, shiny copper-colored core.' : 'It does not bend. It cracks and snaps into pieces over the watch glass. The broken ends are dark gray all the way through.', ''); save(); rer(); });
   on('ra', () => { const ob = O.ob; if (!ob.feel || !ob.col.length){ c.fb = fb('Mark how it feels and at least one color first.', 'warn'); save(); rer(); return; }
