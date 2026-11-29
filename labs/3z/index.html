@@ -61,7 +61,7 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=4"></script>
+<script src="../../shared/art.js?v=5"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script>
 'use strict';
@@ -348,10 +348,10 @@ function burnerSteps(){ const B = S().B; return [
 const burnerDone = () => !!S().B.ok && CK('hot').ok;
 /* hands-on: the gas valve, striker and air vent on the burner station; on the flame station, take a swab from the beaker,
    drag it into the flame, pull it out, drop it in the waste. Each drives the step's own button (the keyboard path). */
-function burnerHands(){ return [{box: [328, BY - 28, 30, 26], label: 'Gas valve', tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner top', tap: ['#op0', '#op1']},
+function burnerHands(){ return [{box: [328, BY - 28, 30, 26], label: 'Gas valve', tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner top', below: true, tap: ['#op0', '#op1']},
   {box: [BX - 12, BY - 32, 24, 14], label: 'Air vent', tap: ['#airO']}]; }
 function flameHands(k){ const T = S().T, cur = T && T.k === k ? T : null, i = KS.indexOf(k), bx = 14 + i * 36;
-  if (!cur) return [{box: [bx - 2, BY - 64, 32, 66], label: `Beaker #${k}`, tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner', tap: '#op0'}];
+  if (!cur) return [{box: [bx - 2, BY - 64, 32, 66], label: `Beaker #${k}`, tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner', below: true, tap: '#op0'}];
   const at = cur.st === 'zone' ? TIP.out : cur.st === 'time' || cur.burn ? TIP[cur.zone] : TIP.out, sw = [at[0] - 18, at[1] - 16, 44, 32];
   if (cur.st === 'zone') return [{box: sw, label: 'Swab', drag: [{to: [BX - 16, FB - 44, 32, 26], btn: '#op0', label: 'just above the inner blue cone'}, {to: [BX + 2, FB - 14, 30, 16], btn: '#op1', label: 'low in the outer flame'}]}];
   if (cur.st === 'time') return [{box: sw, label: 'Swab', drag: [{to: [232, 104, 84, 44], btn: '#op0', label: 'out of the flame'}]}];

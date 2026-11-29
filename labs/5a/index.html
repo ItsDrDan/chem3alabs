@@ -10,7 +10,7 @@
      warm = convection reads light and drifts, finger oils ≈ 0.3–1 mg that burn off in the flame, stopping the heat early) move the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=4"></script>
+<script src="../../shared/art.js?v=5"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script>
 'use strict';
@@ -133,7 +133,7 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
     o += K.burner(120, 262, {lit: C.burner, h: 40, w: 15}) + K.label(120, 282, 'burner'); }
   if (built('stand')) o += K.shadow(90, 262, 64, 3) + K.rod(55, 36, 256, 6) + K.base(30, 254, 120, 8) + K.label(58, 282, 'ring stand');
   if (built('ring')) o += K.boss(51, 141, 14, 14) + K.bar(64, 146, 28, 5) + `<ellipse cx="120" cy="150" rx="30" ry="7" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M92 147 A30 7 0 0 1 148 147" fill="none" stroke="#8592a0" stroke-width="1"/>`;
-  if (built('tri')) o += `<path d="M93 151 L120 144 L147 151 L120 157 Z" fill="none" stroke="#7b8692" stroke-width="1.2"/><path d="M98 150 L114 146 M126 146 L142 150 M104 154 L136 154" stroke="#c9b99c" stroke-width="4.4" stroke-linecap="round"/><path d="M98 149.2 L114 145.2 M126 145.2 L142 149.2 M104 153.2 L136 153.2" stroke="#f3eadb" stroke-width="1.6" stroke-linecap="round"/>`;
+  if (built('tri')) o += K.clayTriangle(120, 150, 'back');
   if (built('mesh')) o += K.shadow(202, 262, 40, 2) + `<rect x="166" y="255" width="72" height="6" rx="1" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="${Array.from({length: 12}, (_, i) => `M${169 + i * 6} 255 v6`).join(' ')}" stroke="#5f6b78" stroke-width=".8"/><ellipse cx="202" cy="258" rx="16" ry="3" fill="#ece8e0" stroke="#c9c2b4" stroke-width=".6"/>` + K.label(202, 282, 'wire mesh');
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/><path d="M152 291.4 L195 285.8" stroke="#dfe5ea" stroke-width=".8" stroke-linecap="round"/>`;
   /* analytical balance */
@@ -150,6 +150,7 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
   else if (C.pos === 'mesh' && built('mesh')) o += cruSVG(196, 255, Object.assign({lid: lidHere}, cruOpt));
   else o += cruSVG(200, 262, Object.assign({lid: lidHere, shadow: true}, cruOpt));
   o += '</g>';
+  if (built('tri')) o += K.clayTriangle(120, 150, 'front');
   if (built('ring')) o += `<path d="M90 150 A30 7 0 0 0 150 150" fill="none" stroke="#2b333b" stroke-width="3.2"/><path d="M93 153 A30 7 0 0 0 147 153" fill="none" stroke="#6b7785" stroke-width=".8"/>`;
   if (!lidOnCru && built('mesh')) o += `<g transform="translate(228 256) scale(.62)">${lidSVG(0, 0, 180)}</g>`;
   /* flare and smoke */
@@ -171,7 +172,7 @@ function handsOn(){ const C = S().C, onPan = !!(L.balanceState('ana') || {}).on;
     {box: at, label: 'Crucible', move: '#cruG', tap: ['#cd', '#cs', '#cw', '#lo', '#mx'], drag: [
       {to: TRI, btn: ['#pl', '#pa'], label: 'the clay triangle'}, {to: MESH, btn: '#tm', label: 'the wire mesh'},
       {to: BAL, btn: ['#ct', '#gt'], label: 'the balance (with tongs)'}].concat(C.pos === 'bal' && !onPan ? [{to: [316, 170, 84, 80], btn: '[data-bp="ana"]', label: 'the pan'}] : [])},
-    {box: [98, 196, 44, 66], label: 'Burner', tap: ['#lt', '#ht', '#hA', '#hO', '#resume']}]; }   /* the balance's doors and tare key come from art.js (lcdId) */
+    {box: [98, 196, 44, 66], label: 'Burner', below: true, tap: ['#lt', '#ht', '#hA', '#hO', '#resume']}]; }   /* the balance's doors and tare key come from art.js (lcdId) */
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 

@@ -97,9 +97,11 @@ function kit(){
                 : `<rect x="${n(cx - lc / 2)}" y="${n(yc - t / 2)}" width="${n(lc)}" height="${n(t)}" rx="${n(t / 2)}" fill="${K.navy()}" stroke="#0d2436" stroke-width=".6"/>`;
       return s + `<circle cx="${n(cx)}" cy="${n(yc)}" r="${n(t * .62)}" fill="#e9eef2" stroke="#0d2436" stroke-width=".6"/>`; },
     /* ---------- heat ---------- */
-    flame(cx, yb, h, w){ const outer = def('fo', id => lin(id, [[0, '#c7d2fe', 0], [.35, '#a5b4fc', .55], [1, '#6d83f2', .85]], true)), inner = def('fi', id => lin(id, [[0, '#93c5fd', .9], [1, '#2340c8', .95]], true));
+    /* Bunsen flame: a pale violet-blue outer cone, a bright blue inner cone and a soft glow, so it reads on a light wall */
+    flame(cx, yb, h, w){ const outer = def('fo', id => lin(id, [[0, '#a9b8ff', .15], [.3, '#8ea2ff', .6], [.75, '#6f86f5', .85], [1, '#5a6fe8', .95]], true)), inner = def('fi', id => lin(id, [[0, '#cfe8ff', .95], [.5, '#5aa8ff', .95], [1, '#1f4fd8', 1]], true));
+      const halo = def('fh', id => rad(id, [[0, '#9db3ff', .45], [.6, '#c7d3ff', .15], [1, '#ffffff', 0]], .5, .7, .6));
       const P = (hh, ww) => `M${n(cx - ww / 2)} ${n(yb)} C${n(cx - ww * .62)} ${n(yb - hh * .4)} ${n(cx - ww * .2)} ${n(yb - hh * .78)} ${n(cx)} ${n(yb - hh)} C${n(cx + ww * .2)} ${n(yb - hh * .78)} ${n(cx + ww * .62)} ${n(yb - hh * .4)} ${n(cx + ww / 2)} ${n(yb)} Z`;
-      return `<g class="art-flame"><path d="${P(h, w)}" fill="${outer}"/><path d="${P(h * .5, w * .55)}" fill="${inner}"/></g>`; },
+      return `<ellipse cx="${n(cx)}" cy="${n(yb - h * .45)}" rx="${n(w * 1.4)}" ry="${n(h * .75)}" fill="${halo}"/><g class="art-flame"><path d="${P(h, w)}" fill="${outer}" stroke="#7d8ff0" stroke-opacity=".35" stroke-width=".6"/><path d="${P(h * .48, w * .52)}" fill="${inner}"/></g>`; },
     burner(cx, yb, o = {}){ const brass = def('br', id => lin(id, [[0, '#6b7581'], [.35, '#e3e8ec'], [.55, '#f6f8fa'], [1, '#5d6773']]));
       let s = K.shadow(cx, yb, 26, 3);
       s += `<path d="M${cx - 20} ${yb} L${cx - 16} ${yb - 11} H${cx + 16} L${cx + 20} ${yb} Z" fill="${K.iron()}"/><path d="M${cx - 15} ${yb - 10.2} H${cx + 15}" stroke="#8592a0" stroke-width="1"/>`;
@@ -133,13 +135,25 @@ function kit(){
       if (label) s += `<rect x="${x + 3}" y="${n(y + h * .3)}" width="${w - 6}" height="${n(h * .42)}" rx="1.5" fill="#fff" stroke="#c3ced8" stroke-width=".7"/><text x="${n(x + w / 2)}" y="${n(y + h * .3 + h * .21 + 3)}" font-size="${o.fs || 8}" font-weight="700" text-anchor="middle" fill="#1e293b">${esc(label)}</text>`;
       return s; },
     /* porcelain crucible: x = centre, yb = bottom. glow 0..1 (red heat). */
-    crucible(x, yb, o = {}){ const top = yb - 30, glow = o.glow || 0, P = `M${x - 19} ${top} L${x - 10} ${yb - 1} Q${x} ${yb + 2} ${x + 10} ${yb - 1} L${x + 19} ${top} Z`;
-      const hot = def('ho', id => rad(id, [[0, '#ffb347', .95], [.6, '#f0602a', .75], [1, '#b8321a', .6]], .5, .75, .7));
-      let s = `<path d="${P}" fill="${K.porcelain()}" stroke="#8a8478" stroke-width="1.3" stroke-linejoin="round"/>`;
-      if (glow) s += `<path d="${P}" fill="${hot}" opacity="${n(.3 + .55 * glow)}"/>`;
-      s += `<path d="M${x - 14} ${top + 4} L${x - 8} ${yb - 4}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>`;
-      s += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4" fill="${def('ci', id => lin(id, [[0, '#d8d1c3'], [1, '#f4f0e8']], true))}" stroke="#8a8478" stroke-width="1.1"/>`;
+    /* porcelain crucible: x = centre, yb = bottom. A glazed white bowl with a rolled rim, a dull unglazed foot, and when hot (glow 0..1)
+       a red-orange glow that starts at the bottom where the flame touches and spreads up as it gets hotter. */
+    crucible(x, yb, o = {}){ const top = yb - 30, glow = o.glow || 0;
+      const P = `M${x - 19} ${top} C${x - 18} ${top + 12} ${x - 14} ${yb - 4} ${x - 8} ${yb - .6} Q${x} ${yb + 1.4} ${x + 8} ${yb - .6} C${x + 14} ${yb - 4} ${x + 18} ${top + 12} ${x + 19} ${top} Z`;
+      const glaze = def('cg', id => lin(id, [[0, '#c9c3b6'], [.18, '#f2efe8'], [.42, '#ffffff'], [.7, '#ece8df'], [1, '#bdb6a7']]));
+      const hot = def('ho', id => rad(id, [[0, '#fff1b8', 1], [.35, '#ff9d3b', .95], [.75, '#e2471f', .7], [1, '#9e2a14', 0]], .5, 1, .9));
+      let s = `<path d="${P}" fill="${glaze}" stroke="#8a8478" stroke-width="1.2" stroke-linejoin="round"/>`;
+      s += `<path d="M${x - 9} ${yb - 1} Q${x} ${yb + 1.4} ${x + 9} ${yb - 1}" fill="none" stroke="#a49c8c" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`;
+      if (glow > 0) s += `<g clip-path="${K.clip(P)}"><ellipse cx="${x}" cy="${yb}" rx="${n(10 + 18 * glow)}" ry="${n(8 + 26 * glow)}" fill="${hot}" opacity="${n(.35 + .65 * glow)}"/></g>`;
+      s += `<path d="M${x - 14} ${top + 5} C${x - 13} ${top + 13} ${x - 10} ${yb - 8} ${x - 7} ${yb - 4}" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${n(.85 - .5 * glow)}"/>`;
+      s += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4.2" fill="${def('ci', id => lin(id, [[0, '#bdb5a5'], [.5, '#e4ded2'], [1, '#f7f4ee']], true))}" stroke="#8a8478" stroke-width="1.1"/><ellipse cx="${x}" cy="${top + .4}" rx="15.5" ry="2.8" fill="#d6cfc2" opacity=".8"/>`;
       return s; },
+    /* pipe-clay triangle on an iron ring, centred at cx with its plane at y. part 'back' goes behind the crucible, 'front' in front of it */
+    clayTriangle(cx, y, part){ const L = [cx - 27, y + 1], R = [cx + 27, y + 1], B = [cx, y - 6], F = [cx, y + 6];
+      const sleeve = (a, b) => `<path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#7d705a" stroke-width="6.4" stroke-linecap="round"/><path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#e3d8c2" stroke-width="4.6" stroke-linecap="round"/><path d="M${n(a[0])} ${n(a[1] - 1.1)} L${n(b[0])} ${n(b[1] - 1.1)}" stroke="#fbf6ec" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>`;
+      const wire = (a, b) => `<path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#4b5563" stroke-width="1.3"/>`;
+      const p = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (part === 'back') return wire([cx - 33, y + 1], L) + wire(R, [cx + 33, y + 1]) + sleeve(p(L, B, .12), p(L, B, .88)) + sleeve(p(B, R, .12), p(B, R, .88));
+      return sleeve(p(L, R, .1), p(L, R, .9)) + `<circle cx="${n(L[0])}" cy="${n(L[1])}" r="1.6" fill="#4b5563"/><circle cx="${n(R[0])}" cy="${n(R[1])}" r="1.6" fill="#4b5563"/>`; },
     lid(x, y, rot){ const g = def('ld', id => lin(id, [[0, '#fffdf8'], [.6, '#ece7dd'], [1, '#cfc8ba']], true));
       return `<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="21" ry="4.6" fill="${g}" stroke="#8a8478" stroke-width="1.1"/><path d="M${x - 15} ${y - 1.5} Q${x} ${y - 4} ${x + 15} ${y - 1.5}" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/><rect x="${x - 3.5}" y="${y - 6}" width="7" height="5" rx="2" fill="${g}" stroke="#8a8478" stroke-width=".9"/></g>`; },
     /* volumetric-flask stopper (ground glass / plastic), centred at x, from y to y + h */

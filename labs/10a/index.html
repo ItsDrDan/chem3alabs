@@ -43,7 +43,7 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=4"></script>
+<script src="../../shared/art.js?v=5"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script>
 'use strict';
@@ -615,7 +615,7 @@ function renderRx(el){ const id = S().cur;
    ${stDone(id) ? fb(`✅ Station ${D.n} is done.`, 'good') + `<div class="btnrow">${nx ? `<button class="btn primary go" id="nxt">Next: Station ${RX[nx].n} →</button>` : `<button class="btn primary go" data-go="clean">All ten stations done: go to clean-up →</button>`}<button class="btn" id="back2">← All stations</button></div>` : ''}`;
   on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); $('station').scrollIntoView(); });
   /* hands-on: tap the tube (or hold the burner in Station 5) instead of the buttons; the buttons stay for keyboard and screen readers */
-  L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', below: true, tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', hold: '#hHeat'}] : []));
+  L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', below: true, tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', below: true, hold: '#hHeat'}] : []));
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { if (o.go) addAnim(id, o.l); o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
   wireExtras(id, r);
   on('redo', () => { if (!confirm('Start this station’s bench work over? Your notebook answers stay.')) return; S().rx[id] = {t: 0, notes: [...r.notes, 'Restarted the bench work for this station.'], tests: [], feels: [], temps: [], lits: []}; L.say('Fresh start: clean tube, same reagents.'); save(); rer(); });
