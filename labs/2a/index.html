@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 2a Atomic Mass · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 2a: scoop a sample of the bead element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 2a Atomic Mass (FCC CHEM 3A Lab Manual, department edition). Model: a supply bin of "Fresnocitium" beads with three
      color isotopes. Each color has its own mean bead mass (about 0.04 to 0.13 g, shuffled among the colors per student) with
      2 to 4 % bead-to-bead variation, and a bin abundance of about 20 to 50 %. A full 100-mL beaker holds a number of beads set by
@@ -15,8 +15,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -90,12 +90,12 @@ function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
   o += A.shadow(74, 226, 66, 3) + `<rect x="14" y="128" width="120" height="98" rx="6" fill="${A.glassFill()}" stroke="#64748b" stroke-width="1.6"/>${binBeads()}` + A.hl(19, 134, 220, 3, .55) + `<rect x="10" y="120" width="128" height="10" rx="3" fill="${A.metalV()}" stroke="#64748b"/>
    ${A.label(74, 244, 'Fresnocitium supply bin')}<text x="74" y="255" font-size="9" text-anchor="middle" fill="#475569">${s.binMixed ? 'shaken: evenly mixed' : 'settled: small beads at the bottom'}</text>`;
   /* analytical balance with draft shield */
-  o += A.balance({x: 326, y: 200, w: 88, h: 26, text: PAN ? 'beaker' : '0.0000', lcd: {x: 334, y: 207, w: 50, h: 13, fs: 9}, shield: {x: 330, y: 108, w: 80, h: 92}, pan: {cx: 370, y: 195, w: 48}}) + A.label(370, 244, 'analytical balance');
+  o += A.balance({x: 326, y: 200, w: 88, h: 26, text: L.balanceShown('ana') || '0.0000', lcd: {x: 334, y: 207, w: 50, h: 13, fs: 9}, shield: {x: 330, y: 108, w: 80, h: 92}, pan: {cx: 370, y: 195, w: 48}}) + A.label(370, 244, 'analytical balance');
   /* where the beaker is and what is in it */
   let content = null;
   if (T.scooped && !T.sorted) content = 'mix';
   else if (T.sorted && !T.returned){ const c = C.find(x => !T.rec[x]); if (c && PAN === c) content = c; }
-  if (PAN) o += beakerSVG(370, 196, content); else o += beakerSVG(286, 226, content);
+  const onPan = !!(L.balanceState('ana') || {}).on; if (PAN && onPan) o += beakerSVG(370, 196, content); else o += beakerSVG(286, 226, content);
   /* tray */
   o += A.shadow(202, 226, 56, 2.5) + `<rect x="150" y="216" width="104" height="10" rx="3" fill="${A.plastic()}" stroke="#94a3b8"/>` + A.label(202, 250, 'sorting tray');
   if (T.sorted && !T.returned){ const anim = ANIM && !reduceMotion(); const R = rng(s.env.seed + CUR * 31);
@@ -162,7 +162,7 @@ function renderTrial(el, t){ CUR = t; const s = S(), T = s.tr[t], e = s.env;
 
 function notebook(){ const s = S(), [a, b] = s.tr; const c = v => esc(v || ''), n = (T, k) => T.cnt[k] ? T.cnt[k] : '';
   return `<div class="panel"><h3>📓 Notebook</h3><p style="margin:4px 0">Mass of beaker (empty): <b>${c(s.beaker) || '______'}</b> g</p><div class="tablewrap"><table class="t">
-  <tr><th></th><th>Trial 1</th><th>Trial 2</th></tr>
+  <tr><th><span class="sr">Measurement</span></th><th>Trial 1</th><th>Trial 2</th></tr>
   <tr><td>Mass of beaker + “Nature’s Mix” (g)</td><td>${c(a.mix)}</td><td>${c(b.mix)}</td></tr>
   ${C.map(k => `<tr><td>Mass of beaker + ${CAP[k]} atoms (g)</td><td>${c(a.rec[k])}</td><td>${c(b.rec[k])}</td></tr>`).join('')}
   ${C.map(k => `<tr><td>Number of ${CAP[k]} atoms</td><td>${n(a, k)}</td><td>${n(b, k)}</td></tr>`).join('')}</table></div>
@@ -253,7 +253,7 @@ function renderQ(el){ const Q = QUESTIONS();
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;
 function dataHTML(){ const s = S(), [a, b] = s.tr;
-  return L.reportHeader('Data') + `<section><h2>DATA</h2><p>Mass of beaker (empty): <b>${esc(s.beaker)} g</b></p><table><tr><th></th><th>Trial 1</th><th>Trial 2</th></tr>
+  return L.reportHeader('Data') + `<section><h2>DATA</h2><p>Mass of beaker (empty): <b>${esc(s.beaker)} g</b></p><table><tr><th><span class="sr">Measurement</span></th><th>Trial 1</th><th>Trial 2</th></tr>
   <tr><td>Mass of beaker + “Nature’s Mix” of Fresnocitium (g)</td><td>${esc(a.mix)}</td><td>${esc(b.mix)}</td></tr>
   ${C.map(k => `<tr><td>Mass of beaker + ${CAP[k]} Atoms (g)</td><td>${esc(a.rec[k])}</td><td>${esc(b.rec[k])}</td></tr>`).join('')}
   ${C.map(k => `<tr><td>Number of ${CAP[k]} Atoms</td><td>${a.cnt[k] || ''}</td><td>${b.cnt[k] || ''}</td></tr>`).join('')}</table>
@@ -265,7 +265,7 @@ function calcHTML(){ const s = S(), T = s.tr[0], B = esc(s.beaker); const r2 = (
   Average mass per atom in Nature’s Mix: ${cv('mix1')} g ÷ ${cv('N1')} atoms = <b>${cv('avg1')} g</b><br>
   ${C.map(c => `${CAP[c]}: % abundance = ${T.cnt[c]} ÷ ${cv('N1')} × 100 = <b>${cv('p' + c + 1)} %</b>; average mass per atom = (${esc(T.rec[c])} g − ${B} g) ÷ ${T.cnt[c]} = <b>${cv('a' + c + 1)} g</b>`).join('<br>')}<br>
   Average atomic mass = ${C.map(c => `(${cv('p' + c + 1)}/100 × ${cv('a' + c + 1)} g)`).join(' + ')} = <b>${cv('aam1')} g</b></p></section>
-  <section><h2>RESULTS</h2><table><tr><th></th><th>Trial 1</th><th>Trial 2</th></tr>${r2('1A. Mass of Nature’s Mix (g)', 'mix')}${r2('1B. Total number of atoms', 'N')}${r2('2. Average mass per atom in Nature’s Mix (g)', 'avg')}</table>
+  <section><h2>RESULTS</h2><table><tr><th><span class="sr">Measurement</span></th><th>Trial 1</th><th>Trial 2</th></tr>${r2('1A. Mass of Nature’s Mix (g)', 'mix')}${r2('1B. Total number of atoms', 'N')}${r2('2. Average mass per atom in Nature’s Mix (g)', 'avg')}</table>
   <h3>3A. Trial 1</h3>${iso(1)}<h3>3B. Trial 2</h3>${iso(2)}</section>
   <section>${calcDone() ? detective() : ''}</section>` + L.answersHTML(QUESTIONS()); }
 

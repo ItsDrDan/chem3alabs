@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 7a Calorimetry · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 7a: dissolve citric acid and sodium carbonate in a coffee-cup calorimeter to see endothermic and exothermic changes, then melt ice in water and test whether q water + q ice = 0.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 7a Calorimetry (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions).
      Part 1: 4.8-5.2 g citric acid (H3C6H5O7, endothermic) or sodium carbonate (Na2CO3, exothermic) dissolved in 45.0-55.0 mL DI water.
      Part 2: 2-3 squares of ice melted in 45.0-55.0 mL water; q water = m c dT, q ice = n x 6.01 kJ/mol, c = 4.184 J/(g C), 18.02 g/mol.
@@ -27,8 +27,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -163,7 +163,7 @@ function sceneSVG(R, opts = {}){ const K = Art.kit(), E = env(), part = R.kind =
   const lidOnCup = R.lid && !onBal;
   if (!onBal) o += cupSVG(K, 222, 290, R, lidOnCup, true);
   if (!R.lid && !onBal || onBal && !W.lid) o += `<rect x="258" y="285" width="44" height="5" rx="1.5" fill="#c9a26b" stroke="#8a6a3c" stroke-width=".8"/>` + K.label(280, 281, "lid", {fs: 8});
-  o += thermoSVG(K, 218, shown(R));
+  o += thermoSVG(K, 218, R.therm || R.mw > 0 ? shown(R) : env().room + env().off);   /* out of the water it reads the room */
   /* reagent jar */
   if (part === 1 && ['weigh', 'clean', 'add'].includes(ph)) o += K.jar(262, 236, 30, 46, R.kind === 'cit' ? 'citric' : 'Na₂CO₃', {fs: 7});
   /* balance */
@@ -326,10 +326,10 @@ function balMsg(m, k){ const el = $('bf_top'); if (el) el.innerHTML = fb(m, k); 
 /* ---------------- notebook ---------------- */
 function notebook1(){ const P1 = S().p1, A = P1.cit, B = P1.carb, c = v => esc(v || '');
   return `<div class="panel"><h3>📓 Notebook: Part 1</h3><p style="margin:0 0 6px">Mass of calorimeter (empty): <b>${c(P1.calRec) || '_____'}</b> g</p><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t mom">
-   <tr><th></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr><tr><td>Initial Temperature (°C)</td><td>${c(A.ti)}</td><td>${c(B.ti)}</td></tr><tr><td>Final Temperature (°C)</td><td>${c(A.tf)}</td><td>${c(B.tf)}</td></tr>
+   <tr><th><span class="sr">Measurement</span></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr><tr><td>Initial Temperature (°C)</td><td>${c(A.ti)}</td><td>${c(B.ti)}</td></tr><tr><td>Final Temperature (°C)</td><td>${c(A.tf)}</td><td>${c(B.tf)}</td></tr>
    <tr><td>Mass of calorimeter and solution (g)</td><td>${c(A.sol)}</td><td>${c(B.sol)}</td></tr><tr><td><i>Water measured (mL)</i></td><td>${c(A.vRec)}</td><td>${c(B.vRec)}</td></tr><tr><td><i>Mass of solid (g)</i></td><td>${c(A.sRec)}</td><td>${c(B.sRec)}</td></tr></table></div></div>`; }
 function notebook2(){ const R = S().p2, c = v => esc(v || '');
-  return `<div class="panel"><h3>📓 Notebook: Part 2</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t mom"><tr><th>Data</th><th></th></tr>
+  return `<div class="panel"><h3>📓 Notebook: Part 2</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t mom"><tr><th>Data</th><th><span class="sr">Measurement</span></th></tr>
    <tr><td>Mass of calorimeter + water (g)</td><td>${c(R.wcw)}</td></tr><tr><td>Initial Temperature of water (°C)</td><td>${c(R.ti)}</td></tr><tr><td>Final Temperature of water (°C)</td><td>${c(R.tf)}</td></tr>
    <tr><td>Mass of calorimeter + water + ice (g)</td><td>${c(R.fin)}</td></tr><tr><td><i>Water measured (mL)</i></td><td>${c(R.vRec)}</td></tr><tr><td><i>Squares of ice</i></td><td>${R.cubes || ''}</td></tr></table></div>
    <p class="tip">Mass of calorimeter (empty), from Part 1: <b>${c(S().p1.calRec)}</b> g</p></div>`; }
@@ -474,7 +474,7 @@ const sizeDiff = (y, t) => { const d = (Math.abs(y) - Math.abs(t)) / Math.abs(t)
   return r === 0 ? 'within 1 % in size' : `${r} % ${d > 0 ? 'larger' : 'smaller'} in size`; };
 function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map(k => { const t = truth1(k), y = L.readNum(v['qr_' + k]).v; return `<tr><td>${FORM[k]}</td><td>${L.cv('qr_' + k)} J</td><td>${t.qrx.toFixed(0).replace(/^-/, '−')} J</td><td>${isFinite(y) ? sizeDiff(y, t.qrx) : '—'}</td></tr>`; }).join('');
   const T = truth2(), dh = L.readNum(v.dH).v, R = R2(), C = causes2();
-  return `<h3>Part 1: the heat each solid really took in or gave off</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th></th><th>Your q<sub>reaction</sub></th><th>True (from the solid that dissolved)</th><th>Difference</th></tr>${rows1}</table></div>
+  return `<h3>Part 1: the heat each solid really took in or gave off</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th><span class="sr">Measurement</span></th><th>Your q<sub>reaction</sub></th><th>True (from the solid that dissolved)</th><th>Difference</th></tr>${rows1}</table></div>
    <p class="tip">Citric acid: ΔH<sub>soln</sub> on your bench = +${E.dH.cit.toFixed(1)} kJ/mol (endothermic). Sodium carbonate: −${Math.abs(E.dH.carb).toFixed(1)} kJ/mol (exothermic). Even careful work runs a few percent off: the cup and the room trade a little heat, and a concentrated solution has a specific heat a bit below water’s 4.184.</p>
    ${(() => { const C1 = (S().p1.calLid ? [`<b>Empty calorimeter weighed with the lid on</b>: every mass of solution you calculated is about ${env().lid.toFixed(2)} g too small, so |q| is a little low.`] : []).concat(causes1('cit'), causes1('carb')); return C1.length ? `<ul>${C1.map(c => `<li>${c}</li>`).join('')}</ul>` : ''; })()}
    <h3>Part 2: where the heat went while your ice melted</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th>Energy</th><th>kJ</th></tr>
@@ -507,9 +507,9 @@ function allNotes(){ const P1 = S().p1, out = [];
   return `<ul>${out.join('')}</ul>`; }
 const fig = (cap, svg) => svg ? `<figure class="rfig"><figcaption>${cap}</figcaption>${svg}</figure>` : '';
 function dataHTML(){ const P1 = S().p1, A = P1.cit, B = P1.carb, R = R2(), c = v => esc(v || '');
-  return L.reportHeader('Data') + `<section><h2>Part 1 – Exothermic and Endothermic Changes</h2><p>Mass of calorimeter (empty): <b>${c(P1.calRec)} g</b></p><table><tr><th></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr>
+  return L.reportHeader('Data') + `<section><h2>Part 1 – Exothermic and Endothermic Changes</h2><p>Mass of calorimeter (empty): <b>${c(P1.calRec)} g</b></p><table><tr><th><span class="sr">Measurement</span></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr>
    <tr><td>Initial Temperature (°C)</td><td>${c(A.ti)}</td><td>${c(B.ti)}</td></tr><tr><td>Final Temperature (°C)</td><td>${c(A.tf)}</td><td>${c(B.tf)}</td></tr><tr><td>Mass of calorimeter and solution (g)</td><td>${c(A.sol)}</td><td>${c(B.sol)}</td></tr></table></section>
-  <section><h2>Part 2 – Specific Heat Capacity and Enthalpy of Fusion</h2><table><tr><th>Data</th><th></th></tr><tr><td>Mass of calorimeter + water (g)</td><td>${c(R.wcw)}</td></tr><tr><td>Initial Temperature of water (°C)</td><td>${c(R.ti)}</td></tr>
+  <section><h2>Part 2 – Specific Heat Capacity and Enthalpy of Fusion</h2><table><tr><th>Data</th><th><span class="sr">Measurement</span></th></tr><tr><td>Mass of calorimeter + water (g)</td><td>${c(R.wcw)}</td></tr><tr><td>Initial Temperature of water (°C)</td><td>${c(R.ti)}</td></tr>
    <tr><td>Final Temperature of water (°C)</td><td>${c(R.tf)}</td></tr><tr><td>Mass of calorimeter + water + ice (g)</td><td>${c(R.fin)}</td></tr></table></section>
   <section><h2>Temperature vs. time (thermometer trace; red dots are my readings)</h2>${fig('H₃C₆H₅O₇', graphSVG(A, true))}${fig('Na₂CO₃', graphSVG(B, true))}${fig('Ice', graphSVG(R, true))}</section>
   <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
@@ -517,7 +517,7 @@ function calcHTML(){ const P1 = S().p1, A = P1.cit, R = R2(), r = (lab, k1, k2, 
   return L.reportHeader('Calculations, Results & Questions') + `<section><h2>Calculations – Part 1 (H₃C₆H₅O₇; Na₂CO₃ done the same way)</h2>
    <p>Mass of the solution: ${esc(A.sol)} g − ${esc(P1.calRec)} g = <b>${cv('m_cit')} g</b><br>Change in temperature of solution: ΔT = ${esc(A.tf)} °C − ${esc(A.ti)} °C = <b>${cv('dT_cit')} °C</b><br>
    Heat of solution: q<sub>solution</sub> = m c ΔT = (${cv('m_cit')} g)(4.184 J/g°C)(${cv('dT_cit')} °C) = <b>${cv('q_cit')} J</b></p></section>
-  <section><h2>Results – Part 1 – Endothermic and Exothermic Changes</h2><table><tr><th></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr>${r('Mass of Solution (m)', 'm_cit', 'm_carb', ' g')}
+  <section><h2>Results – Part 1 – Endothermic and Exothermic Changes</h2><table><tr><th><span class="sr">Measurement</span></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr>${r('Mass of Solution (m)', 'm_cit', 'm_carb', ' g')}
    <tr><td>Specific Heat of Solution (c)</td><td>4.184 J/g°C</td><td>4.184 J/g°C</td></tr>${r('Change in Temperature of Solution (ΔT)', 'dT_cit', 'dT_carb', ' °C')}${r('Heat of solution (q<sub>solution</sub>)', 'q_cit', 'q_carb', ' J')}
    ${r('Heat of reaction* (q<sub>reaction</sub> + q<sub>solution</sub> = 0)', 'qr_cit', 'qr_carb', ' J')}<tr><td>Reaction is: Exothermic or Endothermic</td><td>${esc(S().calc.v.ty_cit || '')}${SA('ty_cit')}</td><td>${esc(S().calc.v.ty_carb || '')}${SA('ty_carb')}</td></tr></table>
    <p><small>* The water in the calorimeter is the reaction’s surroundings: heat released by the reaction is absorbed by the water, and vice versa.</small></p></section>

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 6a Molecular Modeling · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 6a: build ball-and-stick models with a virtual model kit, draw Lewis structures, turn each model in 3-D, and name its electron group and molecular geometry. Ends with five unknown models.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 6a Molecular Modeling (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same lab).
      No instruments, no class data: the model kit is the instrument. Kit (manual Table 1): white H 1 hole x4, black C 4 holes x3,
      red O 2 x2, green Cl 1 x2, orange Br 1 x2, purple I 1 x2, blue N 3 x2 (a 4-hole ball with one hole plugged); 5 short rigid
@@ -74,8 +74,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, clamp} = L;
@@ -553,7 +553,7 @@ function builderHTML(ctx){ const g = mol(ctx.id).g, U = ui(ctx.key), mode = ctx.
   if (mode === 'lp') U.tool = 'lp'; else if (model && U.tool === 'lp') U.tool = 'bond';
   const cn = counts(g), cc = conn(g);
   const tray = mode === 'lp' ? '' : `<div class="lab2" id="ty_${ctx.key}">${model ? 'Model kit' : 'Atoms'}</div><div class="tray" role="group" aria-labelledby="ty_${ctx.key}">${ELS.filter(e => ctx.lim[e]).map(e => { const left = ctx.lim[e] - (cn[e] || 0), E = EL[e];
-    return `<button type="button" class="btn ${left ? '' : 'out'}" data-add="${e}" aria-label="Add ${E.name.toLowerCase()}${model ? ` (${E.color} ball, ${plural(E.holes, 'hole')})` : ''}: ${left} left"><span class="ball" style="${model ? `background:${ballGrad(e)};color:${E.tx}` : ''}" aria-hidden="true">${e}</span><span>${model ? `<span class="cw">${cap1(E.color)} </span>` : e + ' '}<small>${left} left</small></span></button>`; }).join('')}</div>`;
+    return `<button type="button" class="btn ${left ? '' : 'out'}" data-add="${e}" ><span class="ball" style="${model ? `background:${ballGrad(e)};color:${E.tx}` : ''}" aria-hidden="true">${e}</span><span><span class="sr">Add ${E.name.toLowerCase()}: </span>${model ? `<span class="cw">${cap1(E.color)} </span><span class="sr">ball, ${plural(E.holes, 'hole')}, </span>` : e + ' '}<small>${left} left</small></span></button>`; }).join('')}</div>`;
   const tl = mode === 'lp' ? [] : model ? [['bond', '🔗 Bond'], ['rm', '✕ Remove']] : [['bond', '🔗 Bond'], ['lp', '•• Pairs'], ['rm', '✕ Remove']];
   const tools = `<div class="tools" role="group" aria-label="Tools">${tl.map(([t, l]) => `<button type="button" class="btn" data-tool="${t}" aria-pressed="${U.tool === t}">${l}</button>`).join('')}<button type="button" class="btn" data-undo="1" ${U.hist.length ? '' : 'disabled'}>↶ Undo</button></div>`;
   const clr = g.a.length ? `<div class="btnrow"><button type="button" class="btn danger" data-clear="1" style="flex:0 1 auto">${mode === 'lp' ? 'Clear all lone pairs' : 'Clear: start over'}</button></div>` : '';
@@ -562,7 +562,7 @@ function builderHTML(ctx){ const g = mol(ctx.id).g, U = ui(ctx.key), mode = ctx.
   else stat = `<b>Electrons used: ${usedE(g)}${ctx.VE != null ? ' of ' + ctx.VE : ''}</b>${mode === 'lewis' ? ` · Atoms placed: ${g.a.length} of ${Object.values(ctx.lim).reduce((s, x) => s + x, 0)}` : ''}`;
   const area = areaHTML(ctx, g, U);
   const lists = g.a.length ? `<div class="lab2" id="bl_${ctx.key}">Bonds ${U.tool === 'rm' ? '(tap one to remove it)' : mode === 'lp' ? '' : '(tap one to change it)'}</div><div class="blist" role="group" aria-labelledby="bl_${ctx.key}">${g.b.length ? g.b.map((b, bi) => `<button type="button" class="btn" data-b="${bi}" data-w="list">${nm(g, b.i)}–${nm(g, b.j)}: ${BW[b.o]}</button>`).join('') : '<span class="tip">No bonds yet.</span>'}</div>
-    <div class="lab2" id="al_${ctx.key}">Atoms</div><div class="blist" role="group" aria-labelledby="al_${ctx.key}">${g.a.map((x, i) => `<button type="button" class="btn" data-a="${i}" data-w="list" aria-pressed="${U.sel === i}" aria-label="${esc(atomAria(g, i, mode, U.sel === i))}">${nm(g, i)}: ${model ? `${Math.max(0, holesLeft(g, i))} open` : `${x.lp || 0} pair${x.lp === 1 ? '' : 's'}, ${elec(g, i)} e⁻`}</button>`).join('')}</div>` : '';
+    <div class="lab2" id="al_${ctx.key}">Atoms</div><div class="blist" role="group" aria-labelledby="al_${ctx.key}">${g.a.map((x, i) => `<button type="button" class="btn" data-a="${i}" data-w="list" aria-pressed="${U.sel === i}">${nm(g, i)}: ${model ? `${Math.max(0, holesLeft(g, i))} open` : `${x.lp || 0} pair${x.lp === 1 ? '' : 's'}, ${elec(g, i)} e⁻`}<span class="sr">. ${esc(atomAria(g, i, mode, U.sel === i))}</span></button>`).join('')}</div>` : '';
   return `<div class="bld" id="bld_${ctx.key}">${tray}${tools}<div class="bstat" aria-live="polite">${stat}</div><div class="bmsg ${U.cls}" role="status">${U.msg}</div>
    ${area}<p class="btip">${TIPS[U.tool]}</p>${footHTML(ctx.ck, ctx.label)}${lists}${clr}</div>`; }
 function areaHTML(ctx, g, U){ const model = ctx.mode === 'model';
@@ -572,7 +572,7 @@ function areaHTML(ctx, g, U){ const model = ctx.mode === 'model';
   const hs = g.b.map((b, bi) => { const mx = (C[b.i][0] + C[b.j][0]) / 2, my = (C[b.i][1] + C[b.j][1]) / 2;
     return `<button type="button" class="bh" data-b="${bi}" data-w="area" style="left:${pc(mx, F.VW)}%;top:${pc(my, F.VH)}%" aria-label="Bond ${nm(g, b.i)} to ${nm(g, b.j)}, ${BW[b.o]}. ${U.tool === 'rm' ? 'Tap to remove it.' : ctx.mode === 'lp' ? '' : 'Tap to change it.'}">${['', '–', '=', '≡'][b.o]}</button>`; }).join('');
   const as = g.a.map((x, i) => { const {k, tot} = idxOf(g, i);
-    return `<button type="button" class="ab ${model ? 'mb' : 'lw'} ${U.sel === i ? 'sel' : ''}" data-a="${i}" data-w="area" style="left:${pc(C[i][0], F.VW)}%;top:${pc(C[i][1], F.VH)}%;width:${wB};${model ? `background:${ballGrad(x.el)};color:${EL[x.el].tx};border-color:${x.el === 'H' ? '#9aa097' : Art.dark(EL[x.el].c, .45)}` : ''}" aria-pressed="${U.sel === i}" aria-label="${esc(atomAria(g, i, ctx.mode, U.sel === i))}">${x.el}${tot > 1 ? `<small aria-hidden="true">${k}</small>` : ''}</button>`; }).join('');
+    return `<button type="button" class="ab ${model ? 'mb' : 'lw'} ${U.sel === i ? 'sel' : ''}" data-a="${i}" data-w="area" style="left:${pc(C[i][0], F.VW)}%;top:${pc(C[i][1], F.VH)}%;width:${wB};${model ? `background:${ballGrad(x.el)};color:${EL[x.el].tx};border-color:${x.el === 'H' ? '#9aa097' : Art.dark(EL[x.el].c, .45)}` : ''}" aria-pressed="${U.sel === i}" aria-label="${esc(x.el + ': ' + atomAria(g, i, ctx.mode, U.sel === i))}">${x.el}${tot > 1 ? `<small aria-hidden="true">${k}</small>` : ''}</button>`; }).join('');
   return `<div class="area" role="group" aria-label="Work area: ${model ? 'model' : 'Lewis structure'}" style="max-width:${Math.round(F.VW * .96)}px;aspect-ratio:${f1(F.VW)}/${f1(F.VH)}">${svg}${hs}${as}</div>`; }
 const cfgOf = ctx => ({mode: ctx.mode === 'model' ? 'model' : 'lewis', lim: ctx.lim});
 function bApply(ctx, r, focus){ const U = ui(ctx.key), m = mol(ctx.id);
@@ -747,7 +747,7 @@ L.start({id: '6a', code: 'Exp 6a', title: 'Molecular Modeling', key: 'chem3a.6a.
     payload: () => ({unk: S().unk, as: S().calc.as, notes: Object.fromEntries(Object.entries(S().mol).map(([k, m]) => [k, m.notes])), formulas: [0, 1, 2, 3, 4].map(i => CK('F_u' + i).v)})},
   refs: `<div class="ref"><b>Valence electrons</b> (main-group number)<br>H 1 · C 4 · N 5 · O 6 · Cl, Br, I 7</div>
    <div class="ref"><b>Model kit</b> (Table 1)<table><tr><th>Ball</th><th>Holes</th><th>Kit</th></tr>${ELS.map(e => `<tr><td>${EL[e].color} ${e}</td><td>${EL[e].holes}</td><td>${EL[e].kit}</td></tr>`).join('')}</table><small>Short connector = single bond (5). Long connectors (4): 2 for a double bond, 3 for a triple bond.</small></div>
-   <div class="ref"><b>Table 2: VSEPR</b><table><tr><th>Groups</th><th>EG geometry</th><th>0 LP</th><th>1 LP</th><th>2 LP</th></tr><tr><td>2</td><td>Linear, 180°</td><td>Linear</td><td></td><td></td></tr><tr><td>3</td><td>Trigonal planar, 120°</td><td>Trigonal planar</td><td>Bent</td><td></td></tr><tr><td>4</td><td>Tetrahedral, 109.5°</td><td>Tetrahedral</td><td>Trigonal pyramidal</td><td>Bent</td></tr></table><small>LP = lone pairs on the atom. A double or triple bond is one electron group.</small></div>
+   <div class="ref"><b>Table 2: VSEPR</b><div class="tablewrap"><table><tr><th>Groups</th><th>EG geometry</th><th>0 LP</th><th>1 LP</th><th>2 LP</th></tr><tr><td>2</td><td>Linear, 180°</td><td>Linear</td><td></td><td></td></tr><tr><td>3</td><td>Trigonal planar, 120°</td><td>Trigonal planar</td><td>Bent</td><td></td></tr><tr><td>4</td><td>Tetrahedral, 109.5°</td><td>Tetrahedral</td><td>Trigonal pyramidal</td><td>Bent</td></tr></table></div><small>LP = lone pairs on the atom. A double or triple bond is one electron group.</small></div>
    <div class="ref"><b>Lewis rules</b><br>Use exactly the valence electrons. Every atom except H gets an octet (8 electrons around it); H gets a duet (2). Each bond is 2 shared electrons.</div>`,
   sources: '<p>Procedure, data tables and molecules follow Exp 6a in the FCC CHEM 3A Lab Manual (Fall 2026), department and Dr. Dan editions (the same lab). The 3-D models use VSEPR with ideal angles (180°, 120°, 109.5°); real molecules with lone pairs squeeze a little (water is about 104.5°). Ball and connector colors follow the kit in Table 1.</p>',
   videos: [{id: 'oxbd7aS8ROg', title: 'How to count valence electrons and draw Lewis structures (Dr. Dan)'}, {id: 'CGmbd2YwflY', title: 'How to draw Lewis structures (Dr. Dan)'}, {id: 'wD3b-7J0Xy0', title: 'Introduction to VSEPR theory (Dr. Dan)'}]});

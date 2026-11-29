@@ -8,6 +8,7 @@
    Written for Fresno City College CHEM 3A by Dr. Dan Kwasniewski. */
 'use strict';
 const Lab = (() => {
+const ME = (document.currentScript && document.currentScript.src) || '';   /* where lab.js was loaded from: frame.js sits beside it */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -41,7 +42,7 @@ const halfUnit = (w, n) => 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(w) 
 const sciParts = raw => { const s = String(raw ?? '').trim().replace(/[−–]/g, '-').replace(/\s+/g, ''); const m = s.match(/^([-+]?\d*\.?\d*)(?:[eE]|(?:×|x|X|\*)10\^?)\(?([-+]?\d*)\)?$/); return m && m[1] !== '' ? {m: m[1], e: m[2]} : null; };
 const supE = e => String(e).replace(/^\+/, '').replace('-', '−');
 function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${esc(p.m)} × 10<sup>${esc(supE(p.e)) || '□'}</sup><small>${p.e && p.e !== '-' ? '= ' + esc(String(+(p.m + 'e' + p.e.replace(/^\+/, '')))) : 'Now type the exponent.'}</small>`; }
-function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" aria-label="Times ten to the power (scientific notation)">×10ⁿ</button><button type="button" class="scib" data-sn="${id}" aria-label="Change the sign">±</button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
+function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
 function wireSci(root){
   root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
     b.onclick = () => { const id = b.dataset.sx || b.dataset.sn, el = $(id); if (!el || el.readOnly || el.disabled) return; delete el.dataset.sel; let v = el.value.trim().replace(/[−–]/g, '-'); const p = sciParts(v);
@@ -69,9 +70,15 @@ const reportTo = () => localStorage.getItem(TO_KEY) || '';
 /* ---------------- chrome ---------------- */
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
 const fb = (html, kind = 'info') => `<div class="fb ${kind}">${html}</div>`;
-function say(msg, cls){ OBS = {msg, cls: cls || ''}; const o = $('obs'); if (o){ o.className = 'obs' + (cls ? ' ' + cls : ''); o.innerHTML = msg; } }
-const obsHTML = def => `<div class="obs ${OBS.cls}" id="obs" role="status" aria-live="polite">${OBS.msg || def || ''}</div>`;
-function openDlg(html){ $('dlgBody').innerHTML = html; const d = $('dlg'); d.onclose = null; if (!d.open) d.showModal(); const x = $('dlgX'); if (x) x.onclick = closeDlg; }
+function announce(t){ const a = $('srSay'); if (!a) return; const txt = String(t || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); if (!txt) return; a.textContent = ''; clearTimeout(announce.t); announce.t = setTimeout(() => { a.textContent = txt; }, 60); }
+function say(msg, cls){ OBS = {msg, cls: cls || ''}; const o = $('obs'); if (o){ o.className = 'obs' + (cls ? ' ' + cls : ''); o.innerHTML = msg; } if (msg) announce(msg); }
+const obsHTML = def => `<div class="obs ${OBS.cls}" id="obs">${OBS.msg || def || ''}</div>`;
+function openDlg(html){ $('dlgBody').innerHTML = html; const d = $('dlg'); d.onclose = null; DLGRET = document.activeElement;
+  const h = $('dlgBody').querySelector('h2,h3'); if (h){ h.id = 'dlgTitle'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'dlgTitle'); d.removeAttribute('aria-label'); }
+  if (!d.open) d.showModal(); if (h) h.focus(); const x = $('dlgX'); if (x) x.onclick = closeDlg;
+  if (!d.dataset.ret){ d.dataset.ret = '1'; d.addEventListener('close', () => setTimeout(() => { if (d.open) return; const a = document.activeElement; if (a && a !== document.body && document.contains(a) && !d.contains(a)) return;
+    const t = (DLGRET && DLGRET !== document.body && document.contains(DLGRET) && DLGRET) || document.querySelector('#station .go:not([disabled])') || $('station'); try { t.focus({preventScroll: true}); } catch (e) {} }, 0)); } }
+let DLGRET = null;
 function closeDlg(){ const d = $('dlg'); if (d.open) d.close(); }
 function chrome(){
   document.title = `${CFG.code} ${CFG.title} · CHEM 3A Virtual Lab Hub`;
@@ -85,13 +92,13 @@ function chrome(){
      <li>💡 gives hints. 👀 Show Answer opens only after 3 tries, and your report shows when you used it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>
    <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
    <nav class="stations" id="stations" aria-label="Lab stations"></nav>
-   <div class="main"><section class="card" id="station" tabindex="-1" aria-live="polite"></section>
+   <div class="main"><section class="card" id="station" tabindex="-1" aria-label="Current station"></section>
     <aside class="side">${CFG.refs ? `<details open id="refBox"><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}
      ${CFG.videos && CFG.videos.length ? `<details id="vidBox"><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
      <details><summary>📚 About this simulation</summary><div class="body">${CFG.sources || ''}<p class="tip">Part of the <a href="${HUB}">FCC CHEM 3A Virtual Lab Hub</a>. Created by Dr. Dan Kwasniewski, Fresno City College.</p></div></details></aside></div>
    <div id="report"></div></main>
   <footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Free for instructors and students to use.</footer>
-  <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" role="status"></div>`;
+  <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" role="status"></div><div class="sr" id="srSay" role="status" aria-live="polite"></div>`;
   if (CFG.videos && CFG.videos.length) $('vids').innerHTML = CFG.videos.map(v => `<p style="margin:0 0 8px"><a href="https://www.youtube.com/watch?v=${v.id}${v.t ? '&t=' + v.t + 's' : ''}" target="_blank" rel="noopener">▶ ${esc(v.title)}</a></p>`).join('');
   window.addEventListener('beforeprint', () => { if (!$('report').innerHTML) $('report').innerHTML = '<p>Use the last station to print your report.</p>'; });
   window.addEventListener('afterprint', () => { $('report').innerHTML = ''; });
@@ -100,12 +107,16 @@ const LOGO = `<svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M1
 function stationsNav(){
   const list = CFG.stations; const nav = $('stations');
   nav.innerHTML = list.map((m, i) => { const open = m.open(), done = m.done();
-    return `<button type="button" class="st ${done ? 'done' : ''}" aria-current="${m.id === S.station}" ${open ? '' : 'disabled'} data-st="${m.id}"><span class="n">${done ? '✓' : open ? i + 1 : '🔒'}</span><b>${esc(m.title)}</b><small>${esc(m.short || '')}</small></button>`; }).join('');
-  nav.querySelectorAll('[data-st]').forEach(b => b.onclick = () => go(b.dataset.st));
+    const why = !open && i ? `Opens after ${list.slice(0, i).reverse().find(x => !x.done())?.title || list[i - 1].title}` : '';
+    return `<button type="button" class="st ${done ? 'done' : ''}" aria-current="${m.id === S.station}" ${open ? '' : `aria-disabled="true" title="${esc(why)}"`} data-st="${m.id}"><span class="n">${done ? '✓' : open ? i + 1 : '🔒'}</span><b>${esc(m.title)}</b><small>${esc(m.short || '')}</small></button>`; }).join('');
+  nav.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true'){ toast('🔒 ' + b.title + '.'); announce(b.title + '.'); return; } go(b.dataset.st); });
   const n = list.slice(0, -1).filter(m => m.done()).length; $('progBar').style.width = (n / (list.length - 1) * 100) + '%'; $('prog').setAttribute('aria-valuenow', n);
 }
-function go(id){ S.station = id; save(); render(); const el = $('station'); const top = el.getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 10); }
-function render(){ stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); }
+function go(id){ S.station = id; OBS = {msg: '', cls: ''}; save(); render(); const el = $('station'); const top = el.getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 10);
+  if (window.ddFrame && window.ddFrame.honored) window.ddFrame.top();
+  const m = CFG.stations.find(x => x.id === id); if (m) announce(`${m.title}. Station ${CFG.stations.indexOf(m) + 1} of ${CFG.stations.length}.`); }
+function tables(root){ root.querySelectorAll('.tablewrap:not([tabindex])').forEach(w => { w.tabIndex = 0; w.setAttribute('role', 'region'); const c = w.querySelector('caption,th'); w.setAttribute('aria-label', c ? c.textContent.trim().slice(0, 60) : 'Table'); }); }
+function render(){ stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document); }
 function nextBtn(id, label){ const m = CFG.stations.find(x => x.id === id); return m && m.open() ? `<div class="btnrow"><button class="btn primary" data-go="${id}">${label} →</button></div>` : ''; }
 function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); }
 
@@ -190,10 +201,12 @@ function wireDisc(root, Q, onChange){
    onPan:bool (kept in b), onRecord:(raw,value)=>void}. The display jitters (more with the doors open); the typed value must match the display. */
 const BAL = {};
 function balState(b){ return BAL[b.id] = BAL[b.id] || {on: false, tare: 0, doors: b.type === 'ana' ? 'open' : 'none', recent: []}; }
+/* what the balance display shows right now (for drawing the same number on the scene's balance); '' if that balance was never shown */
+function balanceShown(id){ const B = BAL[id]; if (!B || !B.cfg) return ''; return balText(B.cfg); }
 function balValue(b){ const B = balState(b); let v = (B.on ? b.item() + (b.extra ? b.extra() : 0) : 0) - B.tare; /* extra (a warm object reads light) only while it is on the pan */
   if (b.type === 'ana') v += (B.doors === 'open' ? 0.0005 : 0.00004) * (Math.random() * 2 - 1); return v; }
 function balText(b){ let v = balValue(b); if (Math.abs(v) < (b.type === 'ana' ? 0.00005 : 0.005)) v = 0; const cap = b.type === 'ana' ? 210 : 1500; if (v > cap) return 'OL'; return b.type === 'ana' ? v.toFixed(4) : v.toFixed(2); }
-function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana';
+function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana'; B.cfg = b;
   return `<div class="panel" id="bal_${b.id}"><h3>${ana ? '⚖️ Analytical balance (0.0001 g)' : '⚖️ Top-loading balance (0.01 g)'}</h3>
   <div class="readout" id="br_${b.id}" aria-live="off">${balText(b)} g</div>
   <div class="status">${ana ? `<span class="pill ${B.doors === 'closed' ? 'ok' : 'warn'}">${B.doors === 'closed' ? 'Doors closed' : 'Doors open'}</span>` : ''}<span class="pill">${B.on ? esc(b.onLabel || 'Item on the pan') : 'Pan empty'}</span></div>
@@ -247,7 +260,7 @@ function wireEyeBox(g){ const trk = $('eyeTrk'); if (!trk) return;
   trk.addEventListener('keydown', ev => { const st = {ArrowUp: -0.25, ArrowRight: -0.25, ArrowDown: 0.25, ArrowLeft: 0.25, PageUp: -1, PageDown: 1}[ev.key];
     if (st != null){ ev.preventDefault(); upd(g.get() + st); } else if (ev.key === 'Home'){ ev.preventDefault(); upd(-2); } else if (ev.key === 'End'){ ev.preventDefault(); upd(2); } });
   return upd; }
-const eyeBtns = () => `<button class="btn" id="eyeUp" aria-label="Raise your eye">▲ Raise eye</button><button class="btn" id="eyeDn" aria-label="Lower your eye">▼ Lower eye</button>`;
+const eyeBtns = () => `<button class="btn" id="eyeUp"><span aria-hidden="true">▲ </span>Raise eye</button><button class="btn" id="eyeDn"><span aria-hidden="true">▼ </span>Lower eye</button>`;
 function wireEyeBtns(upd, get){ const u = $('eyeUp'), d = $('eyeDn'); if (u) u.onclick = () => upd((Math.ceil(get() * 2 - 1e-9) - 1) / 2); if (d) d.onclick = () => upd((Math.floor(get() * 2 + 1e-9) + 1) / 2); }
 
 /* ---------------- scale reader (graduated cylinder, buret, thermometer) ---------------- */
@@ -320,7 +333,9 @@ function hold(btn, h){ if (!btn) return;
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
   btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
   btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
-  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault()); btn.onclick = e => e.preventDefault(); }
+  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('pointerdown', () => { btn._pd = performance.now(); }, true);
+  btn.onclick = e => { e.preventDefault(); if (HOLD || btn.disabled || performance.now() - (btn._pd || 0) < 1500) return; start(); setTimeout(stopHold, 300); }; }
 window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -446,7 +461,8 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
 
 /* ---------------- start ---------------- */
 /* keeps a Canvas iframe the right height */
-function canvasResize(){(function(){if(window.parent===window)return;const c=document.querySelector('main')||document.body;let last=0,p=false;const sync=()=>{p=false;const h=Math.ceil(document.documentElement.scrollHeight+20);if(Math.abs(h-last)<2)return;last=h;window.parent.postMessage({subject:'lti.frameResize',height:h},'*')};const s=()=>{if(!p){p=true;requestAnimationFrame(sync)}};new ResizeObserver(s).observe(document.body);new MutationObserver(s).observe(document.body,{childList:true,subtree:true,attributes:true});addEventListener('resize',s);document.addEventListener('toggle',s,true);s()})();}
+function canvasResize(){ if (window.parent === window || window.ddFrame) return;
+  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=1'); document.head.appendChild(sc); }
 /* first-time tour (games/brand/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
    No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
 function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];
@@ -460,12 +476,12 @@ function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last
     ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
     ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); return S; }
-return {start, render, go, save, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
+return {start, render, go, save, announce, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
   discHTML, wireDisc, discDone, nearSample, answersHTML,
-  balanceHTML, wireBalance, balanceState, readScale, scaleSVG, neckSVG,
+  balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
   eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion,
   reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo};
 })();

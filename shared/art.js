@@ -45,11 +45,32 @@ function kit(){
     clip(d){ const id = p + 'c' + (ci++); D.set(id, `<clipPath id="${id}"><path d="${d}"/></clipPath>`); return `url(#${id})`; },
     /* ---------- room ---------- */
     /* wall + bench top + bench front. y0 = top of the viewBox (default 0). */
-    room(W, H, by, y0 = 0){ const wall = def('wa', id => lin(id, [[0, '#f6f9fb'], [1, '#e3eaf0']], true)), front = def('bf', id => lin(id, [[0, '#d3dbe3'], [1, '#b9c4cf']], true));
-      return `<rect x="0" y="${y0}" width="${W}" height="${by - y0}" fill="${wall}"/><rect x="0" y="${by}" width="${W}" height="${H + y0 - by}" fill="${front}"/><rect x="0" y="${by}" width="${W}" height="2.5" fill="#edf1f5"/><line x1="0" x2="${W}" y1="${by}" y2="${by}" stroke="#a7b3bf" stroke-width="1"/>`; },
-    shadow: (cx, y, rx, ry) => `<ellipse cx="${n(cx)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry || Math.max(2, rx * .14))}" fill="${K.shadowFill()}"/>`,
-    label: (x, y, t, o = {}) => `<text x="${n(x)}" y="${n(y)}" font-size="${o.fs || 10}" font-weight="${o.fw || 600}" text-anchor="${o.anchor || 'middle'}" fill="${o.fill || '#3b4b5a'}" letter-spacing=".01em">${esc(t)}</text>`,
-    /* ---------- glass ---------- */
+    /* wall + bench. y0 = top of the viewBox (default 0), by = where objects stand.
+       v2: a tiled backsplash lit from the upper left, a bench-top plane behind the objects (so they stand ON a counter, not on a line),
+       a bevelled front lip and a darker bench front with a soft vignette. Same call as v1, so every lab picture gets it. */
+    room(W, H, by, y0 = 0){ const top = Math.max(y0 + 8, by - Math.min(22, (by - y0) * .12)), yE = y0 + H;
+      const wall = def('wa', id => lin(id, [[0, '#f3f5f4'], [.7, '#e9ecea'], [1, '#dde2e1']], true));
+      const tile = def('tl', id => `<pattern id="${id}" width="26" height="13" patternUnits="userSpaceOnUse"><rect width="26" height="13" fill="none"/><path d="M0 .5H26M.5 0V13" stroke="#9aa6a6" stroke-opacity=".16" stroke-width="1"/><path d="M1 1.4H25" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/></pattern>`);
+      const lightW = def('lw', id => rad(id, [[0, '#fffdf6', .75], [.55, '#fffdf6', .18], [1, '#fffdf6', 0]], .18, .05, .9));
+      const benchTop = def('bt', id => lin(id, [[0, '#9ba6b0'], [.35, '#b9c2ca'], [1, '#cfd6dc']], true));
+      const sheen = def('bs', id => lin(id, [[0, '#fff', 0], [.25, '#fff', .28], [.5, '#fff', .05], [.8, '#fff', .18], [1, '#fff', 0]]));
+      const front = def('bf', id => lin(id, [[0, '#7d8994'], [.12, '#8f9ba6'], [1, '#6f7b86']], true));
+      const vig = def('vg', id => rad(id, [[0, '#0e1a24', 0], [.72, '#0e1a24', 0], [1, '#0e1a24', .16]], .5, .45, .75));
+      let o = `<rect x="0" y="${n(y0)}" width="${W}" height="${n(top - y0)}" fill="${wall}"/><rect x="0" y="${n(y0)}" width="${W}" height="${n(top - y0)}" fill="${tile}"/>`;
+      o += `<rect x="0" y="${n(y0)}" width="${W}" height="${n(top - y0)}" fill="${lightW}"/>`;
+      o += `<rect x="0" y="${n(top - 3)}" width="${W}" height="3" fill="#c4ccd2"/><rect x="0" y="${n(top - 3)}" width="${W}" height=".9" fill="#fff" opacity=".7"/>`;
+      o += `<rect x="0" y="${n(top)}" width="${W}" height="${n(by - top + 2)}" fill="${benchTop}"/><rect x="0" y="${n(top)}" width="${W}" height="${n(by - top + 2)}" fill="${sheen}"/>`;
+      o += `<rect x="0" y="${n(by + 2)}" width="${W}" height="${n(Math.max(0, yE - by - 2))}" fill="${front}"/>`;
+      o += `<rect x="0" y="${n(by + 1)}" width="${W}" height="3.2" fill="#dfe5ea"/><rect x="0" y="${n(by + 4.2)}" width="${W}" height="1.6" fill="#55616c" opacity=".55"/>`;
+      return o + `<rect x="0" y="${n(y0)}" width="${W}" height="${n(H)}" fill="${vig}" pointer-events="none"/>`; },
+    /* contact shadow: a tight dark core where the object meets the bench plus a soft wide falloff to the lower right (light from the upper left) */
+    shadow: (cx, y, rx, ry) => { ry = ry || Math.max(2, rx * .14);
+      return `<ellipse cx="${n(cx + rx * .12)}" cy="${n(y + ry * .35)}" rx="${n(rx * 1.12)}" ry="${n(ry * 1.5)}" fill="${K.shadowFill()}" opacity=".75"/><ellipse cx="${n(cx)}" cy="${n(y)}" rx="${n(rx * .82)}" ry="${n(Math.max(1.1, ry * .55))}" fill="${K.shadowFill()}"/>`; },
+    /* label: a small white chip with the text, readable on the wall and on the bench front */
+    label: (x, y, t, o = {}) => { const fs = Math.max(o.fs || 10, 9.5), w = String(t).length * fs * .54 + fs * .9, h = fs * 1.42, a = o.anchor || 'middle', x0 = a === 'middle' ? x - w / 2 : a === 'end' ? x - w : x;
+      const tx = a === 'middle' ? x : a === 'end' ? x - fs * .45 : x + fs * .45;
+      return (o.chip === false ? '' : `<rect x="${n(x0)}" y="${n(y - fs * 1.02)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" fill="#fff" fill-opacity=".9" stroke="#9fb0bf" stroke-width=".6"/>`)
+        + `<text x="${n(tx)}" y="${n(y)}" font-size="${fs}" font-weight="${o.fw || 650}" text-anchor="${a}" fill="${o.fill || '#24323f'}" letter-spacing=".01em">${esc(t)}</text>`; },
     glass: (d, o = {}) => `<path d="${d}" fill="${o.fill || K.glassFill()}" stroke="${o.stroke || GL}" stroke-width="${o.sw || 1.5}" stroke-linejoin="round" stroke-linecap="round"${o.op != null ? ` opacity="${o.op}"` : ''}/>`,
     hl: (x, y1, y2, w = 3, op = .8) => y2 - y1 > 1 ? `<rect x="${n(x)}" y="${n(y1)}" width="${n(w)}" height="${n(y2 - y1)}" rx="${n(w / 2)}" fill="${K.hlFill()}" opacity="${op}"/>` : '',
     rim: (x1, x2, y, o = {}) => `<path d="M${n(x1)} ${n(y)} H${n(x2)}" stroke="${o.stroke || GL}" stroke-width="${o.sw || 2.6}" stroke-linecap="round"/><path d="M${n(x1 + 1)} ${n(y - .7)} H${n(x2 - 1)}" stroke="#fff" stroke-opacity=".7" stroke-width=".8" stroke-linecap="round"/>`,
@@ -57,7 +78,8 @@ function kit(){
     /* liquid with a curved meniscus. y = bottom of the meniscus (the reading), d = how far the edges climb the wall. */
     liquid(o){ const {xL, xR, y, yb, c} = o, d = o.d || 0, op = o.op == null ? 1 : o.op, xm = (xL + xR) / 2;
       const top = d ? `M${n(xL)} ${n(y - d)} Q${n(xm)} ${n(y + d)} ${n(xR)} ${n(y - d)}` : `M${n(xL)} ${n(y)} H${n(xR)}`;
-      let s = `<path d="${top} V${n(yb)} H${n(xL)} Z" fill="${K.liq(c, op)}"/>`;
+      const depth = def('dp', id => lin(id, [[0, '#0e1a24', 0], [.55, '#0e1a24', .05], [1, '#0e1a24', .2]], true));
+      let s = `<path d="${top} V${n(yb)} H${n(xL)} Z" fill="${K.liq(c, op)}"/>` + (yb - y > 6 ? `<path d="${top} V${n(yb)} H${n(xL)} Z" fill="${depth}" opacity="${n(Math.min(1, .35 + op * .65))}"/>` : '');
       if (o.surface !== false) s += `<path d="${top}" fill="none" stroke="${o.stroke || dark(c, .55)}" stroke-opacity="${o.stroke ? 1 : n(Math.min(1, .45 + op * .45))}" stroke-width="${o.sw || 1.1}"/><path d="${top}" transform="translate(0 ${n(Math.max(1.2, (o.sw || 1.1) * 1.4))})" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/>`;
       return o.clip ? `<g clip-path="${o.clip}">${s}</g>` : s; },
     /* ---------- metal stand parts ---------- */

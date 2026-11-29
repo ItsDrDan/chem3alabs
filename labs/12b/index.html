@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12b Determination of Citric Acid in Soda · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 12b: standardize NaOH with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -24,8 +24,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -369,7 +369,7 @@ function notebook(p){ const A = S()['p' + p].trials, K = kept(p), cell = v => es
     : [['Volume of “6 Down” soda (mL)', t => t.pip.state === 'delivered' ? '10.00' : ''], ['Initial buret reading (mL)', t => t.init], ['Final buret reading (mL)', t => t.final]];
   const body = rows.map(([l, f]) => `<tr><td>${l}</td>${cols.map((t, i) => `<td>${t ? cell(f(t)) : act && act.n === i + 1 ? `<i>${cell(f(act))}</i>` : ''}</td>`).join('')}</tr>`).join('');
   const red = A.filter(t => t.status === 'redo' && (t.init || t.w.rec));
-  return `<div class="panel"><h3>📓 Notebook: ${p === 1 ? 'Part I Standardization' : 'Part II Determination'}</h3><div class="tablewrap"><table class="t mom"><tr><th></th>${th}</tr>${body}</table></div>
+  return `<div class="panel"><h3>📓 Notebook: ${p === 1 ? 'Part I Standardization' : 'Part II Determination'}</h3><div class="tablewrap"><table class="t mom"><tr><th><span class="sr">Item</span></th>${th}</tr>${body}</table></div>
    ${red.length ? `<p class="tip">Redone (not used): ${red.map(t => `<s>Trial ${t.n}: ${p === 1 && t.w.rec ? esc(t.w.rec) + ' g, ' : ''}${esc(t.init || '—')} → ${esc(t.final || '—')} mL</s>`).join('; ')}</p>` : ''}
    ${act ? '<p class="tip"><i>Italic</i> = the trial in progress.</p>' : ''}</div>`; }
 
@@ -461,7 +461,7 @@ function causes(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), out = [
 function detHTML(){ const v = S().calc.v, T = trueVals();
   const row = (l, k, tv, unit) => { const y = L.readNum(v[k]).v; return `<tr><td>${l}</td><td>${L.cv(k)} ${unit}</td><td>${sfmt(tv, 4)} ${unit}</td><td>${isFinite(y) ? sgn(pct(y, tv)) : '—'}</td></tr>`; };
   const C = causes();
-  return `<div class="tablewrap"><table class="t"><tr><th></th><th>Yours</th><th>True value</th><th>Difference</th></tr>
+  return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>True value</th><th>Difference</th></tr>
    ${row('NaOH molarity (bottle)', 'M1avg', T.M, 'M')}${row('Citric acid in 6 Down', 'Cavg', T.C6, 'M')}${row('Citric acid in 7 Up®', 'C7', T.C7, 'M')}${row('Citric acid in one can', 'g7', T.g, 'g')}</table></div>
    <h3>Trial by trial</h3><p class="tip">“Needed” is the NaOH that exactly reacted with the acid in that flask (the equivalence point).</p>
    <div class="tablewrap"><table class="t"><tr><th>Part I</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(1)}
@@ -496,17 +496,17 @@ const tcols = p => [...Array(Math.max(3, nK(p)))].map((_, i) => i + 1);
 function dataHTML(){ const K1 = kept(1), K2 = kept(2), c1 = tcols(1), c2 = tcols(2), hd = c => c.map(i => `<th>Trial ${i}${i === 4 ? ' (optional)' : ''}</th>`).join('');
   const r = (lab, K, c, f) => `<tr><td>${lab}</td>${c.map(i => `<td>${K[i - 1] ? esc(f(K[i - 1])) : ''}</td>`).join('')}</tr>`;
   return L.reportHeader('Data') + `<section><h2>Reference Values</h2><table><tr><td>Oxalic acid dihydrate formula</td><td>${esc(S().calc.v.refF || '')}${SA('refF')}</td></tr><tr><td>Oxalic acid dihydrate molar mass</td><td>${cv('refMM')} g/mol${SA('refMM')}</td></tr></table></section>
-  <section><h2>Part I – Standardization</h2><table><tr><th></th>${hd(c1)}</tr>${r('Mass of oxalic acid (g)', K1, c1, t => t.w.rec)}${r('Initial Buret Reading (NaOH) (mL)', K1, c1, t => t.init)}${r('Final Buret Reading (NaOH) (mL)', K1, c1, t => t.final)}</table></section>
-  <section><h2>Part II – Determination</h2><p>NaOH Concentration: <b>${cv('M1avg')} M</b>${SA('M1avg')} (from standardization procedure)</p><table><tr><th></th>${hd(c2)}</tr>${r('Volume of “6 Down” Soda (mL)', K2, c2, () => '10.00')}${r('Initial Buret Reading (NaOH) (mL)', K2, c2, t => t.init)}${r('Final Buret Reading (NaOH) (mL)', K2, c2, t => t.final)}</table></section>
+  <section><h2>Part I – Standardization</h2><table><tr><th><span class="sr">Item</span></th>${hd(c1)}</tr>${r('Mass of oxalic acid (g)', K1, c1, t => t.w.rec)}${r('Initial Buret Reading (NaOH) (mL)', K1, c1, t => t.init)}${r('Final Buret Reading (NaOH) (mL)', K1, c1, t => t.final)}</table></section>
+  <section><h2>Part II – Determination</h2><p>NaOH Concentration: <b>${cv('M1avg')} M</b>${SA('M1avg')} (from standardization procedure)</p><table><tr><th><span class="sr">Item</span></th>${hd(c2)}</tr>${r('Volume of “6 Down” Soda (mL)', K2, c2, () => '10.00')}${r('Initial Buret Reading (NaOH) (mL)', K2, c2, t => t.init)}${r('Final Buret Reading (NaOH) (mL)', K2, c2, t => t.final)}</table></section>
   <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
 function calcHTML(){ const c1 = tcols(1), c2 = tcols(2), hd = c => c.map(i => `<th>Trial ${i}${i === 4 ? ' (optional)' : ''}</th>`).join('');
   const r = (lab, pre, c, n) => `<tr><td>${lab}</td>${c.map(i => `<td>${i <= n ? cv(pre + i) + SA(pre + i) : ''}</td>`).join('')}</tr>`;
   const t1 = tr(1, 1), u1 = tr(2, 1);
-  return L.reportHeader('Calculations & Results') + `<section><h2>Part I – Standardization</h2><table><tr><th></th>${hd(c1)}</tr>${r('Moles of sodium hydroxide (mol)', 'n1_', c1, nK(1))}${r('Net Volume NaOH used (L)', 'v1_', c1, nK(1))}${r('Molarity of sodium hydroxide (M)', 'M1_', c1, nK(1))}
+  return L.reportHeader('Calculations & Results') + `<section><h2>Part I – Standardization</h2><table><tr><th><span class="sr">Item</span></th>${hd(c1)}</tr>${r('Moles of sodium hydroxide (mol)', 'n1_', c1, nK(1))}${r('Net Volume NaOH used (L)', 'v1_', c1, nK(1))}${r('Molarity of sodium hydroxide (M)', 'M1_', c1, nK(1))}
    <tr><td>Average Molarity (M)</td><td colspan="${c1.length}">${cv('M1avg')}${SA('M1avg')}</td></tr></table>
    <h2>Calculations Part I: Standardization (Trial 1)</h2><p>Moles of sodium hydroxide: ${esc(t1.w.rec)} g H₂C₂O₄·2H₂O × (1 mol ÷ ${cv('refMM')} g) × (2 mol NaOH ÷ 1 mol H₂C₂O₄·2H₂O) = <b>${cv('n1_1')} mol NaOH</b><br>
    Net Volume NaOH used: (${esc(t1.final)} mL − ${esc(t1.init)} mL) × (1 L ÷ 1000 mL) = <b>${cv('v1_1')} L</b><br>Molarity of sodium hydroxide: ${cv('n1_1')} mol ÷ ${cv('v1_1')} L = <b>${cv('M1_1')} M</b></p></section>
-  <section><h2>Part II – Determination</h2><p>NaOH Concentration: ${cv('M1avg')} M</p><table><tr><th></th>${hd(c2)}</tr>${r('Volume NaOH used (L)', 'v2_', c2, nK(2))}${r('Moles of Citric Acid in “6 Down” Soda (mol)', 'n2_', c2, nK(2))}${r('Molarity of Citric Acid in “6 Down” Soda (M)', 'C_', c2, nK(2))}
+  <section><h2>Part II – Determination</h2><p>NaOH Concentration: ${cv('M1avg')} M</p><table><tr><th><span class="sr">Item</span></th>${hd(c2)}</tr>${r('Volume NaOH used (L)', 'v2_', c2, nK(2))}${r('Moles of Citric Acid in “6 Down” Soda (mol)', 'n2_', c2, nK(2))}${r('Molarity of Citric Acid in “6 Down” Soda (M)', 'C_', c2, nK(2))}
    <tr><td>Average Molarity in “6 Down” Soda (M)</td><td colspan="${c2.length}">${cv('Cavg')}${SA('Cavg')}</td></tr></table>
    <h2>Additional Calculations</h2><table><tr><td>Average Molarity in 7 Up® Soda (M)</td><td>${cv('C7')}${SA('C7')}</td></tr><tr><td>Grams Citric Acid in one can of 7 Up® (355 mL)</td><td>${cv('g7')} g${SA('g7')}</td></tr></table>
    <h2>Calculations for Part II: Determination (Trial 1)</h2><p>Net Volume NaOH used: (${esc(u1.final)} mL − ${esc(u1.init)} mL) × (1 L ÷ 1000 mL) = <b>${cv('v2_1')} L</b><br>

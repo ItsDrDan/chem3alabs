@@ -2,14 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -77,7 +77,7 @@ function renderA(el){ const s = S(), A = s.A, e = s.env; const steps = [
   if (!A.label) ctl = `<div class="btnrow"><button class="btn go" id="aLab">✏️ Label the flask “A”</button></div>`;
   else if (!A.empty){ PAN = 'A0'; BAL.label = 'Mass of empty 50-mL flask + stopper'; BAL.onRecord = raw => { A.empty = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   else if (!A.poured){ ctl = `<div class="panel"><h3>⚖️ Top-loading balance with weigh paper (tared)</h3><div class="readout">${A.salt.toFixed(2)} g</div>
-     <div class="btnrow"><button class="btn ${A.salt < 4.5 ? 'go' : ''}" id="sc">Scoop NaCl</button><button class="btn" id="tp">Tap in a little</button><button class="btn" id="lt">Take a little out</button></div>
+     <div class="btnrow"><button class="btn ${A.salt < 4.5 ? 'go' : ''}" id="sc">Scoop NaCl</button><button class="btn" id="tp">Tap in a little</button><button class="btn ${A.salt > 6 ? 'go' : ''}" id="lt">Take a little out</button></div>
      <div class="btnrow"><button class="btn ${A.salt >= 4.5 && A.salt <= 6 ? 'go' : ''}" id="po" ${A.salt > 0 ? '' : 'disabled'}>Pour it into flask A</button></div>
      <p class="tip">This weighing is only approximate. You find the exact mass of salt by weighing the flask before and after.</p></div>`; }
   else if (!A.saltRec){ PAN = 'A1'; BAL.label = 'Mass of flask + stopper + NaCl'; BAL.onRecord = raw => { A.saltRec = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
@@ -163,7 +163,7 @@ const save = () => L.save();
 function notebook(){ const s = S(), A = s.A, B = s.B; const c = v => esc(v || '');
   return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table class="t">
   <tr><th>Solution A</th><th>g</th></tr><tr><td>Mass of 50-mL volumetric flask + stopper (empty)</td><td>${c(A.empty)}</td></tr><tr><td>Mass of 50-mL volumetric flask + stopper + NaCl</td><td>${c(A.saltRec)}</td></tr><tr><td>Mass of 50-mL volumetric flask + stopper + “Solution A”</td><td>${c(A.soln)}</td></tr>
-  <tr><th>Solution B</th><th></th></tr><tr><td>Mass of 25-mL volumetric flask + stopper (empty)</td><td>${c(B.empty)}</td></tr><tr><td>Mass of 25-mL volumetric flask + stopper + “Solution B”</td><td>${c(B.soln)}</td></tr><tr><td>Volume of “Solution A” used to make “Solution B”</td><td>${B.pip === 'delivered' ? '10.00 mL' : ''}</td></tr></table></div>
+  <tr><th>Solution B</th><th>g</th></tr><tr><td>Mass of 25-mL volumetric flask + stopper (empty)</td><td>${c(B.empty)}</td></tr><tr><td>Mass of 25-mL volumetric flask + stopper + “Solution B”</td><td>${c(B.soln)}</td></tr><tr><td>Volume of “Solution A” used to make “Solution B”</td><td>${B.pip === 'delivered' ? '10.00 mL' : ''}</td></tr></table></div>
   <p class="tip">Copy these into your lab notebook too.</p></div>`; }
 
 /* ---------------- calculations ---------------- */
@@ -202,7 +202,8 @@ function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
    ${AB ? g('Solution A: concentration', ['MA','pA','mvA','bA','dA']) : fb('Finish the masses and moles of Solution A first.', 'info')}
    ${L.calcAll(['MA','pA','mvA','bA','dA']) ? g('Solution B: masses and moles', ['nB','sB','solnB','wB']) : ''}
    ${L.calcAll(['nB','sB','solnB','wB']) ? g('Solution B: concentration', ['MB','pB','mvB','bB','dB']) : ''}
-   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Answer the questions') : ''}`;
+   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Answer the questions') : ''}
+   ${notebook()}`;
   L.wireCalc(el); }
 
 /* ---------------- questions ---------------- */
@@ -225,7 +226,7 @@ function dataHTML(){ const s = S(), A = s.A, B = s.B;
   return L.reportHeader('Data') + `<section><h2>DATA</h2><table><tr><th>Solution A</th><th>Mass (g)</th></tr>
   <tr><td>50-mL volumetric flask + stopper (empty)</td><td>${esc(A.empty)}</td></tr><tr><td>50-mL volumetric flask + stopper + NaCl</td><td>${esc(A.saltRec)}</td></tr><tr><td>50-mL volumetric flask + stopper + “Solution A”</td><td>${esc(A.soln)}</td></tr>
   <tr><th>Solution B</th><th>Mass (g)</th></tr><tr><td>25-mL volumetric flask + stopper (empty)</td><td>${esc(B.empty)}</td></tr><tr><td>25-mL volumetric flask + stopper + “Solution B”</td><td>${esc(B.soln)}</td></tr>
-  <tr><th></th><th>Volume (mL)</th></tr><tr><td>Volume of “Solution A” used to make “Solution B” (10-mL volumetric pipet)</td><td>10.00</td></tr></table>
+  <tr><th><span class="sr">Measurement</span></th><th>Volume (mL)</th></tr><tr><td>Volume of “Solution A” used to make “Solution B” (10-mL volumetric pipet)</td><td>10.00</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
 function calcHTML(){ const s = S(); const row = (l, a, b) => `<tr><td>${l}</td><td>${cv(a)}${SA(a)}</td><td>${b ? cv(b) + SA(b) : ''}</td></tr>`;
   return L.reportHeader('Calculations, Results & Questions') + `<section><h2>CALCULATIONS (Solution A)</h2><p>
@@ -235,7 +236,7 @@ function calcHTML(){ const s = S(); const row = (l, a, b) => `<tr><td>${l}</td><
   Molality: ${cv('nA')} mol ÷ (${cv('wA')} g ÷ 1000) = <b>${cv('bA')} m</b><br>Mass-volume %: ${cv('sA')} g ÷ 50.00 mL × 100 = <b>${cv('mvA')} %</b><br>Density: ${cv('solnA')} g ÷ 50.00 mL = <b>${cv('dA')} g/mL</b></p>
   <h2>CALCULATIONS (Solution B)</h2><p>Moles of solute: ${cv('nA')} mol × (10.00 mL ÷ 50.00 mL) = <b>${cv('nB')} mol</b><br>Mass of solute: ${cv('nB')} mol × 58.44 g/mol = <b>${cv('sB')} g</b><br>
   Mass of solution: ${esc(s.B.soln)} g − ${esc(s.B.empty)} g = <b>${cv('solnB')} g</b><br>Mass of solvent: ${cv('solnB')} g − ${cv('sB')} g = <b>${cv('wB')} g</b><br>Molarity: ${cv('nB')} mol ÷ 0.02500 L = <b>${cv('MB')} M</b></p></section>
-  <section><h2>RESULTS</h2><table><tr><th></th><th>Solution A</th><th>Solution B</th></tr>
+  <section><h2>RESULTS</h2><table><tr><th><span class="sr">Measurement</span></th><th>Solution A</th><th>Solution B</th></tr>
   ${row('Mass solute (g)', 'sA', 'sB')}${row('Mass solvent (g)', 'wA', 'wB')}${row('Mass solution (g)', 'solnA', 'solnB')}${row('Moles of solute (mol)', 'nA', 'nB')}${row('Molarity (M)', 'MA', 'MB')}${row('Mass percent (m/m %)', 'pA', 'pB')}${row('Mass-volume percent (m/v %)', 'mvA', 'mvB')}${row('Molality (m)', 'bA', 'bB')}${row('Density of solution (g/mL)', 'dA', 'dB')}</table></section>` + L.answersHTML(QUESTIONS()); }
 
 L.setCalc(CALC);

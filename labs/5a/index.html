@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 5a Empirical Formula · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 5a: burn magnesium in a crucible, heat to constant mass, and find the empirical formula and percent composition of magnesium oxide.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 5a Empirical Formula (FCC CHEM 3A Lab Manual, Fall 2026). 0.10–0.15 g Mg turnings burned in a porcelain crucible.
      Physics: Mg + O2 → MgO (gain 16.00/24.31 g per g Mg) with a small unavoidable Mg3N2 share (gain 28.02/72.93 g per g Mg).
      Conversion follows first-order kinetics with the strong-heating time (lid ajar lets in less air); a small "core" of each
@@ -10,8 +10,8 @@
      warm = convection reads light and drifts, finger oils ≈ 0.3–1 mg that burn off in the flame, stopping the heat early) move the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -400,7 +400,7 @@ function renderPost(el){ const p = S().P, nm = EL[p.el][0]; CALC.qform.choice = 
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;
 function dataHTML(){ const s = S(), A = s.A, B = s.B, W = B.weighs; const ord = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
-  return L.reportHeader('Data') + `<section><h2>DATA: Mass values from balance</h2><table><tr><th></th><th>Mass (g)</th></tr>
+  return L.reportHeader('Data') + `<section><h2>DATA: Mass values from balance</h2><table><tr><th><span class="sr">Item</span></th><th>Mass (g)</th></tr>
   <tr><td>Mass of crucible (empty)</td><td>${esc(A.empty)}</td></tr><tr><td>Mass of crucible + Mg</td><td>${esc(B.mgRec)}</td></tr>
   ${W.map((w, i) => `<tr><td>Mass of crucible + Mg<sub>x</sub>O<sub>y</sub> compound (${ord[i] || (i + 1) + 'th'} weighing)</td><td>${esc(w)}</td></tr>`).join('')}</table>
   <p><b>Heating:</b> ${B.tA.toFixed(1)} min with the lid ajar, ${B.tO.toFixed(1)} min strong heating${B.tR.length ? ', reheats of ' + B.tR.map(t => t.toFixed(1)).join(', ') + ' min' : ''}.<br><b>Appearance of the product:</b> ${esc(B.look || '—')}.</p>
@@ -413,12 +413,12 @@ function calcHTML(){ const s = S(), A = s.A, B = s.B, p = s.P, nm = EL[p.el][0];
   Moles of Mg: ${cv('mMg')} g ÷ 24.31 g/mol = <b>${cv('nMg')} mol</b>${SA('nMg')}<br>Moles of O: ${cv('mO')} g ÷ 16.00 g/mol = <b>${cv('nO')} mol</b>${SA('nO')}<br>
   Simplified ratio: divide both by the smaller → Mg <b>${cv('sMg')}</b> O <b>${cv('sO')}</b><br>
   % Mg: ${cv('mMg')} g ÷ ${cv('mOx')} g × 100 = <b>${cv('pMg')} %</b>${SA('pMg')}<br>% O: ${cv('mO')} g ÷ ${cv('mOx')} g × 100 = <b>${cv('pO')} %</b>${SA('pO')}</p></section>
-  <section><h2>RESULTS</h2><table><tr><th>Calculated masses</th><th></th></tr>
+  <section><h2>RESULTS</h2><table><tr><th>Calculated masses</th><th><span class="sr">Item</span></th></tr>
   <tr><td>Mass of Mg used (g)</td><td>${cv('mMg')}${SA('mMg')}</td></tr><tr><td>Mass of the Mg<sub>x</sub>O<sub>y</sub> compound (g)</td><td>${cv('mOx')}${SA('mOx')}</td></tr><tr><td>Mass of oxygen in Mg<sub>x</sub>O<sub>y</sub> (g)</td><td>${cv('mO')}${SA('mO')}</td></tr>
-  <tr><th>Empirical formula</th><th></th></tr><tr><td>Moles of Mg initially present (mol)</td><td>${cv('nMg')}${SA('nMg')}</td></tr><tr><td>Moles of O in the compound (mol)</td><td>${cv('nO')}${SA('nO')}</td></tr>
+  <tr><th>Empirical formula</th><th><span class="sr">Item</span></th></tr><tr><td>Moles of Mg initially present (mol)</td><td>${cv('nMg')}${SA('nMg')}</td></tr><tr><td>Moles of O in the compound (mol)</td><td>${cv('nO')}${SA('nO')}</td></tr>
   <tr><td>Mole ratio without reducing</td><td>Mg ${cv('rMg')} O ${cv('rO')}${SA('rMg') || SA('rO')}</td></tr><tr><td>Simplified mole ratio</td><td>Mg ${cv('sMg')} O ${cv('sO')}${SA('sMg') || SA('sO')}</td></tr>
   <tr><td>Empirical formula of magnesium oxide</td><td>${hsub(s.calc.v.form)}${SA('form')}</td></tr>
-  <tr><th>Percent composition (from data)</th><th></th></tr><tr><td>% Mg</td><td>${cv('pMg')}${SA('pMg')}</td></tr><tr><td>% O</td><td>${cv('pO')}${SA('pO')}</td></tr></table></section>
+  <tr><th>Percent composition (from data)</th><th><span class="sr">Item</span></th></tr><tr><td>% Mg</td><td>${cv('pMg')}${SA('pMg')}</td></tr><tr><td>% O</td><td>${cv('pO')}${SA('pO')}</td></tr></table></section>
   <section><h2>POST-LAB</h2><p>A ${esc(p.sample)} g sample of a compound was found to contain ${esc(p.mX)} g of ${nm} and ${esc(p.mO)} g of oxygen.</p><table>
   <tr><td>Mass % ${nm}</td><td>${cv('qpX')} %${SA('qpX')}</td></tr><tr><td>Mass % oxygen</td><td>${cv('qpO')} %${SA('qpO')}</td></tr>
   <tr><td>Moles of ${nm}</td><td>${cv('qnX')} mol${SA('qnX')}</td></tr><tr><td>Moles of oxygen</td><td>${cv('qnO')} mol${SA('qnO')}</td></tr>

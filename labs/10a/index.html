@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 10a Types of Reactions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 10a: run ten test-tube reactions, record your own observations, classify each reaction two ways, and write balanced molecular, complete ionic and net ionic equations.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -42,8 +42,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -292,7 +292,7 @@ function look5(r){ const h = r.h, E = env(); if (!r.b) return 'An empty, clean, 
   if (E.wisp && h.x > 0.3) t += ' At one point a faint white wisp came out of the neck.';
   if (r.cooled) t = 'Cooling in the rack: a white solid at the bottom.' + (E.wisp ? ' A faint white film on the inside of the neck.' : '');
   return t; }
-function heatHTML(r){ const h = r.h; return `<div class="btnrow"><button class="btn hold go" id="hHeat" aria-pressed="false">Hold: heat in the blue flame</button><button class="btn" id="h15">Heat for 15 s</button></div>
+function heatHTML(r){ const h = r.h; return `<div class="btnrow"><button class="btn hold ${h.x >= 0.97 ? '' : 'go'}" id="hHeat" aria-pressed="false">Hold: heat in the blue flame</button><button class="btn" id="h15">Heat for 15 s</button></div>
   <p class="live" id="hl" aria-live="polite">Heated so far: ${Math.round(h.sec)} s</p><div class="btnrow"><button class="btn ${h.x >= 0.97 ? 'go' : ''}" id="hStop">Nothing more is happening: stop heating</button></div>`; }
 function wireHeat(r){ const h = r.h, live = () => { const lk = $('lk'); if (lk) lk.textContent = look5(r); const hl = $('hl'); if (hl) hl.textContent = 'Heated so far: ' + Math.round(h.sec) + ' s'; const sc = $('scn'); if (sc) sc.innerHTML = scene('s5', r); };
   L.hold($('hHeat'), {start: () => { r.heating = 1; live(); }, tick: dt => { heat5(h, dt * 6); live(); }, stop: () => { r.heating = 0; save(); rer(); }});
@@ -598,7 +598,7 @@ function renderRx(el){ const id = S().cur;
    <h2>Station ${D.n}: ${esc(D.name)}</h2>
    <div class="bench"><div class="scene" id="scn">${scene(id, r)}</div><div class="ctl">${ctl}</div></div>
    ${benchDone(id) ? notebookHTML(id) : `<p class="tip">📓 Your notebook for this station opens when the bench steps are done.</p>`}
-   ${stDone(id) ? fb(`✅ Station ${D.n} is done.`, 'good') + `<div class="btnrow">${nx ? `<button class="btn primary go" id="nxt">Next: Station ${RX[nx].n} →</button>` : ''}<button class="btn" id="back2">← All stations</button></div>` : ''}`;
+   ${stDone(id) ? fb(`✅ Station ${D.n} is done.`, 'good') + `<div class="btnrow">${nx ? `<button class="btn primary go" id="nxt">Next: Station ${RX[nx].n} →</button>` : `<button class="btn primary go" data-go="clean">All ten stations done: go to clean-up →</button>`}<button class="btn" id="back2">← All stations</button></div>` : ''}`;
   on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); $('station').scrollIntoView(); });
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
   wireExtras(id, r);

@@ -85,8 +85,13 @@ label.f{display:block;font-weight:700;font-size:14px;margin-bottom:3px}
 .steps li.now{background:var(--warnbg);font-weight:700}.steps li.now:before{background:#e0b24c;color:#fff}
 /* ---------- bench ---------- */
 .bench{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
-.scene{background:linear-gradient(180deg,#eef3f7,#dfe7ee);border:1px solid var(--line);border-radius:12px;padding:6px}
-.scene svg{display:block;width:100%;height:auto;max-height:min(460px,62vh)}
+.scene{background:#e7ebea;border:1px solid #c9d3dc;border-radius:14px;padding:0;overflow:hidden;box-shadow:0 1px 2px rgba(14,26,36,.08),0 8px 24px -12px rgba(14,26,36,.28)}
+.scene svg{display:block;width:100%;height:auto;max-height:min(560px,68vh)}
+@media(min-width:901px){.bench .scene{position:sticky;top:12px}}
+/* flame flicker (art.js flame); frozen under reduced motion by the rule at the end */
+.art-flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .16s ease-in-out infinite alternate}
+.art-flame path+path{animation:flick2 .23s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1,.96)}to{transform:scale(.985,1.04)}}@keyframes flick2{from{opacity:.92}to{opacity:1}}
 @media(max-width:900px){.bench{grid-template-columns:1fr}.scene svg{max-height:42vh}.ctl .steps li:not(.now){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}}
 .readout{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:28px;font-weight:700;background:#0d1b24;color:#7ef0b0;border-radius:10px;padding:6px 12px;text-align:right;letter-spacing:.02em}
 .status{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
@@ -111,7 +116,7 @@ table.t td.x{text-decoration:line-through;color:#8a97a3}
 .cfb{grid-column:1/-1}
 /* scientific-notation helper */
 .sci{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 5px}
-.scib{min-height:38px;min-width:46px;padding:2px 9px;border-radius:9px;border:1px solid #b8c6d2;background:#fff;font-weight:800;font-size:15px;cursor:pointer;color:inherit}
+.scib{min-height:44px;min-width:46px;padding:2px 9px;border-radius:9px;border:1px solid #b8c6d2;background:#fff;font-weight:800;font-size:15px;cursor:pointer;color:inherit}
 .scib:active{background:#eaf2f9}
 .sciprev{font-size:15px;font-weight:700;color:var(--navy);flex:1 1 130px}.sciprev sup{font-size:.75em}.sciprev small{display:block;color:var(--muted);font-weight:600;font-size:12px}
 /* ---------- questions ---------- */
@@ -167,3 +172,5 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
  .card{padding:14px}
 }
 #station,.main>.side{min-width:0} /* keeps wide tables inside their .tablewrap on phones */
+.sketches{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}.sketches .sk{margin:4px 0;text-align:center;font-size:12.5px}.sketches .sk svg{display:block;margin:0 auto 4px;border:1px solid #d5dee6;border-radius:6px;background:#fff}
+.main>*,.side>*,.side .body{min-width:0}.side .ref{overflow-x:auto}

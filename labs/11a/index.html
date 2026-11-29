@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 11a Synthesis of Alum · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 11a: dissolve aluminum foil in KOH, convert it to alum with sulfuric acid, crystallize it in an ice bath, collect it by vacuum filtration, and find your percent yield.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 11a Synthesis of Alum (FCC CHEM 3A Lab Manual, department edition, Fall 2026).
      2 Al + 2 KOH + 6 H2O -> 2 K[Al(OH)4] + 3 H2;  2 K[Al(OH)4] + H2SO4 -> 2 Al(OH)3 + K2SO4 + 2 H2O;
      2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O;  K2SO4 + Al2(SO4)3 + 24 H2O -> 2 KAl(SO4)2·12H2O.
@@ -27,8 +27,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -483,7 +483,7 @@ const gaugesCr = () => { const c = B().cr; return gauges([['Beaker feels', feel(
 
 /* ================= station: vacuum filtration ================= */
 function renderFilter(el){ const s = S(), P = B(), f = P.fl, c = P.cr, E = env(), nAlc = f.rinse.filter(x => x === 'alc').length;
-  const steps = [[f.paper, 'Set a filter paper in the Büchner funnel so it covers all the holes.'], [f.damp != null, 'Dampen the paper so it stays in place.'], [f.vac, 'Turn on the vacuum. Leave it on.'],
+  const steps = [[f.paper, 'Set a filter paper in the Büchner funnel so it covers all the holes.'], [f.damp != null, 'Dampen the paper so it stays in place.'], [f.vac || f.dumped, 'Turn on the vacuum. Leave it on.'],
     [f.dumped, 'Swirl the beaker and dump the crystals into the center of the paper.'], [nAlc >= 3 || f.tv > 0, 'Rinse: 10 mL of cold 50 % alcohol into the beaker, swirl, pour onto the crystals. Use all 30 mL.'],
     [f.tv >= 3, 'Leave the vacuum on a few minutes until the crystals look somewhat dry.'], [s.flDone, 'Disconnect the hose from the flask, then turn off the vacuum.']];
   let ctl = '';
@@ -632,7 +632,7 @@ function causes(){ const P = B(), c = P.cr, f = P.fl, out = [], T = ledger().the
   const r = S().m.r || 0; if (r > 0.03 && P.pm.onWG > 0.1) out.push(`<b>Wet crystals:</b> about ${(r * 100).toFixed(0)} % of the mass you weighed beyond the crystals themselves was liquid. That makes the yield read high${ledger().weighed > T ? ', even over 100 %' : ''}.`);
   return out; }
 function detHTML(){ const Lg = ledger(), y = L.readNum(S().calc.v.pct).v, tp = Lg.weighed / Lg.theoT * 100;
-  return `<div class="tablewrap"><table class="t"><tr><th></th><th>Yours</th><th>True value</th></tr>
+  return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>True value</th></tr>
    <tr><td>Mass of aluminum</td><td>${L.cv('mAl')} g</td><td>${B().al.toFixed(4)} g</td></tr><tr><td>Theoretical yield</td><td>${L.cv('theo')} g</td><td>${Lg.theoT.toFixed(3)} g</td></tr>
    <tr><td>Percent yield</td><td>${isFinite(y) ? L.cv('pct') + ' %' : '—'}</td><td>${tp.toFixed(1)} %</td></tr></table></div>
    <h3>Where your alum went</h3><p class="tip">Grams of alum, starting from the theoretical yield of your foil.</p>

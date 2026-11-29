@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12a pH of Household Items · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 12a: prepare a station, test 8 household products with red cabbage juice, estimate each pH against the standards, then calculate [H3O+], pOH and [OH-] from your own data.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 12a pH of Household Items (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions; the department edition adds the
      mortar and pestle). No class data was pulled for this lab: each product uses a real-world pH, jittered by up to ±0.2 per student.
      Color model: red cabbage anthocyanin colors at pH 1-13 are anchor points in OKLab; the indicator color at any pH is the straight
@@ -36,8 +36,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb, pick} = L;
@@ -288,7 +288,7 @@ function stationHTML(t){ const E = env(), kp = keptProds();
   return `<div class="pk">${E.room.map(id => { const dn = kp.includes(id);
     return `<button class="btn ${dn ? 'dn' : ''}" data-prod="${id}" ${dn ? 'disabled' : ''}><span>${dn ? '✓ ' : ''}${esc(P[id].n)}</span><small>${id === E.own ? 'Your station · ' : ''}${dn ? 'Tested' : form(id) === 'liquid' ? 'liquid' : 'dissolved in water'}</small></button>`; }).join('')}</div>`; }
 function wireStation(t){ document.querySelectorAll('[data-prod]').forEach(b => b.onclick = () => { t.prod = b.dataset.prod; L.say(`You are at the ${P[t.prod].n.toLowerCase()} station.`); save(); rer(); }); }
-function prodHTML(t){ const v = t.vp; return `<p class="live" aria-live="polite">${v ? `The product is about <b>${v < 0.8 ? 'half a finger' : v <= 1.4 ? 'one finger' : v <= 1.9 ? 'one and a half fingers' : 'two fingers or more'}</b> high in the tube.` : 'The tube is empty.'}</p>
+function prodHTML(t){ const v = t.vp; return `<p class="live" aria-live="polite">${v ? `The product is about <b>${v < 0.6 ? 'half a finger' : v <= 1.4 ? 'one finger' : v <= 1.9 ? 'one and a half fingers' : 'two fingers or more'}</b> high in the tube.` : 'The tube is empty.'}</p>
   <div class="btnrow"><button class="btn ${v < 0.7 ? 'go' : ''}" id="pq">Squeeze and release: one squirt</button>${v > 1.8 ? '<button class="btn go" id="pOut">Pour a little into the waste</button>' : ''}${v > 0 ? `<button class="btn ${v >= 0.7 && v <= 1.5 ? 'go' : ''}" id="pOK">That is about one finger width</button>` : ''}</div>`; }
 function wireProd(t){ on('pq', () => { t.vp = +(t.vp + rnd(0.28, 0.42)).toFixed(2); save(); rer(); });
   on('pOut', () => { t.vp = +Math.max(0.9, t.vp - rnd(0.4, 0.6)).toFixed(2); save(); rer(); });
@@ -388,7 +388,7 @@ function rackSVG(cur){ const K = Art.kit(), s = S(), act = s.tubes.filter(t => (
   const desc = act.map(x => `Tube ${x.spot}${x.status === 'kept' ? ' (' + P[x.prod].n + ', recorded)' : ''}: ${!x.vp ? 'empty' : x.juice ? (x.mixed ? 'colored liquid' : 'two layers') : 'product only'}`).join('; ');
   return `<svg viewBox="0 80 360 220" role="img" aria-label="${esc('Your test tube rack. Row A has small holes; row B has large holes' + (s.tape === 'yes' ? ' with tape on the bottom' : '') + '. ' + (desc || 'No tubes yet.') + ' Compare each tube with the standards.')}">${K.defs()}${o}</svg>`; }
 function tLook(t){ if (!t.spot) return 'A clean, empty small test tube.'; if (!t.vp) return `Empty tube in spot ${t.spot}.`;
-  if (!t.juice) return `About ${t.vp < 0.8 ? 'half a finger' : 'a finger width'} of ${P[t.prod].n.toLowerCase()} in the tube.`;
+  if (!t.juice) return `About ${t.vp < 0.6 ? 'half a finger' : 'a finger width'} of ${P[t.prod].n.toLowerCase()} in the tube.`;
   if (!t.mixed) return 'Two layers: the cabbage juice on top, the product below.';
   return 'Product and cabbage juice mixed. Compare the color with the standards.' + (t.unk ? ' You are not sure which product this is.' : ''); }
 const testDone = () => kt().length >= NEEDT;

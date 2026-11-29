@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 0a Lab Exploration · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 0a: find 20 pieces of lab equipment, practice with a buret, and make a stock solution and a dilution with volumetric glassware.">
-<link rel="stylesheet" href="../../shared/lab.css?v=10">
+<link rel="stylesheet" href="../../shared/lab.css?v=11">
 <!-- Exp 0a Lab Exploration (FCC CHEM 3A Lab Manual, department edition). Part 1 scavenger hunt (20 items); Part 2 buret
      (fill, flush, read, deliver ~5 mL, dropwise ~1 mL, half drop); Part 3 NaCl stock in a 50-mL volumetric flask and a
      10.00 mL -> 50 mL dilution. Physics: buret column level tracks every bit of liquid (air bubble in the tip, funnel drips),
@@ -25,8 +25,8 @@
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
-<script src="../../shared/art.js?v=1"></script>
-<script src="../../shared/lab.js?v=9"></script>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -310,11 +310,12 @@ function flaskSVG(){ const s = S(), F = s.F; const st = F.st; const k = Art.kit(
   /* flask 2 */
   const delivered = F.pip === 'delivered'; const f2 = fPast('mark2') ? 1 : F.near2 ? 0.985 : delivered ? 0.2 * 0.9 : 0;
   const op2 = delivered ? (fPast('mark2') || F.near2 ? 0.85 * F.deliv / 50 * 1.3 : 0.85) : 0.85;
-  o += flask(k, 360, 226, 0.85, f2, F.color ? DYE : '#e0f2fe', clamp(op2, 0.12, 0.85), '2');
-  if (st === 'pip'){ const PP = 'M358 20 V64 Q350 68 350 80 Q350 92 358 96 V140 L360 148 L362 140 V96 Q370 92 370 80 Q370 68 362 64 V20 Z';
+  o += flask(k, 360, 226, 1, f2, F.color ? DYE : '#e0f2fe', clamp(op2, 0.12, 0.85), '2');
+  if (st === 'pip'){ const pg0 = o.length; const PP = 'M358 20 V64 Q350 68 350 80 Q350 92 358 96 V140 L360 148 L362 140 V96 Q370 92 370 80 Q370 68 362 64 V20 Z';
     if (F.pip !== 'empty' && F.pip !== 'delivered') o += `<path d="M358.6 40 V64 Q351 68 351 80 Q351 92 358.6 96 V140 L360 147 L361.4 140 V96 Q369 92 369 80 Q369 68 361.4 64 V40 Z" fill="${k.liq(DYE, .62)}"/><path d="M358.6 40.8 Q360 42.2 361.4 40.8" stroke="#7f1d1d" stroke-width=".7" fill="none"/>`;
     o += k.glass(PP, {sw: 1.3}) + `<path d="M353 74 Q352 80 353.6 86" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>` + k.mark(360, 44, 3, {ry: 1, sw: 1.2});
-    o += `<ellipse cx="360" cy="14" rx="7" ry="9" fill="${k.rubber()}" stroke="#6e1410" stroke-width=".8"/><ellipse cx="357.6" cy="11" rx="1.8" ry="3.4" fill="#fff" opacity=".35"/>`; }
+    o += `<ellipse cx="360" cy="14" rx="7" ry="9" fill="${k.rubber()}" stroke="#6e1410" stroke-width=".8"/><ellipse cx="357.6" cy="11" rx="1.8" ry="3.4" fill="#fff" opacity=".35"/>`;
+    if (F.pip === 'empty' || F.pip === 'above') o = o.slice(0, pg0) + `<g transform="translate(-90 0)">${o.slice(pg0)}</g>`; }   /* drawing up stock: the pipet is in flask 1; once set on its line it moves over flask 2 */
   const desc = `Bench with an analytical balance, a beaker${grains && fPast('pour') ? ' with a few salt crystals left in it' : ''}, NaCl, flask 1 (stock)${F.color ? ' colored deep red' : ''} and flask 2 (diluted)${fPast('mark2') ? ' colored pale pink' : ''}.`;
   return `<svg viewBox="0 0 420 260" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
 
@@ -439,7 +440,7 @@ function detective(){ const s = S(), B = s.B, F = s.F; const real = B.toFlask, a
   if (F.left > 0.001) why.push(`About ${F.left.toFixed(4)} g of NaCl stayed in the beaker (rinsed ${F.rinses} time${F.rinses === 1 ? '' : 's'}). Your calculation assumes all ${esc(F.saltRec)} g went into the flask, so your mass of water comes out low by about that much.`);
   else why.push('Rinsing the beaker three or more times moved essentially all of the salt into the flask, so your mass of water is right.');
   if (F.blown) why.push(`Blowing out the pipet delivered about ${F.deliv.toFixed(2)} mL instead of 10.00 mL, so the diluted solution is a little more concentrated than intended.`);
-  return `<div class="panel"><h3>🕵️ Lab detective: what really happened</h3><div class="tablewrap"><table class="t"><tr><th></th><th>Your result</th><th>What the simulation knows</th></tr>
+  return `<div class="panel"><h3>🕵️ Lab detective: what really happened</h3><div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Your result</th><th>What the simulation knows</th></tr>
    <tr><td>Volume delivered by the buret (mL)</td><td>${L.cv('vDel')}</td><td>${real.toFixed(2)} went into the flask (level change ${appar.toFixed(2)})</td></tr>
    <tr><td>NaCl in the flask (g)</td><td>${esc(F.saltRec)} recorded</td><td>${saltIn().toFixed(4)}</td></tr>
    <tr><td>Mass of water in the stock (g)</td><td>${L.cv('mWater')}</td><td>${water.toFixed(4)}</td></tr></table></div>
@@ -472,12 +473,20 @@ function renderQ(el){ const Q = QUESTIONS();
 
 /* =============== Report =============== */
 const cv = L.cv, SA = L.SA;
+/* the manual's data report asks for a sketch of the meniscus at each reading: draw the scale close-up at the student's own level, eye level */
+function sketch(title, o, raw){ if (o.value == null || raw === '' || raw == null) return '';
+  const svg = L.scaleSVG(o, 0).replace(/viewBox="0 0 320 /, 'width="120" viewBox="40 0 200 ').replace(/aria-label="[^"]*"/, `aria-label="${esc(title)}: meniscus at ${esc(raw)} mL"`);
+  return `<figure class="sk">${svg}<figcaption>${esc(title)}<br><b>${esc(raw)} mL</b></figcaption></figure>`; }
 function dataHTML(){ const s = S(), H = s.H, B = s.B, F = s.F;
   return L.reportHeader('Data') + `<section><h2>Part 1: Scavenger Hunt</h2><p><b>Instructor check:</b> found all ${H.found.length === 20 ? '20' : H.found.length + ' of 20'} items in the simulation, ${H.miss} wrong pick${H.miss === 1 ? '' : 's'}.</p></section>
   <section><h2>DATA TABLE – PART 2: Using a Buret</h2><table><tr><th colspan="2">Measurements</th></tr>
   <tr><td>Graduated cylinder</td><td>${esc(B.cylRec)} mL</td></tr><tr><td>Initial buret reading</td><td>${esc(B.init)} mL</td></tr><tr><td>Final buret reading</td><td>${esc(B.final)} mL</td></tr>
   <tr><th colspan="2">Calculations</th></tr><tr><td>Volume delivered by buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr>
-  <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Adding dropwise</td><td>Completed in simulation (${B.drops} drops)</td></tr><tr><td>Adding partial drop</td><td>Completed in simulation (rinsed in with the wash bottle)</td></tr></table></section>
+  <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Adding dropwise</td><td>Completed in simulation (${B.drops} drops)</td></tr><tr><td>Adding partial drop</td><td>Completed in simulation (rinsed in with the wash bottle)</td></tr></table>
+  <h3>Meniscus sketches</h3><p class="tip">The meniscus at each of your readings, seen with the eye level with it.</p><div class="sketches">
+   ${sketch('Graduated cylinder', {value: B.cyl, unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1, tint: '#cfe8ff'}, B.cylRec)}
+   ${sketch('Initial buret reading', {value: B.Ri, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, tint: COLORS[B.bc][1]}, B.init)}
+   ${sketch('Final buret reading', {value: B.Rf, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, tint: COLORS[B.bc][1]}, B.final)}</div></section>
   <section><h2>DATA TABLE – PART 3: Using Volumetric Flasks and Pipets</h2><table><tr><th colspan="2">Measurements</th></tr>
   <tr><td>Mass of 50-mL volumetric flask + stopper (empty)</td><td>${esc(F.empty)} g</td></tr><tr><td>Mass of sodium chloride (NaCl, salt)</td><td>${esc(F.saltRec)} g</td></tr>
   <tr><td>Mass of 50-mL volumetric flask + stopper + stock solution</td><td>${esc(F.full)} g</td></tr><tr><td>Visual comparison of stock solution and diluted solution</td><td>${esc(F.cmp)}</td></tr>
