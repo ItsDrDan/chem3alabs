@@ -363,7 +363,7 @@ function vbMap(el){ const svg = el.querySelector(':scope > svg'); if (!svg || !s
   return (x, y) => [ox + (x - vb.x) * k, oy + (y - vb.y) * k]; }
 function draw(el){ const st = SCN.get(el); if (!st) return; let L0 = el.querySelector(':scope > .hotl'); if (L0) L0.remove();
   L0 = document.createElement('div'); L0.className = 'hotl'; L0.setAttribute('aria-hidden', 'true'); el.appendChild(L0);
-  const svg = el.querySelector(':scope > svg'); st.auto = svg ? [...svg.querySelectorAll('[data-tap],[data-hold]')].map(e => ({el: e, label: e.dataset.label || '', tap: e.dataset.tap, hold: e.dataset.hold})) : [];
+  const svg = el.querySelector(':scope > svg'); st.auto = svg ? [...svg.querySelectorAll('[data-tap],[data-hold]')].map(e => ({el: e, label: e.dataset.label || '', tap: e.dataset.tap && e.dataset.tap.includes(',') ? e.dataset.tap.split(',') : e.dataset.tap, hold: e.dataset.hold, below: e.dataset.below === '1'})) : [];   /* a comma list: the highlighted one, as for a list */
   st.items.concat(st.auto).forEach((it, i) => { const d = document.createElement('div'); d.className = 'hot'; d.dataset.i = i; d.innerHTML = `<span class="hotlab">${esc(it.label || '')}</span>`; L0.appendChild(d); wireHot(el, d, it); });
   place(el); }
 function place(el){ const st = SCN.get(el), L0 = el.querySelector(':scope > .hotl'); if (!st || !L0) return; const m = vbMap(el); if (!m) return;

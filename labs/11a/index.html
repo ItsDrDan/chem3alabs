@@ -28,7 +28,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=12"></script>
+<script src="../../shared/lab.js?v=13"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -258,7 +258,7 @@ function reactionBeaker(cx, yb, st, o = {}){ const P = B(), b = BK(), E = env();
     if (st === 'filter' && P.fl.dumped && P.fl.rinse.length && P.fl.rinse.length < 3) vol = 2; }
   return beakerArt(cx, yb, b.w, b.h, {lv: lvPx(vol), c: col.c, op: col.op, inner, tape: S().w.label, label: o.label === false ? '' : `${b.sz}-mL beaker`}); }
 
-function sceneSVG(){ const s = S(), st = s.station, E = env(), P = B(); K = Art.kit(); let o = K.room(420, 300, 262), desc = '';
+function sceneSVG(){ const s = S(), st = s.station, E = env(), P = B(); K = Art.kit(); let o = K.room(420, 300, 262) + `<rect x="40" y="70" width="300" height="196" fill="transparent" data-tap="${HANDS}" data-label="Your setup" data-below="1"/>`, desc = '';   /* hands-on: tap the setup for the highlighted step; first, so the balance's own taps sit on top */
   const BAL = (txt, item) => K.balance({x: 168, y: 238, w: 200, h: 24, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || txt, lcd: {x: 290, y: 243, w: 70, h: 14, fs: 10}, shield: {x: 176, y: 96, w: 184, h: 142}, pan: {cx: 268, y: 226, w: 96}}) + item + K.label(268, 282, 'analytical balance', {fs: 9});
   if (st === 'weigh'){ const on = BALON(); const W = s.w, al = P.al;
     o += `<path d="M14 258 L86 253 L92 260 L20 264 Z" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".8"/><path d="M28 257 l14 -2 M50 255 l16 -1 M70 254 l10 -1" stroke="#fff" stroke-width=".8"/>` + K.label(52, 282, 'aluminum foil', {fs: 9});
@@ -306,6 +306,7 @@ function sceneSVG(){ const s = S(), st = s.station, E = env(), P = B(); K = Art.
     if (m.clean) o += K.label(330, 40, 'Cleaned up', {fs: 10, fill: '#1f7a45'});
     desc = `Analytical balance with ${on ? 'the watch glass on the pan' : 'an empty pan'}. ${pm.xfer ? `Alum crystals are on the watch glass; they look ${wetWord(wetR(P))}.` : 'The crystals are still on the filter paper.'}`; }
   const svg = `<svg viewBox="0 0 420 300" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; K = null; return svg; }
+const HANDS = ['#getA', '#cyl', '#pour', '#stir', '#hood', '#hH', '#hM', '#cov', '#warm', '#dmp', '#scr', '#pap', '#vac', '#alc', '#air', '#poke', '#dumpA', '#toF', '#pump', '#hoseOff', '#vacOff', '#dry1', '#mk', '#rA', '#rW', '#inI'].join(',');
 let RUN_SCRATCH = false, POUR = 0;
 const redraw = () => { const sc = $('scn'); if (sc) sc.innerHTML = sceneSVG(); };
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>`; }
