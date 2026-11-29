@@ -11,6 +11,8 @@
      straight in (splash, final low), bubbles not removed (final high), water not covering the object (final low), weighing boat not tared
      (shot mass high), balance doors open (noisy last digit), parallax on the cylinder scale. Instructors: ?u=brass, ?u=al-cyl, ?u=lead-rect … fixes the unknown. -->
 <style>
+.barz{position:absolute;cursor:grab;touch-action:none;border-radius:10px;z-index:2}.barz:hover,.barz.on{outline:2px solid rgba(15,118,110,.8);background:rgba(15,118,110,.07)}.barz.on{cursor:grabbing}
+.cylz{position:absolute;border:2px dashed var(--teal);border-radius:12px;background:rgba(15,118,110,.08);pointer-events:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chips .btn{flex:0 1 auto;font-weight:600;font-size:14.5px}
 .chips .btn[aria-pressed="true"]{background:var(--okbg);border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .ruler svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0}
@@ -133,7 +135,7 @@ function sceneCyl(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db :
   o += `<path d="M${cx - 46} 263 L${cx - 40} ${base + 2} H${cx + 40} L${cx + 46} 263 Z" fill="${A.plastic()}" stroke="#5b7184" stroke-width="1.2" stroke-linejoin="round"/>`;
   for (let v = 5; v <= c.N; v += 5){ const yy = base - v / c.A * ky, maj = v % 10 === 0; o += `<line x1="${xl}" x2="${xl + (maj ? 13 : 7)}" y1="${yy}" y2="${yy}" stroke="#1f2937" stroke-width="${maj ? 1.2 : 1}"/>`; if (maj) o += `<text x="${xl - 6}" y="${yy + 3.5}" font-size="9.5" font-weight="600" text-anchor="end" fill="#1f2937">${v}</text>`; }
   if (d.splash > 0) o += `<ellipse cx="${cx + 70}" cy="270" rx="30" ry="5" fill="${A.liq('#bfe0fb', .9)}"/><circle cx="${cx + 52}" cy="262" r="2" fill="#bfe0fb"/><circle cx="${cx - 60}" cy="266" r="2.5" fill="#bfe0fb"/>`;
-  if (!d.added){ if (which === 'bar') o += A.shadow(300, 263, 16, 2) + barUp(300, 263, kx, ky, 'mgC', 0); else if (s.shot.g > 0){ o += A.shadow(300, 263, 40, 2.5) + `<path d="M262 252 h76 l-8 11 h-60 z" fill="${A.plastic()}" stroke="#94a3b8"/>` + pellets(300, 255, 60, 14, Math.round(s.shot.g * 2.2), 3); } }
+  if (!d.added){ if (which === 'bar') o += A.shadow(300, 263, 16, 2) + '<g id="barG">' + barUp(300, 263, kx, ky, 'mgC', 0) + '</g>'; else if (s.shot.g > 0){ o += A.shadow(300, 263, 40, 2.5) + `<path d="M262 252 h76 l-8 11 h-60 z" fill="${A.plastic()}" stroke="#94a3b8"/>` + pellets(300, 255, 60, 14, Math.round(s.shot.g * 2.2), 3); } }
   o += `<line x1="370" y1="263" x2="404" y2="110" stroke="#8ea4b6" stroke-width="4.6" stroke-linecap="round"/><line x1="370" y1="263" x2="404" y2="110" stroke="#e8f1f7" stroke-width="2" stroke-linecap="round"/><line x1="369" y1="262" x2="403" y2="111" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>` + A.label(388, 282, 'glass rod');
   o += A.label(cx, 282, d.cyl ? n + '-mL graduated cylinder' : 'graduated cylinder (not chosen yet)', {fs: 10.5});
   const nm = which === 'bar' ? 'the bar' : 'the aluminum shot';
@@ -304,7 +306,28 @@ const doneDb = () => !!(S().db.final && S().db.clean);
 function renderDisp(el){ const P = dispPart('bar');
   el.innerHTML = `<h2>💧 Volume by displacement</h2><p class="tip">Volume of the bar = final water volume − initial water volume.</p>
    <div class="bench"><div class="scene">${sceneCyl('bar')}</div><div class="ctl">${stepsHTML(P.steps)}${P.ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
-   ${notebook()}${doneDb() ? fb('✅ Displacement done.', 'good') + L.nextBtn('shot', 'Aluminum shot') : ''}`; P.wire(); }
+   ${notebook()}${doneDb() ? fb('✅ Displacement done.', 'good') + L.nextBtn('shot', 'Aluminum shot') : ''}`; P.wire();
+  barDrag(el.querySelector('.scene'));
+  L.scene(el.querySelector('.scene'), [{box: [360, 104, 50, 162], label: 'Glass rod', tap: '#rod'}]); }
+/* hands-on: drag the bar to the mouth of the cylinder. Slow and gentle = tilt and slide it in; a fast toss = dropped straight in (splash).
+   The two buttons stay for the keyboard and screen readers. */
+function barDrag(sc){ if (!sc || !$('addT')) return; const d = S().db, c = CYL[d.cyl || 100], topY = 250 - c.top / c.A * 10.5;
+  const map = () => { const v = sc.querySelector(':scope > svg'), R = v.getBoundingClientRect(), E = sc.getBoundingClientRect(), k = Math.min(R.width / 420, R.height / 290); return {k, ox: R.left - E.left + (R.width - 420 * k) / 2, oy: R.top - E.top + (R.height - 290 * k) / 2}; };
+  const hz = document.createElement('div'); hz.className = 'barz'; hz.setAttribute('aria-hidden', 'true'); hz.title = 'Drag the bar into the cylinder: slowly to slide it in'; sc.appendChild(hz);
+  const zone = document.createElement('div'); zone.className = 'cylz'; zone.hidden = true; sc.appendChild(zone);
+  const place = () => { const m = map(); Object.assign(hz.style, {left: (m.ox + 280 * m.k) + 'px', top: (m.oy + 150 * m.k) + 'px', width: Math.max(44, 40 * m.k) + 'px', height: (116 * m.k) + 'px'});
+    Object.assign(zone.style, {left: (m.ox + 100 * m.k) + 'px', top: (m.oy + (topY - 40) * m.k) + 'px', width: (80 * m.k) + 'px', height: (80 * m.k) + 'px'}); };
+  place(); requestAnimationFrame(place);
+  let D = null; const g = () => sc.querySelector('#barG');
+  hz.onpointerdown = e => { e.preventDefault(); try { hz.setPointerCapture(e.pointerId); } catch (_) {} D = {x0: e.clientX, y0: e.clientY, pts: [[performance.now(), e.clientX, e.clientY]]}; hz.classList.add('on'); zone.hidden = false; };
+  hz.onpointermove = e => { if (!D) return; const m = map(), dx = e.clientX - D.x0, dy = e.clientY - D.y0; D.pts.push([performance.now(), e.clientX, e.clientY]); if (D.pts.length > 8) D.pts.shift();
+    hz.style.transform = `translate(${dx}px, ${dy}px)`; const b = g(); if (b) b.setAttribute('transform', `translate(${dx / m.k} ${dy / m.k})`); };
+  const end = e => { if (!D) return; const m = map(), zr = zone.getBoundingClientRect(), x = e.clientX, y = e.clientY, a = D.pts[0], z = D.pts[D.pts.length - 1];
+    const v = Math.hypot(z[1] - a[1], z[2] - a[2]) / Math.max(1, z[0] - a[0]) / m.k;   /* picture units per ms near the end */
+    const inside = x >= zr.left && x <= zr.right && y >= zr.top && y <= zr.bottom; D = null; hz.classList.remove('on'); hz.style.transform = ''; zone.hidden = true; const b = g(); if (b) b.removeAttribute('transform');
+    if (!inside) return; const btn = $(v > 0.9 ? 'addD' : 'addT'); if (btn) btn.click(); };
+  hz.onpointerup = end; hz.onpointercancel = () => { D = null; hz.classList.remove('on'); hz.style.transform = ''; zone.hidden = true; const b = g(); if (b) b.removeAttribute('transform'); };
+  hz.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); }
 
 /* ---------------- Station 3: aluminum shot ---------------- */
 const doneShot = () => { const s = S(); return !!(s.shot.mass && s.shot.shape && s.ds.final && s.ds.clean); };
