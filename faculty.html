@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Instructor guide · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="How to assign the FCC CHEM 3A virtual labs, collect student reports, and read what students did.">
-<link rel="stylesheet" href="shared/lab.css?v=18">
+<link rel="stylesheet" href="shared/lab.css?v=18"><link rel="stylesheet" href="shared/fcc.css?v=1"><script src="shared/badges.js?v=1"></script>
 <style>
 .doc{max-width:860px}.doc h1{font-size:clamp(26px,3.6vw,36px);margin:10px 0 6px;letter-spacing:-.01em}
 .doc h2{margin:28px 0 8px;font-size:22px;padding-top:6px;border-top:1px solid var(--line)}
@@ -17,7 +17,8 @@
 </style>
 <script src="shared/art.js?v=7"></script></head><body>
 <a class="sr" href="#main">Skip to the guide</a>
-<header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
+<div class="fccstrip"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></div>
+<header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true" id="hubLogo"></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
  <nav aria-label="Hub"><a href="./#labs">All labs</a><a href="./#skills">Lab skills</a><a href="faculty.html" aria-current="page">For instructors</a></nav></div></header>
 <main class="wrap doc" id="main">
 <div class="pagehead"><span class="ic" aria-hidden="true" id="facIc"></span><h1>Instructor guide</h1></div>
@@ -71,7 +72,8 @@
 <p><b>A student switched devices.</b> Their progress stays on the first device. They can finish there, or start over on the new one.</p>
 <p><b>Can I change a lab?</b> The source is a set of plain HTML files. Contact Dr. Dan Kwasniewski (FCC Chemistry) with corrections or suggestions.</p>
 </main>
-<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College.</footer>
+<script>document.getElementById('hubLogo').innerHTML = Badges.logo('3A');</script>
+<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College.<br><span class="tm">The Fresno City College name and logos belong to Fresno City College.</span></footer>
 <script>
 document.getElementById('facIc').innerHTML = Art.icon('titration');
 const LABS = [['0a','Exp 0a Lab Exploration'],['1a','Exp 1a Making Measurements'],['2a','Exp 2a Atomic Mass'],['3a','Exp 3a Electrons in Atoms'],['3z','Exp 3z Found or Forgery'],['4a','Exp 4a Law of Constant Composition'],['4b','Exp 4b Rolling for Compound Initiative'],['5a','Exp 5a Empirical Formula'],['6a','Exp 6a Molecular Modeling'],['7a','Exp 7a Calorimetry'],['8a','Exp 8a Gas Constant R'],['9a','Exp 9a Solutions and Dilutions'],['10a','Exp 10a Types of Reactions'],['11a','Exp 11a Synthesis of Alum'],['12a','Exp 12a pH of Household Items'],['12b','Exp 12b Citric Acid in Soda']];

@@ -83,10 +83,11 @@ function closeDlg(){ const d = $('dlg'); if (d.open) d.close(); }
 function chrome(){
   document.title = `${CFG.code} ${CFG.title} · CHEM 3A Virtual Lab Hub`;
   document.body.innerHTML = `<a class="sr" href="#station">Skip to the lab</a>
-  <header class="topbar"><div class="in"><a class="brand" href="${HUB}"><span class="mk" aria-hidden="true">${LOGO}</span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
+  <div class="fccstrip"><div class="in"><span>Fresno City College · Chemistry Department</span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></div>
+  <header class="topbar"><div class="in"><a class="brand" href="${HUB}"><span class="mk" aria-hidden="true">${typeof Badges !== 'undefined' ? Badges.logo('3A') : LOGO}</span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
    <nav aria-label="Hub"><a href="${HUB}#labs">All labs</a><a href="${HUB}#skills">Lab skills</a><a href="${HUB}faculty.html">For instructors</a></nav></div></header>
   <main class="wrap">
-   <div class="labhead"><div><div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3A Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
+   <div class="labhead"><div>${typeof Badges !== 'undefined' && Badges.lab(CFG.id) ? `<span class="lbadge" aria-hidden="true">${Badges.lab(CFG.id)}</span>` : ''}<div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3A Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
     <div class="labhow"><details class="panel" id="howBox" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
      <li>Work through the stations in order. Each one unlocks the next.</li><li>You read every instrument yourself, so your numbers are your own data. Your calculations use them.</li>
      <li>💡 gives hints. 👀 Show Answer opens only after 3 tries, and your report shows when you used it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>

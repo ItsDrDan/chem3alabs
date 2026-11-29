@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CHEM 3A Virtual Lab Hub · Fresno City College</title>
 <meta name="description" content="Interactive simulations and practice for every CHEM 3A lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
-<link rel="stylesheet" href="shared/lab.css?v=18">
+<link rel="stylesheet" href="shared/lab.css?v=18"><link rel="stylesheet" href="shared/fcc.css?v=1"><script src="shared/badges.js?v=1"></script>
 <script src="shared/art.js?v=7"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
@@ -58,10 +58,11 @@
 @media(max-width:640px){.fac{grid-template-columns:1fr}}
 </style></head><body>
 <a class="sr" href="#labs">Skip to the labs</a>
-<header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
+<div class="fccstrip"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></div>
+<header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true" id="hubLogo"></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
  <nav aria-label="Hub"><a href="#labs" aria-current="page">All labs</a><a href="#skills">Lab skills</a><a href="faculty.html">For instructors</a></nav></div></header>
 
-<section class="hero"><div class="in"><div>
+<section class="hero"><img class="ram" src="img/brand/ram.png" alt="" aria-hidden="true"><div class="in"><div>
  <div class="kick">CHEM 3A · Introductory General Chemistry</div>
  <h1>Every CHEM 3A lab, as an interactive simulation</h1>
  <p>Weigh, pour, pipet and read the instruments yourself. Your numbers are your own data: you do the calculations, answer the questions, and print a lab report, just like at the bench.</p>
@@ -82,7 +83,8 @@
 
  <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3A section. Assign a lab with one link, optionally collect copies in your own Google Sheet, and see exactly where students used help.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
 </main>
-<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Procedures follow the FCC CHEM 3A Lab Manual (Fall 2026). Free for instructors and students to use.</footer>
+<script>document.getElementById('hubLogo').innerHTML = Badges.logo('3A');</script>
+<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Procedures follow the FCC CHEM 3A Lab Manual (Fall 2026). Free for instructors and students to use.<br><span class="tm">The Fresno City College name and logos belong to Fresno City College.</span></footer>
 <script>
 'use strict';
 const G = 'https://itsdrdan.github.io/';
@@ -113,7 +115,7 @@ const SKILLS = [
  ['timer', 'Lab practical practice', 'Station rotation practice for the CHEM 3A lab practical.', G + 'labpractical/']];
 const edName = {dept: 'Department manual', dk: 'Dr. Dan’s manual'};
 function card(L){ const sim = !!L.sim;
-  return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><span class="ic" aria-hidden="true">${Art.icon(L.ic)}</span><div class="hd"><div class="row"><span class="code">${L.c}</span><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div><h3>${L.t}</h3></div></div>
+  return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><span class="ic" aria-hidden="true">${(L.sim && Badges.lab(L.sim.split('/')[1])) || Art.icon(L.ic)}</span><div class="hd"><div class="row"><span class="code">${L.c}</span><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div><h3>${L.t}</h3></div></div>
   <p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
   <div class="links">${sim ? `<a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a>` : ''}${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div></article>`; }
 function draw(f){ document.getElementById('grid').innerHTML = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))).map(card).join(''); }
