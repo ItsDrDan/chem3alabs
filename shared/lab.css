@@ -200,3 +200,5 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .resume{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;background:#effaf8;border:1px solid #9fd6cd;margin:10px 0}.resume .btnrow{margin:0}
 @media print{.resume{display:none!important}}
 .resume .btn{flex:0 1 auto;white-space:nowrap}
+.hot.lft .hotlab{left:0;transform:none}.hot.rgt .hotlab{left:auto;right:0;transform:none}
+.hotlab{white-space:normal;width:max-content;max-width:min(260px,80vw);text-align:center}

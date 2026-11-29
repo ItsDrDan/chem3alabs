@@ -375,10 +375,13 @@ function place(el){ const st = SCN.get(el), L0 = el.querySelector(':scope > .hot
     d.classList.toggle('go', !!((tap && tap.classList.contains('go')) || (hld && hld.classList.contains('go')) || drags.some(t => ctlOf(t.btn).classList.contains('go'))));
     d.classList.toggle('dragx', !!drags.length);
     d.classList.toggle('below', !!it.below || a[1] < 44);
+
     d.classList.toggle('quiet', !!it.quiet);   /* a large area: no pulse or outline until hovered */   /* near the top of the picture: put the label under it */
     Object.assign(d.style, {left: a[0] + 'px', top: a[1] + 'px', width: Math.max(28, b[0] - a[0]) + 'px', height: Math.max(28, b[1] - a[1]) + 'px'});
     const hint = drags.length ? `Drag to ${drags.map(t => t.label).join(' or ')}` : hld ? 'Press and hold' : tap ? (it.verb || 'Tap') : '';
-    d.querySelector('.hotlab').textContent = (it.label ? it.label + ': ' : '') + hint; }); }
+    const lb = d.querySelector('.hotlab'); lb.textContent = (it.label ? it.label + ': ' : '') + hint; lb.style.marginLeft = '';
+    /* keep the label inside the picture: measure it and nudge it back in */
+    const SE = el.getBoundingClientRect(), LR = lb.getBoundingClientRect(); if (!d.hidden && LR.width){ const over = LR.left < SE.left + 4 ? SE.left + 4 - LR.left : LR.right > SE.right - 4 ? SE.right - 4 - LR.right : 0; if (over) lb.style.marginLeft = over + 'px'; } }); }
 function wireHot(el, d, it){ let drag = null, holding = null;
   const zones = () => { const m = vbMap(el); return (it.drag || []).map(t => { const b = ctlOf(t.btn); if (!b || !m) return null; const [x, y, w, h] = t.to, a = m(x, y), c = m(x + w, y + h); return {t, b, a, c}; }).filter(Boolean); };
   const showZones = zs => { el.querySelectorAll('.dropz').forEach(z => z.remove()); zs.forEach(z => { const q = document.createElement('div'); q.className = 'dropz'; q.setAttribute('aria-hidden', 'true');

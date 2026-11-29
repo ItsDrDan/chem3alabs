@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 3z Found or Forgery? A Case Study · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 3z: was the 1937 'Vermeer' real or a forgery? Run flame tests on four paint samples, read emission spectra with a spectroscope, match sample spectra to a reference sheet, and use lead isotopes and average atomic mass to find where the lead came from.">
-<link rel="stylesheet" href="../../shared/lab.css?v=16">
+<link rel="stylesheet" href="../../shared/lab.css?v=18">
 <!-- Exp 3z Found or Forgery? A Case Study (FCC CHEM 3A Lab Manual, Dr. Dan's edition only; the manual pages are images and were summarized).
      The painting itself is NOT reproduced: a plain framed card stands in for it. No class data is used.
      PART 1 FLAME TEST. The four paint samples are the possible forgery's paints (design choice for this simulation):
@@ -62,7 +62,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=15"></script>
+<script src="../../shared/lab.js?v=17"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
@@ -351,7 +351,7 @@ const burnerDone = () => !!S().B.ok && CK('hot').ok;
 function burnerHands(){ return [{box: [328, BY - 28, 30, 26], label: 'Gas valve', tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner top', below: true, tap: ['#op0', '#op1']},
   {box: [BX - 12, BY - 32, 24, 14], label: 'Air vent', tap: ['#airO']}]; }
 function flameHands(k){ const T = S().T, cur = T && T.k === k ? T : null, i = KS.indexOf(k), bx = 14 + i * 36;
-  if (!cur) return [{box: [bx - 2, BY - 64, 32, 66], label: `Beaker #${k}`, tap: '#op0'}, {box: [BX - 14, BY - 72, 28, 44], label: 'Burner', below: true, tap: '#op0'}];
+  if (!cur) return [{box: [bx - 2, BY - 64, 32, 66], label: `Beaker #${k}`, tap: '#op0'}];
   const at = cur.st === 'zone' ? TIP.out : cur.st === 'time' || cur.burn ? TIP[cur.zone] : TIP.out, sw = [at[0] - 18, at[1] - 16, 44, 32];
   if (cur.st === 'zone') return [{box: sw, label: 'Swab', drag: [{to: [BX - 16, FB - 44, 32, 26], btn: '#op0', label: 'just above the inner blue cone'}, {to: [BX + 2, FB - 14, 30, 16], btn: '#op1', label: 'low in the outer flame'}]}];
   if (cur.st === 'time') return [{box: sw, label: 'Swab', drag: [{to: [232, 104, 84, 44], btn: '#op0', label: 'out of the flame'}]}];
