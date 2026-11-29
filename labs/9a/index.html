@@ -52,10 +52,10 @@ const qDone = () => L.discDone(QUESTIONS());
 let FLIP = '';   /* which flask is being turned upside down right now (a short animation) */
 function flipAnim(k){ if (L.reduceMotion && L.reduceMotion()) return; FLIP = k; clearTimeout(flipAnim.t); flipAnim.t = setTimeout(() => { FLIP = ''; const g = document.getElementById('fl' + k); if (g) g.removeAttribute('class'); }, 650); }
 /* hands-on: tap a flask for its next step, drag it onto the balance; the step buttons stay the keyboard path */
-const handsOn = () => [
+const handsOn = which => (which === 'A' ? [
   {box: [226, 96, 88, 132], label: 'Flask A', below: true, tap: ['#aLab', '#po', '#hf', '#fc', '#sw', '#nl', '#fm', '#inv'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]},
-  {box: [326, 126, 70, 102], label: 'Flask B', below: true, tap: ['#bLab', '#pdr', '#bn', '#bfm', '#binv'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]},
-  {box: [176, 186, 38, 42], label: 'NaCl', tap: '#sc'}];
+  {box: [176, 186, 38, 42], label: 'NaCl', tap: '#sc'}] : [
+  {box: [326, 126, 70, 102], label: 'Flask B', below: true, tap: ['#bLab', '#pdr', '#bn', '#bfm', '#binv'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]}]);   /* each station offers only its own flask */
 function sceneSVG(which){ const s = S(), A = s.A, B = s.B, K = Art.kit();
   const flask = (x, y, sc, fill, tint, lab, labelled) => { const h = 120 * sc; const lvl = clamp(fill, 0, 1);
     const yl = lvl > 0 ? y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28) : null;
@@ -109,7 +109,7 @@ function renderA(el){ const s = S(), A = s.A, e = s.env; const steps = [
    <div class="bench"><div class="scene">${sceneSVG('A')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneA() ? fb('✅ Solution A is made.', 'good') + L.nextBtn('B', 'Make Solution B') : ''}`;
   if (PAN && /^A/.test(PAN)) L.wireBalance(BAL, L.render);
-  L.scene(el.querySelector('.scene'), handsOn());
+  L.scene(el.querySelector('.scene'), handsOn('A'));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('aLab', () => { A.label = true; L.say('Flask labeled “A” with a permanent marker.', ''); save(); L.render(); });
   on('sc', () => { A.salt = +(A.salt + rnd(1.2, 2.2)).toFixed(2); save(); L.render(); });
@@ -156,7 +156,7 @@ function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
    <div class="bench"><div class="scene">${sceneSVG('B')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
    ${notebook()}${doneB() ? fb('✅ Solution B is made. Compare the colors: B is lighter because the same dye and salt are spread through more water.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (PAN && /^B/.test(PAN)) L.wireBalance(BAL, L.render);
-  L.scene(el.querySelector('.scene'), handsOn());
+  L.scene(el.querySelector('.scene'), handsOn('B'));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('bLab', () => { B.label = true; save(); L.render(); });
   on('pd', () => { B.pip = 'above'; B.plev = +rnd(0.05, 0.12).toFixed(3); L.say('Solution A drawn above the line, finger over the top. (Never draw liquid into the bulb.)', ''); save(); L.render(); });
