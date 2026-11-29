@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 8a Determination of the Gas Constant R · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 8a: react a weighed magnesium ribbon with hydrochloric acid in an inverted eudiometer, collect hydrogen over water, and find the gas constant R.">
-<link rel="stylesheet" href="../../shared/lab.css?v=13">
+<link rel="stylesheet" href="../../shared/lab.css?v=14">
 <!-- Exp 8a Determination of the Gas Constant R (FCC CHEM 3A Lab Manual, Fall 2026).
      Mg(s) + 2 H+(aq) -> Mg2+(aq) + H2(g), 24.31 g/mol, R accepted 0.082058 L·atm/(mol·K), 760 mmHg = 1 atm.
      Physics: the ribbon (0.022-0.027 g/cm) carries an oxide coat unless it is cleaned (MgO uses acid but makes no H2). The H2 is
@@ -13,6 +13,7 @@
      ~50 mL of gas (a ribbon near 0.05 g) runs off the bottom of the scale and bubbles out of the stopper. Pure functions are tested
      by selfTest(). -->
 <style>
+#tubeU.fx-inv{transform-box:fill-box;transform-origin:50% 50%;animation:inv8 .75s ease-in-out forwards}@keyframes inv8{40%{transform:translate(60px,-60px) rotate(100deg)}to{transform:translate(140px,-22px) rotate(180deg)}}
 .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
 .gauges .g{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .gauges small{display:block;font-size:12px;color:var(--muted);font-weight:700}.gauges b{font-size:15px}
@@ -109,13 +110,14 @@ function benchInner(){ const X = rx(), M = mg(), E = env(), st = S().station, in
   } else { /* upright tube on the left while it is being filled */
     const show = !['beaker'].includes(X.ph), yU = u => 410 - u;
     if (show){ const acidU = X.acid ? 8 + X.acid * 6 : 0, fillU = X.ph === 'acid' ? 0 : X.ph === 'water' ? acidU : 344 - X.gap * 6;
-      o += `<g clip-path="${K.clip('M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66 Z')}">`;
+      o += '<g id="tubeU">' + `<g clip-path="${K.clip('M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66 Z')}">`;
       const top = Math.max(fillU, acidU); if (top) o += `<rect x="46" y="${yU(top)}" width="28" height="${top + 2}" fill="${K.liq('#b9d6f5')}"/><line x1="48" x2="72" y1="${yU(top)}" y2="${yU(top)}" stroke="#1e3a5f" stroke-width="1.2"/>`;
       if (acidU) o += `<rect x="46" y="${X.fast ? yU(top) : yU(acidU)}" width="28" height="${X.fast ? top + 2 : acidU + 2}" fill="${K.liq('#fde68a', X.fast ? 0.3 : 0.7)}"/>`;
       if (X.ph === 'invert') o += `<rect x="57.5" y="86" width="5" height="18" fill="${M.oxf > 0.01 ? '#8f948f' : '#c9d1da'}" stroke="#5b6470" stroke-width=".7"/>`;
       o += `</g>` + K.glass('M48 66 V398 Q48 410 60 410 Q72 410 72 398 V66', {sw: 1.6}) + K.rim(47, 73, 66, {sw: 2.2}) + K.hl(50.6, 72, 396, 2.2, .8);
       for (let v = 0; v <= 50; v += 1){ const y = yU(8 + v * 6); o += `<line x1="${v % 5 ? 67 : 62}" x2="72" y1="${y}" y2="${y}" stroke="#334155" stroke-width=".7"/>`; }
       if (X.ph === 'invert') o += `<rect x="47" y="60" width="26" height="20" rx="2" fill="${K.iron()}"/><path d="M60 86 V62 Q60 54 76 56" fill="none" stroke="#2563eb" stroke-width="1"/>`;
+      o += '</g>';
       if (acidU) o += `<text x="78" y="${yU(acidU / 2) + 3}" font-size="9" fill="#92400e">acid</text>`; }
     if (X.ph === 'acid') o += `<g transform="translate(78 300)"><rect x="0" y="40" width="30" height="74" rx="4" fill="${K.plastic()}" stroke="#5b7184"/><rect x="2" y="70" width="26" height="42" rx="3" fill="${K.liq('#fde68a', .7)}"/><rect x="11" y="22" width="8" height="18" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><path d="M15 22 V12 H-12" stroke="#475569" stroke-width="3" fill="none"/><text x="15" y="80" font-size="8" text-anchor="middle" fill="#111">6 M</text><text x="15" y="90" font-size="8" text-anchor="middle" fill="#111">HCl</text></g>`;
   }
@@ -229,7 +231,12 @@ function renderRx(el){ const X = rx(), M = mg(), E = env();
   const invert = cover => { X.covered = cover; if (!cover){ X.air = +(X.air + rnd(1.2, 2.5)).toFixed(2); note('Turned the tube over without covering the stopper hole (some liquid ran out and air got in).'); }
     X.ph = 'clamp'; X.D = Math.round(110 + 2600 * M.mass); X.t0 = Date.now(); X.bonus = 0;
     L.say(cover ? 'The tube is upside down in the beaker. The acid is on top now and starts to sink.' : 'Some liquid ran out of the hole as you turned it, and a bubble of air rose to the top.', cover ? '' : 'warn'); save(); L.render(); };
-  on('iv', () => invert(true)); on('ivN', () => invert(false));
+  /* turning the tube over: the stoppered tube swings into the beaker before the clamp step (still frame under reduced motion) */
+  const flipThen = f => { const g = document.getElementById('tubeU'); if (!g || (L.reduceMotion && L.reduceMotion())) return f(); g.classList.add('fx-inv'); setTimeout(f, 760); };
+  on('iv', () => flipThen(() => invert(true))); on('ivN', () => flipThen(() => invert(false)));
+  L.scene($('scn'), [
+    {box: [40, 56, 42, 360], label: 'Gas tube', below: true, tap: ['#ac', '#wS', '#tp', '#ins', '#clp'], drag: [{to: [110, 240, 160, 176], btn: '#iv', label: 'the beaker (finger over the hole)'}]},
+    {box: [108, 244, 164, 172], label: 'Beaker', tap: '#bk'}]);
   on('clp', () => { X.ph = 'run'; L.say('The tube is clamped upright. Watch the ribbon.', 'ok'); save(); L.render(); });
   wireWait(); }
 function rxGauges(){ const s = rxStatus(); return `<div class="gauges" aria-live="off"><div class="g"><small>Ribbon</small><b id="gR">${s.rib}</b></div><div class="g"><small>Bubbles</small><b id="gB">${s.bub}</b></div><div class="g"><small>Gas level</small><b id="gG">${s.gas}</b></div></div>`; }
