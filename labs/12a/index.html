@@ -18,6 +18,7 @@
      7; a pipet carried from another station blends 3 % (by capacity) of the first product into the second station's beaker.
      Pure functions are tested by selfTest(). -->
 <style>
+.strip svg{display:block;width:100%;height:auto;margin:6px 0}.mystrip{display:flex;gap:12px;align-items:center}.mystrip svg{width:44px!important;flex:0 0 auto}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}
 .pk .btn{text-align:left;display:grid;gap:2px;min-height:58px}
 .pk .btn small{font-weight:600;color:var(--muted);font-size:12.5px}
@@ -312,7 +313,7 @@ function recHTML(t){ const c = t.ph, H = phHints(t);
   return `<div class="rec"><label class="f" for="tcol">Color after adding the dye (your own words)</label>${t.colorOK ? `<p><b>${esc(t.color)}</b> ✓</p>` : `<input class="num" id="tcol" autocomplete="off" spellcheck="true" value="${esc(t.color)}">
     <div class="btnrow"><button class="btn ${t.color ? 'go' : ''}" id="tcolOK">Save the color</button></div><div id="tcolFb" aria-live="polite">${t.colFb || ''}</div>`}
    <label class="f" for="tph" style="margin-top:8px">pH (nearest 0.5)${c.as ? ' <i>(SA)</i>' : ''}</label>${c.ok ? `<p><b>${esc(c.v)}</b> ✓</p>${c.fb}` : `<div class="inline"><input class="num" id="tph" inputmode="decimal" autocomplete="off" value="${esc(c.v)}"><button class="btn primary" id="tphOK">✓ Check</button></div>
-    <div class="btnrow"><button class="btn hint" id="tphH">💡 Hint</button>${c.t >= SHOW ? '<button class="btn show" id="tphS">👀 Show answer</button>' : ''}</div><div aria-live="polite">${c.fb}${c.h ? `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>` : ''}</div>`}
+    <div class="btnrow"><button class="btn hint" id="tphH">💡 Hint</button>${c.t >= 2 && !t.strip ? '<button class="btn" id="tphStrip">🧻 Use a pH indicator strip</button>' : ''}${c.t >= SHOW ? '<button class="btn show" id="tphS">👀 Show answer</button>' : ''}</div>${t.strip && !c.ok ? stripHTML(t) : ''}<div aria-live="polite">${c.fb}${c.h ? `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>` : ''}</div>`}
    ${t.vj < 0.5 && !c.ok ? '<div class="btnrow"><button class="btn" id="moreJ">Add more cabbage juice (to about 1 mL)</button></div>' : ''}
    <div class="cmp" data-cmp="${S().cur}">${cmpInner(t)}</div></div>`; }
 function wireRec(t){ const ta = $('tcol');
@@ -324,12 +325,34 @@ function wireRec(t){ const ta = $('tcol');
     save(); rer(); });
   const ip = $('tph'); if (ip){ ip.oninput = () => { t.ph.v = ip.value; save(); }; ip.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('tphOK').click(); } }; }
   on('tphOK', () => { checkPH(t, ($('tph') || {}).value || ''); keepIfDone(t); save(); rer(); });
+  on('tphStrip', () => { t.strip = 1; note(t, 'Hard to read against the standards, so a pH indicator strip was used.'); L.say('You dip a pH indicator strip in the tube and lay it beside the chart.'); save(); rer(); });
   on('tphH', () => { t.ph.h = Math.min(phHints(t).length, t.ph.h + 1); save(); rer(); });
   on('tphS', () => { const c = t.ph; c.v = phAns(t); c.num = +c.v; c.ok = true; c.as = true; S().calc.as['ph_' + t.n] = true;
     c.fb = fb(`👀 pH ${esc(c.v)}${P[t.prod].bleach ? ' (any estimate of 11.5 or higher is accepted for bleach)' : ''} (marked as Show Answer in your report).`, 'info'); keepIfDone(t); save(); rer(); });
   on('moreJ', () => { t.vj = +(t.vj + rnd(0.8, 0.95)).toFixed(2); t.mpH = mixPH(t.st, t.vp, t.vj, env().jp); t.mixAt = Date.now();
     note(t, 'Added more cabbage juice to the pale tube.'); L.say('You squirted in more juice. The color is stronger now.'); save(); rer(); });
   wireCmp(document.querySelector('#station [data-cmp]'), t); }
+/* ---- pH indicator strip (offered after 2 wrong pH estimates on a tube) ----
+   A generic 4-pad universal strip (0-14), like the ones used in lab: each pad changes color over a different range.
+   The strip shows colors only; the student matches them to the chart and types the pH. */
+const Y = '#f2c31c';
+const STRIP = [
+  ['#c8184a', '#cc1c48', '#d42a3a', '#e2482a', '#ee7a22', '#f0a81e', Y, Y, Y, Y, Y, Y, Y, Y, Y],
+  [Y, Y, Y, Y, Y, Y, '#b0a646', '#8f9b6c', '#7a9296', '#4e7aa8', '#4a72a6', '#4a6fa4', '#4a6ca2', '#4f6ea0', '#55719f'],
+  [Y, Y, Y, Y, Y, Y, Y, '#f5cf34', '#f2c630', '#f0b024', '#e8782c', '#d24a58', '#c23a72', '#b4336c', '#b8366a'],
+  ['#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#f07a2a', '#e8682a', '#d65a2c', '#b4442c', '#6e1e34', '#5c1f5c']];
+const padAt = (k, ph) => { const x = clamp(ph, 0, 14), i = Math.min(13, Math.floor(x)), f = x - i, a = STRIP[k][i], b = STRIP[k][i + 1]; return hexOf(mixOK(okOf(a), okOf(b), f)); };
+function stripHTML(t){ const bl = !!P[t.prod].bleach, ph = bl ? 12.5 : t.mpH, fade = bl ? .55 : 0;
+  const pads = [0, 1, 2, 3].map(k => { let c = padAt(k, ph); if (fade) c = hexOf(mixOK(okOf(c), okOf('#f4f1e8'), fade)); return c; });
+  const pad = (c, x, y) => `<rect x="${x}" y="${y}" width="20" height="14" rx="2" fill="${c}" stroke="#00000022"/>`;
+  let chart = ''; for (let v = 0; v <= 14; v++){ const x = 8 + v * 25; chart += `<text x="${x + 10}" y="12" font-size="10" font-weight="700" text-anchor="middle" fill="#334155">${v}</text>` + [0, 1, 2, 3].map(k => pad(STRIP[k][v], x, 18 + k * 18)).join(''); }
+  /* your strip, standing up like a chart column, so the four pads line up with the chart rows */
+  const mine = `<rect x="0" y="0" width="30" height="76" rx="3" fill="#fbfbf8" stroke="#cbd5e1"/>` + pads.map((c, k) => `<rect x="5" y="${4 + k * 18}" width="20" height="14" rx="2" fill="${c}" stroke="#00000022"/>`).join('');
+  return `<div class="panel strip"><h3>🧻 pH indicator strip (0–14)</h3>
+    <p class="tip">You dipped a fresh strip in your tube for a second and laid it next to the chart. Match all four pads to one column (or between two columns).${bl ? ' Bleach partly bleaches the pads, so the colors look washed out: read it right away.' : ''}</p>
+    <svg viewBox="0 0 384 92" role="img" aria-label="Color chart for pH 0 to 14, four pads per pH">${chart}</svg>
+    <div class="mystrip"><b>Your strip</b><svg viewBox="0 0 30 76" role="img" aria-label="Your strip: four colored pads. ${esc(pads.map((c, k) => 'pad ' + (k + 1)).join(', '))}">${mine}</svg></div>
+    <p class="tip">Type the pH you read from the strip in the pH box above.</p></div>`; }
 function checkPH(t, raw){ const c = t.ph; raw = String(raw).trim(); c.v = raw; const r = L.readNum(raw);
   if (isNaN(r.v)){ c.fb = fb(r.msg, 'bad'); return; }
   if (L.decs(r) !== 1 || !/[05]$/.test(raw)){ c.fb = fb('Estimate to the nearest 0.5: one decimal place ending in .0 or .5 (for example 6.0 or 6.5).', 'bad'); return; }
