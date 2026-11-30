@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 7a Calorimetry · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 7a: dissolve citric acid and sodium carbonate in a coffee-cup calorimeter to see endothermic and exothermic changes, then melt ice in water and test whether q water + q ice = 0.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 7a Calorimetry (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions).
      Part 1: 4.8-5.2 g citric acid (H3C6H5O7, endothermic) or sodium carbonate (Na2CO3, exothermic) dissolved in 45.0-55.0 mL DI water.
      Part 2: 2-3 squares of ice melted in 45.0-55.0 mL water; q water = m c dT, q ice = n x 6.01 kJ/mol, c = 4.184 J/(g C), 18.02 g/mol.
@@ -23,12 +24,12 @@
 .gauges small{display:block;font-size:12px;color:var(--muted);font-weight:700}.gauges b{font-size:15px}
 .tgraph{display:block;width:100%;max-width:440px;height:auto;margin:6px auto;background:#fff;border-radius:10px;border:1px solid var(--line)}
 #report .tgraph{max-width:360px;margin:4px 0}
-@media(max-width:900px){.bench.kb .ctl{order:-1}}
+@media(min-width:901px){.bench{grid-template-rows:auto 1fr}.bench>.scene{grid-column:1;grid-row:1}.bench>.grfp{grid-column:1;grid-row:2}.bench>.ctl{grid-column:2;grid-row:1 / span 2}}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -79,19 +80,7 @@ function inCupTxt(R){ if (R.kind === 'ice'){ if (!R.ice0) return 'water only'; c
   if (R.tAdd == null) return 'water only'; return R.s <= 0 ? 'all dissolved, clear' : R.s < 0.15 ? 'a few crystals left' : R.s < 1.5 ? 'some crystals left' : 'most of the solid on the bottom'; }
 const clock = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-/* ---------------- press-and-hold (from Exp 0a / 12b) ---------------- */
-let HOLD = null;
-function stopHold(){ if (!HOLD) return; const H0 = HOLD, {btn, h, id} = H0; HOLD = null; clearInterval(id); const dt = Math.min(0.2, (performance.now() - H0.last) / 1000); if (dt > 0) h.tick(dt); btn.setAttribute('aria-pressed', 'false'); h.stop(); }
-function wireHold(btn, h){ if (!btn) return;
-  const start = () => { if (HOLD) return; btn.setAttribute('aria-pressed', 'true'); if (h.start) h.start();
-    const H0 = HOLD = {btn, h, last: performance.now(), id: 0}; H0.id = setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - H0.last) / 1000); H0.last = t; h.tick(dt); }, 50); };
-  btn.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); /* stops the iOS long-press gesture, which otherwise eats the next tap */
-  btn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} start(); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
-  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
-  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
-  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault()); btn.onclick = e => e.preventDefault(); }
-window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
+/* press-and-hold: the shared Lab.hold (a plain click stirs for 0.3 s, for screen readers, Voice Control and Switch Control) */
 
 /* ---------------- balance ---------------- */
 const W = {what: '', lid: false}; /* what is being weighed: cal | paper | cup */
@@ -102,13 +91,10 @@ const BAL = {id: 'top', type: 'top', label: 'Mass', tareWarn: false, putLabel: '
 function offPan(){ const b = L.balanceState('top'); if (b){ b.on = false; b.recent = []; b.tare = 0; } W.lid = false; }
 const balOn = () => !!(L.balanceState('top') || {}).on;
 const tareV = () => (L.balanceState('top') || {}).tare || 0;
-function balHi(){ const B = L.balanceState('top'); if (!B) return; const hi = (sel, v) => { const b = document.querySelector(sel); if (b) b.classList.toggle('go', !!v); };
+function balHi(){ const B = L.balanceState('top'); if (!B) return;   /* no highlight: taring and how much to add are the student's calls */
   if (!B.on) W.lid = false;
   const lb = $('wLid'); if (lb) lb.classList.toggle('hidden', B.on);
-  if (W.what === 'paper'){ const m = RW.solid, tared = Math.abs(B.tare - env().paper) < 0.005 || B.tare > env().paper;
-    hi('[data-bp="top"]', !B.on); hi('[data-bz="top"]', B.on && !tared && m === 0); hi('#wSc', B.on && tared && m < 3.6); hi('#wTp', B.on && tared && m >= 3.6 && m < 4.85); hi('#wLs', m > 5.15);
-    hi('[data-br="top"]', B.on && tared && m >= 4.85 && m <= 5.15); const sc = $('wSc'); if (sc) sc.disabled = !B.on; const tp = $('wTp'); if (tp) tp.disabled = !B.on; const ls = $('wLs'); if (ls) ls.disabled = !B.on || m <= 0; }
-  else { hi('[data-bp="top"]', !B.on); hi('[data-br="top"]', B.on); } }
+  if (W.what === 'paper'){ const m = RW.solid; const sc = $('wSc'); if (sc) sc.disabled = !B.on; const tp = $('wTp'); if (tp) tp.disabled = !B.on; const ls = $('wLs'); if (ls) ls.disabled = !B.on || m <= 0; } }
 function balHTML(label, put){ BAL.label = label; BAL.putLabel = put; BAL.onLabel = W.what === 'paper' ? 'Weigh paper on the pan' : W.lid ? 'Calorimeter with its lid on the pan' : 'Calorimeter on the pan (no lid)';
   return L.balanceHTML(BAL) + (W.what !== 'paper' ? `<div class="btnrow"><button class="btn" id="wLid">Put it on with the cardboard lid on</button></div>` : ''); }
 function wireBal(){ L.wireBalance(BAL, () => { if (!balOn()) W.lid = false; rer(); }); balHi();
@@ -211,7 +197,8 @@ function graphSVG(R, forPrint){ const tr = R.trace; if (tr.length < 2) return ''
 function graphDesc(R){ const sl = slope(R); return `Graph of the thermometer reading against time since the water was poured${R.tAdd != null ? ', with a dashed line where the ' + (R.kind === 'ice' ? 'ice' : 'solid') + ' went in' : ''}. Right now the temperature is ${sl < -0.012 ? 'falling' : sl > 0.012 ? 'rising' : 'steady'}. Red dots are the ${R.reads.length} reading${R.reads.length === 1 ? '' : 's'} you recorded.`; }
 
 /* ---------------- shared helpers ---------------- */
-const leftCol = R => `<div><div class="scene" id="scn">${sceneSVG(R)}</div>${['ti', 'mix', 'melt'].includes(R.ph) ? `<div class="panel" style="margin:8px 0 0;padding:8px"><h3 style="margin:0 0 2px;font-size:14.5px">🌡️ Thermometer reading vs. time</h3><div id="grf">${graphSVG(R)}</div></div>` : ''}</div>`;
+/* the picture and the graph are separate children of .bench: on phones the picture sticks to the bottom of the screen (shared lab.css) and the graph follows the controls */
+const leftCol = R => `<div class="scene" id="scn">${sceneSVG(R)}</div>${['ti', 'mix', 'melt'].includes(R.ph) ? `<div class="panel grfp" style="margin:0;padding:8px"><h3 style="margin:0 0 2px;font-size:14.5px">🌡️ Thermometer reading vs. time</h3><div id="grf">${graphSVG(R)}</div></div>` : ''}`;
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
@@ -222,49 +209,49 @@ const run = () => { const st = S().station; return st === 'p2' ? S().p2 : st ===
 /* ---- graduated cylinder (both parts) ---- */
 function cylCtl(R){ if (!R.V) return `<div class="btnrow"><button class="btn go" id="cFill">Fill the 100-mL graduated cylinder to about 50 mL</button></div>`;
   const r = R.vRec ? +R.vRec : null;
-  return `<div class="btnrow"><button class="btn ${!R.vRec ? 'go' : ''}" id="cRead">🔍 Read the graduated cylinder</button></div>
-   <div class="btnrow"><button class="btn ${r != null && r < 45 ? 'go' : ''}" id="cAdd">Add a little DI water (wash bottle)</button><button class="btn ${r != null && r > 55 ? 'go' : ''}" id="cOut">Pour a little out</button></div>
-   <div class="btnrow"><button class="btn ${r != null && inRange(r) ? 'go' : ''}" id="cPour" ${r != null && inRange(r) ? '' : 'disabled'}>Pour it into the calorimeter</button></div>
+  return `<div class="btnrow"><button class="btn" id="cRead">🔍 Read the graduated cylinder</button></div>
+   <div class="btnrow"><button class="btn" id="cAdd">Add a little DI water (wash bottle)</button><button class="btn" id="cOut">Pour a little out</button></div>
+   <div class="btnrow"><button class="btn" id="cPour" ${r != null && inRange(r) ? '' : 'disabled'}>Pour it into the calorimeter</button></div>
    ${R.vRec ? `<p class="tip">You read <b>${esc(R.vRec)} mL</b>. The procedure asks for 45.0–55.0 mL.</p>` : '<p class="tip">Read it at eye level to one decimal place (the lines are 1 mL apart).</p>'}`; }
 function wireCyl(R, next){ const E = env();
-  on('cFill', () => { R.V = +rnd(41, 58).toFixed(2); L.say('You poured DI water into the graduated cylinder, to roughly the 50-mL line. Read it to see exactly how much.', ''); save(); rer(); });
+  on('cFill', () => { R.V = +rnd(41, 58).toFixed(2); L.say('You poured DI water (deionized water) into the graduated cylinder, to about the 50-mL line. Read it to see how much is there.', ''); save(); rer(); });
   on('cAdd', () => { R.V = +(R.V + rnd(0.8, 2.6)).toFixed(2); R.vRec = ''; L.say('A few squirts from the wash bottle. Read the cylinder again.', ''); save(); rer(); });
   on('cOut', () => { R.V = +Math.max(5, R.V - rnd(1.2, 3.5)).toFixed(2); R.vRec = ''; L.say('You poured a little out into the sink. Read the cylinder again.', ''); save(); rer(); });
   on('cRead', () => L.readScale({title: 'Graduated cylinder (100 mL)', value: R.V, unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1, min: 0, tint: WATER}, (raw, v, info) => {
     R.vRec = raw; R.vReads.push(raw); if (info.parallax) note(R, 'Graduated cylinder read with the eye not level with the meniscus.');
-    L.say(inRange(v) ? `Recorded <b>${esc(raw)} mL</b>. That is in the 45.0–55.0 mL range.` : `Recorded <b>${esc(raw)} mL</b>. That is outside 45.0–55.0 mL: adjust it, then read again.`, inRange(v) ? 'ok' : 'warn'); save(); rer(); }));
+    if (info.misread) note(R, `Graduated cylinder: recorded ${raw} mL, but the scale read about ${R.V.toFixed(1)} mL (a misread).`);
+    L.say(`Recorded <b>${esc(raw)} mL</b>.` + (inRange(v) ? '' : ' The procedure asks for 45.0–55.0 mL. Adjust the water, then read again.'), inRange(v) ? 'ok' : 'warn'); save(); rer(); }));
   on('cPour', () => { const cling = +rnd(0.2, 0.45).toFixed(3); R.mw = +(R.V * 0.9973 - cling).toFixed(3);
     const P1 = S().p1; if (R.kind === 'carb' && P1.resid){ R.mw += P1.resid; R.resCit = P1.residCit; }
     if (R.kind === 'ice' && P1.carb.rinsed === false && !R.residDone){ R.mw += 0.8; R.residDone = true; }
     R.T = E.room - E.di; R.Tth = E.room; R.therm = false; R.lid = false; R.t = 0; R.trace = []; step(R, E, 1, false);
-    R.ph = next; L.say('You poured the water into the calorimeter. A few drops stay in the cylinder: that is fine, because you weigh the water in the cup.', ''); save(); rer(); }); }
+    R.ph = next; L.say('You poured the water into the calorimeter. A few drops stay in the cylinder. That is fine, because you weigh the water in the cup.', ''); save(); rer(); }); }
 
 /* ---- initial temperature (both parts) ---- */
 function tiCtl(R){ return `<div class="btnrow"><button class="btn ${!R.therm ? 'go' : ''}" id="tLid" ${R.therm ? 'disabled' : ''}>Put on the lid and lower the thermometer into the water</button></div>
-   <div class="btnrow"><button class="btn hold ${R.therm && !settled(R) ? 'go' : ''}" id="hSt" aria-pressed="false" ${R.therm ? '' : 'disabled'}>Hold: stir with the thermometer</button><button class="btn" id="st15" ${R.therm ? '' : 'disabled'}>Stir 15 s</button></div>
-   <div class="btnrow"><button class="btn ${R.therm && settled(R) ? 'go' : ''}" id="rdTi" ${R.therm ? '' : 'disabled'}>🔍 Read the initial temperature</button></div>
-   <p class="tip">The graph under the picture shows what the thermometer is doing.</p>`; }
+   <div class="btnrow"><button class="btn hold" id="hSt" aria-pressed="false" ${R.therm ? '' : 'disabled'}>Hold: stir with the thermometer</button><button class="btn" id="st15" ${R.therm ? '' : 'disabled'}>Stir 15 s</button></div>
+   <div class="btnrow"><button class="btn" id="rdTi" ${R.therm ? '' : 'disabled'}>🔍 Read the initial temperature</button></div>
+   <p class="tip">The thermometer graph shows what the thermometer is doing.</p>`; }
 function wireTi(R, next, after){ const E = env();
-  on('tLid', () => { R.lid = true; R.therm = true; L.say('Lid on, thermometer in the water. The thermometer started at room temperature, so give it a few seconds of stirring.', ''); save(); rer(); });
+  on('tLid', () => { R.lid = true; R.therm = true; L.say('Lid on, thermometer in the water.', ''); save(); rer(); });
   if (R.ph === 'ti') wireStir(R, () => rer());
   on('rdTi', () => L.readScale({title: 'Thermometer: initial temperature', value: shown(R), unit: '°C', minor: 1, every: 10, mid: 5, dec: 1, flat: true, tint: '#dc2626'}, (raw, v, info) => {
     R.ti = raw; R.tiT = shown(R); R.reads.push([R.t, +raw]); if (info.parallax) note(R, 'Initial temperature read with the eye not level with the top of the red column.');
+    if (info.misread) note(R, `Initial temperature: recorded ${raw} °C, but the thermometer read about ${shown(R).toFixed(1)} °C (a misread).`);
     if (Math.abs(R.Tth - R.T) > 0.1) note(R, 'Initial temperature read before the thermometer had settled to the water temperature.');
     R.ph = next; if (after) after(); L.say(`Initial temperature recorded: <b>${esc(raw)} °C</b>.`, 'ok'); save(); rer(); })); }
 function wireStir(R, end){ const E = env();
-  wireHold($('hSt'), {tick: dt => { step(R, E, dt * SPEED, true); live(R); }, stop: () => { save(); end(); }});
+  L.hold($('hSt'), {tick: dt => { step(R, E, dt * SPEED, true); live(R); }, stop: () => { save(); end(); }});
   on('st15', () => { step(R, E, 15, true); L.say('You stirred gently with the thermometer for 15 seconds.', ''); save(); end(); });
   on('w30', () => { step(R, E, 30, false); L.say('You waited 30 seconds without stirring.', ''); save(); end(); }); }
-function live(R){ const g = $('grf'); if (g) g.innerHTML = graphSVG(R); redraw(R); const a = $('gS'); if (a) a.textContent = inCupTxt(R); const c = $('gT'); if (c) c.textContent = clock(R.t);
-  const hs = $('hSt'); if (hs && R.ph === 'ti') hs.classList.toggle('go', R.therm && !settled(R)); const rt = $('rdTi'); if (rt) rt.classList.toggle('go', settled(R));
-  if (R.ph === 'mix' || R.ph === 'melt'){ const rd = ready(R); if (hs) hs.classList.toggle('go', !rd && !R.tf); const rf = $('rdTf'); if (rf) rf.classList.toggle('go', rd && !R.tf); } }
+function live(R){ const g = $('grf'); if (g) g.innerHTML = graphSVG(R); redraw(R); const a = $('gS'); if (a) a.textContent = inCupTxt(R); const c = $('gT'); if (c) c.textContent = clock(R.t); }   /* no highlight: when to read is the student's call */
 
 /* ---- stirring until dissolved / melted, then the final temperature ---- */
-function mixCtl(R){ const ice = R.kind === 'ice', word = ice ? 'the <b>lowest</b> temperature reached' : 'the <b>highest</b> temperature reached (or the <b>lowest</b>, if the temperature goes down)', rd = ready(R);
+function mixCtl(R){ const ice = R.kind === 'ice', word = ice ? 'the <b>lowest</b> temperature reached' : 'the <b>highest</b> temperature reached (or the <b>lowest</b>, if the temperature goes down)';
   return `<div class="gauges"><div class="g"><small>In the cup</small><b id="gS">${esc(inCupTxt(R))}</b></div><div class="g"><small>Lab clock</small><b id="gT">${clock(R.t)}</b></div></div>
-   <div class="btnrow"><button class="btn hold ${!rd && !R.tf ? 'go' : ''}" id="hSt" aria-pressed="false">Hold: stir with the thermometer</button><button class="btn" id="st15">Stir 15 s</button><button class="btn" id="w30">Wait 30 s</button></div>
-   <div class="btnrow"><button class="btn ${rd && !R.tf ? 'go' : ''}" id="rdTf">🔍 Read the thermometer${R.tf ? ' again' : ''}</button></div>
-   <p class="tip">Watch the graph under the picture. Record ${word}, to 0.1 °C, as the final temperature. Keyboard: focus Hold and hold Space.</p>
+   <div class="btnrow"><button class="btn hold" id="hSt" aria-pressed="false">Hold: stir with the thermometer</button><button class="btn" id="st15">Stir 15 s</button><button class="btn" id="w30">Wait 30 s</button></div>
+   <div class="btnrow"><button class="btn" id="rdTf">🔍 Read the thermometer${R.tf ? ' again' : ''}</button></div>
+   <p class="tip">Watch the thermometer graph. Record ${word}, to 0.1 °C, as the final temperature. Keyboard: focus Hold and hold Space. A single click stirs for a moment.</p>
    ${R.tf ? `<p class="tip">Final temperature in your notebook: <b>${esc(R.tf)} °C</b>. Reading again replaces it.</p><div class="btnrow"><button class="btn go" id="mxDone">${ice ? 'Next: weigh the calorimeter, water and melted ice' : 'Next: weigh the calorimeter and solution'} →</button></div>` : ''}`; }
 function wireMix(R){ if (R.ph !== 'mix' && R.ph !== 'melt') return; wireStir(R, () => rer());
   on('rdTf', () => L.readScale({title: 'Thermometer: final temperature', value: shown(R), unit: '°C', minor: 1, every: 10, mid: 5, dec: 1, flat: true, tint: '#dc2626'}, (raw, v, info) => {
@@ -272,10 +259,9 @@ function wireMix(R){ if (R.ph !== 'mix' && R.ph !== 'melt') return; wireStir(R, 
     R.tf = raw; R.tfT = shown(R); R.reads.push([R.t, +raw]); const ext = extreme(R), left = !finished(R);
     R.snap = {t: R.t, T: R.T, sd: R.sd, s: R.s, ice: R.ice, mw: R.mw, leakA: R.leakA, ext, shown: R.Tth};
     if (info.parallax) note(R, 'Final temperature read with the eye not level with the top of the red column.');
-    let m = `Final temperature recorded: <b>${esc(raw)} °C</b>.`, k = 'ok';
-    if (left){ m += R.kind === 'ice' ? ' There is still ice in the cup, so the temperature has not reached its lowest point yet.' : ' Some solid is still on the bottom, so the temperature is still changing.'; k = 'warn'; }
-    else if (Math.abs(R.Tth - ext) > 0.2){ m += ` Look at the graph: the thermometer was ${R.kind === 'carb' ? 'higher' : 'lower'} earlier. It has drifted back toward room temperature.`; k = 'warn'; }
-    save(); rer(); L.say(m, k); }));
+    if (info.misread) note(R, `Final temperature: recorded ${raw} °C, but the thermometer read about ${shown(R).toFixed(1)} °C (a misread).`);
+    void ext; void left;   /* no verdict here: the timing shows up in the data and in the Lab detective */
+    save(); rer(); L.say(`Final temperature recorded: <b>${esc(raw)} °C</b>.`, 'ok'); }));
   on('mxDone', () => { const s = R.snap || {}; if (s.s > 0 || s.ice > 0) note(R, R.kind === 'ice' ? 'Final temperature recorded while ice was still in the cup.' : 'Final temperature recorded before all of the solid dissolved.');
     else if (Math.abs(s.shown - s.ext) > 0.2) note(R, `Final temperature recorded ${Math.abs(s.shown - s.ext).toFixed(1)} °C after the ${R.kind === 'carb' ? 'highest' : 'lowest'} point, as it drifted back toward room temperature.`);
     if (R.stirT - (R.stir0 || 0) < 20 && R.tAdd != null) note(R, 'Barely stirred after adding the ' + (R.kind === 'ice' ? 'ice' : 'solid') + '.');
@@ -285,7 +271,7 @@ function wireMix(R){ if (R.ph !== 'mix' && R.ph !== 'melt') return; wireStir(R, 
 const P1PH = ['cal', 'cyl', 'ti', 'weigh', 'clean', 'add', 'mix', 'wsol', 'empty', 'done'];
 const past1 = (R, x) => P1PH.indexOf(R.ph) > P1PH.indexOf(x);
 function steps1(R){ const T = (x, s) => [past1(R, x), s], up = R.kind === 'carb';
-  const l = [T('cyl', 'Measure 45.0–55.0 mL of DI water in the graduated cylinder. Pour it into the calorimeter.'), T('ti', 'Lid and thermometer on. Record the initial temperature to 0.1 °C.'),
+  const l = [T('cyl', 'Measure 45.0–55.0 mL of DI (deionized) water in the graduated cylinder. Pour it into the calorimeter.'), T('ti', 'Lid and thermometer on. Record the initial temperature to 0.1 °C.'),
     T('weigh', `Weigh 4.8–5.2 g of ${NAME[R.kind]} (${FORM[R.kind]}) on weigh paper. Tare the paper first.`), T('clean', 'Brush up any spills. Screw the bottle lid back on.'),
     T('add', 'Add the solid to the calorimeter. Put the lid back on.'), T('mix', 'Stir (or swirl) until it all dissolves. Record the highest temperature (or the lowest, if it goes down).'),
     T('wsol', 'Weigh the calorimeter and solution (no lid).'), T('empty', 'Empty it into the waste beaker. Rinse and dry the plastic cup.')];
@@ -301,22 +287,23 @@ function renderP1(el, kind){ const P1 = S().p1, R = P1[kind], E = env();
   else if (R.ph === 'ti') ctl = tiCtl(R);
   else if (R.ph === 'weigh'){ if (W.what !== 'paper'){ offPan(); W.what = 'paper'; } kb = true;
     BAL.onRecord = (raw, v) => { const B = L.balanceState('top');
-      if (v < 4.80 || v > 5.20) return balMsg(`The procedure asks for 4.80 to 5.20 g. Add or take off a little, then record again.${Math.abs(B.tare) < 1e-9 && v > 0 ? ' Is the weigh paper tared? Until you tare it, the display includes the paper.' : ''}`, 'warn');
+      if (!(R.solid > 0)) return balMsg('Put some solid on the weigh paper first.', 'warn');
+      if (v < 4.80 || v > 5.20) note(R, `Recorded ${raw} g of ${NAME[kind]} (the procedure says 4.80 to 5.20 g).`);   /* kept: the data show what it did */
       R.sRec = raw; R.tare = Math.abs(B.tare) < 1e-9 ? 'none' : B.tare > E.paper + 0.005 ? 'solid' : 'ok';
       if (R.tare === 'none') note(R, `Weighed the ${NAME[kind]} without taring the weigh paper (the display included the paper).`);
       if (R.tare === 'solid') note(R, 'Tared with some solid already on the weigh paper.');
-      offPan(); W.what = ''; step(R, E, 90, false); R.ph = 'clean'; L.say(`Recorded <b>${esc(raw)} g</b> of ${NAME[kind]}. That took about a minute and a half; the lid kept the water near its starting temperature.`, 'ok'); save(); rer(); };
+      offPan(); W.what = ''; step(R, E, 90, false); R.ph = 'clean'; L.say(`Recorded <b>${esc(raw)} g</b> of ${NAME[kind]}. Weighing took about a minute and a half.`, 'ok'); save(); rer(); };
     ctl = balHTML(`Mass of ${NAME[kind]}`, 'Put weigh paper on the pan') + `<div class="grp">Scoopula</div><div class="btnrow"><button class="btn" id="wSc">Scoop some ${NAME[kind]}</button><button class="btn" id="wTp">Tap in a little</button><button class="btn" id="wLs">Take a little off</button></div>`; }
   else if (R.ph === 'clean') ctl = `<div class="btnrow"><button class="btn go" id="clB">Brush up spills and screw the lid on the bottle</button></div>`;
-  else if (R.ph === 'add') ctl = `<div class="btnrow"><button class="btn go" id="adL">Add the solid, then put the lid back on</button><button class="btn" id="adN">Add the solid and leave the lid off</button></div><p class="tip">Tip the paper over the cup and tap it so the solid slides in.</p>`;
+  else if (R.ph === 'add') ctl = `<div class="btnrow"><button class="btn" id="adL">Add the solid, then put the lid back on</button><button class="btn" id="adN">Add the solid and leave the lid off</button></div><p class="tip">Tip the paper over the cup and tap it so the solid slides in.</p>`;
   else if (R.ph === 'mix') ctl = mixCtl(R);
   else if (R.ph === 'wsol'){ if (W.what !== 'cup'){ offPan(); W.what = 'cup'; } kb = true;
     BAL.onRecord = raw => { R.sol = raw; R.solLid = W.lid; if (W.lid) note(R, 'Weighed the calorimeter and solution with the cardboard lid on.'); offPan(); W.what = ''; R.ph = 'empty'; L.say(`Calorimeter and solution: <b>${esc(raw)} g</b>.`, 'ok'); save(); rer(); };
     ctl = balHTML('Mass of calorimeter and solution', 'Put the cup on the pan (no lid)'); }
-  else if (R.ph === 'empty') ctl = `<div class="btnrow"><button class="btn go" id="emR">Pour it into the waste beaker, then rinse and dry the cup</button><button class="btn" id="emN">Pour it out and skip the rinse</button></div>`;
+  else if (R.ph === 'empty') ctl = `<div class="btnrow"><button class="btn" id="emR">Pour it into the waste beaker, then rinse and dry the cup</button><button class="btn" id="emN">Pour it into the waste beaker</button></div>`;
   else if (R.ph === 'done') ctl = fb(`✅ ${FORM[kind]} done.`, 'good');
-  el.innerHTML = `<h2>${kind === 'cit' ? '🍋 Part 1: Citric acid' : '🧂 Part 1: Sodium carbonate'}</h2><p class="tip">${kind === 'cit' ? 'Dissolve citric acid in water and watch the temperature.' : 'Repeat with sodium carbonate in the same calorimeter.'} The thermometer sits in the water (the surroundings).</p>
-   <div class="bench${kb ? ' kb' : ''}">${leftCol(R)}<div class="ctl">${stepsHTML(steps1(R))}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+  el.innerHTML = `<h2>${kind === 'cit' ? '🍋 Part 1: Citric acid' : '🧂 Part 1: Sodium carbonate'}</h2><p class="tip">${kind === 'cit' ? 'Dissolve citric acid in water and watch the temperature.' : 'Repeat with sodium carbonate in the same calorimeter.'} The thermometer sits in the water (the surroundings).</p>${kind === 'cit' ? '<p class="tip">🥽 <b>Safety:</b> wear goggles, a lab coat and nitrile gloves the whole time.</p>' : ''}
+   <div class="bench${kb ? ' kb' : ''}">${leftCol(R)}<div class="ctl">${stepsHTML(steps1(R))}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${notebook1()}
    ${runDone(R) ? (kind === 'cit' ? L.nextBtn('carb', 'Next: sodium carbonate') : L.nextBtn('p2', 'Go to Part 2: heat of fusion')) : ''}`;
   if (['cal', 'weigh', 'wsol'].includes(R.ph)) wireBal();
@@ -328,11 +315,11 @@ function renderP1(el, kind){ const P1 = S().p1, R = P1[kind], E = env();
   const add = lid => { R.loss = +rnd(0.004, 0.02).toFixed(3); R.s = +(R.solid - R.loss).toFixed(3); R.lid = lid; R.tAdd = R.t; R.stir0 = R.stirT;
     if (R.resCit > 0){ R.co2 = +(R.resCit * 1.5 * 44.01).toFixed(3); note(R, 'A few bubbles fizzed: leftover citric acid in the unrinsed cup reacted with the carbonate.'); }
     if (!lid) note(R, `Left the lid off while the ${NAME[kind]} dissolved.`); R.ph = 'mix'; step(R, E, 2, false);
-    L.say(lid ? 'The solid is in and the lid is back on. Now stir until it all dissolves.' : 'The solid is in. The lid is off, so heat moves between the cup and the room faster.', lid ? '' : 'warn'); save(); rer(); };
+    L.say(lid ? 'The solid is in and the lid is back on. Now stir until it all dissolves.' : 'The solid is in. The lid is off.', ''); save(); rer(); };
   on('adL', () => add(true)); on('adN', () => add(false));
   const empty = rinse => { R.rinsed = rinse; if (kind === 'cit'){ P1.resid = rinse ? 0 : +rnd(0.6, 1.0).toFixed(2); P1.residCit = rinse ? 0 : P1.resid * R.sd / (R.mw + R.sd) / MM.cit; }
     if (!rinse) note(R, 'Did not rinse and dry the plastic cup afterward.'); R.ph = 'done';
-    L.say(kind === 'carb' ? 'You poured it slowly into the waste beaker. The citric acid and sodium carbonate solutions fizz as they meet (carbon dioxide). Once it stops, it can go down the drain.' : rinse ? 'Emptied into the waste beaker, rinsed with DI water, and dried.' : 'Emptied, but a little solution is left in the cup.', rinse ? 'ok' : 'warn'); save(); rer(); };
+    L.say(kind === 'carb' ? 'You poured it slowly into the waste beaker. The citric acid and sodium carbonate solutions fizz as they meet (carbon dioxide). Once it stops, it can go down the drain.' : rinse ? 'Emptied into the waste beaker, rinsed with DI water, and dried.' : 'Emptied into the waste beaker. A little solution is left in the cup.', rinse ? 'ok' : ''); save(); rer(); };
   on('emR', () => empty(true)); on('emN', () => empty(false)); }
 function balMsg(m, k){ const el = $('bf_top'); if (el) el.innerHTML = fb(m, k); }
 
@@ -351,8 +338,8 @@ function notebook2(){ const R = S().p2, c = v => esc(v || '');
 const P2PH = ['cyl', 'wcw', 'ti', 'bin', 'ice', 'melt', 'fin', 'empty', 'done'];
 const past2 = (R, x) => P2PH.indexOf(R.ph) > P2PH.indexOf(x);
 function steps2(R){ const T = (x, s) => [past2(R, x), s];
-  return [T('cyl', 'Measure 45.0–55.0 mL of DI water. Pour it into the calorimeter.'), T('wcw', 'Weigh the calorimeter with the water (no lid).'), T('ti', 'Record the initial temperature of the water to 0.1 °C.'),
-    T('bin', 'Bring the calorimeter and lid to the ice bin.'), T('ice', 'Add 2–3 squares of ice. Shake off the excess water first.'), T('melt', 'Lid on. Stir (or swirl) until all the ice melts. Record the lowest temperature reached.'),
+  return [T('cyl', 'Measure 45.0–55.0 mL of DI water. Pour it into the calorimeter.'), T('wcw', 'Weigh the calorimeter with the water (no lid).'), T('ti', 'Read the starting temperature of the water. Record it to 0.1 °C.'),
+    T('bin', 'Bring the calorimeter and lid to the ice bin.'), T('ice', 'Add 2–3 squares of ice. Shake off the excess water first.'), T('melt', 'Lid on. Stir or swirl until the ice is gone. Record the lowest temperature you see.'),
     T('fin', 'Weigh the calorimeter with the water and melted ice (no lid).'), T('empty', 'Pour it down the sink drain.')]; }
 function renderP2(el){ const R = S().p2, E = env(); let ctl = '', kb = false; RW = R;
   if (R.ph === 'cyl') ctl = cylCtl(R);
@@ -362,16 +349,16 @@ function renderP2(el){ const R = S().p2, E = env(); let ctl = '', kb = false; RW
   else if (R.ph === 'ti') ctl = tiCtl(R);
   else if (R.ph === 'bin') ctl = `<div class="btnrow"><button class="btn go" id="toBin">Carry the calorimeter and lid to the ice bin</button></div>`;
   else if (R.ph === 'ice') ctl = `<div class="gauges"><div class="g"><small>Squares added</small><b>${R.cubes}</b></div><div class="g"><small>Lab clock</small><b>${clock(R.t)}</b></div></div>
-    <div class="btnrow"><button class="btn ${R.cubes < 3 ? 'go' : ''}" id="icS" ${R.cubes >= 4 ? 'disabled' : ''}>Shake off excess water, then add a square of ice</button><button class="btn" id="icN" ${R.cubes >= 4 ? 'disabled' : ''}>Add a square straight from the bin</button></div>
-    <div class="btnrow"><button class="btn ${R.cubes >= 3 ? 'go' : ''}" id="icL" ${R.cubes >= 2 ? '' : 'disabled'}>Put the lid back on, thermometer in →</button></div>`;
+    <div class="btnrow"><button class="btn" id="icS" ${R.cubes >= 4 ? 'disabled' : ''}>Shake off excess water, then add a square of ice</button><button class="btn" id="icN" ${R.cubes >= 4 ? 'disabled' : ''}>Add a square straight from the bin</button></div>
+    <div class="btnrow"><button class="btn" id="icL" ${R.cubes >= 2 ? '' : 'disabled'}>Put the lid back on, thermometer in →</button></div>`;
   else if (R.ph === 'melt') ctl = mixCtl(R);
   else if (R.ph === 'fin'){ if (W.what !== 'cup'){ offPan(); W.what = 'cup'; } kb = true;
     BAL.onRecord = raw => { R.fin = raw; R.finLid = W.lid; if (W.lid) note(R, 'Weighed the calorimeter + water + ice with the cardboard lid on.'); offPan(); W.what = ''; R.ph = 'empty'; L.say(`Calorimeter + water + ice: <b>${esc(raw)} g</b>.`, 'ok'); save(); rer(); };
     ctl = balHTML('Mass of calorimeter + water + ice', 'Put the cup on the pan (no lid)'); }
   else if (R.ph === 'empty') ctl = `<div class="btnrow"><button class="btn go" id="sink">Pour it down the sink drain (it is just water)</button></div>`;
-  else ctl = fb('✅ Part 2 done. Return the lid and foam cup to the supply bin; the plastic cup goes in the trash.', 'good');
-  el.innerHTML = `<h2>🧊 Part 2: Heat of fusion of ice</h2><p class="tip">Melt ice in warm-ish water. The water loses heat; the ice gains it. Is q<sub>water</sub> + q<sub>ice</sub> = 0?</p>
-   <div class="bench${kb ? ' kb' : ''}">${leftCol(R)}<div class="ctl">${stepsHTML(steps2(R))}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+  else ctl = fb('✅ Part 2 done. Return the lid and foam cup to the supply bin. The plastic cup goes in the trash.', 'good');
+  el.innerHTML = `<h2>🧊 Part 2: Heat of fusion of ice</h2><p class="tip">Melt ice in room-temperature water. The water loses heat. The ice gains it. Is q<sub>water</sub> + q<sub>ice</sub> = 0?</p>
+   <div class="bench${kb ? ' kb' : ''}">${leftCol(R)}<div class="ctl">${stepsHTML(steps2(R))}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${notebook2()}${R.ph === 'done' ? L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (['wcw', 'fin'].includes(R.ph)) wireBal();
   wireCyl(R, 'wcw'); wireTi(R, 'bin'); wireMix(R);
@@ -380,7 +367,7 @@ function renderP2(el){ const R = S().p2, E = env(); let ctl = '', kb = false; RW
     if (R.tAdd == null){ R.tAdd = R.t; R.stir0 = R.stirT; R.leakA = 0; }
     const C = R.mw * C_W + E.ccup; R.T = C * R.T / (C + w * C_W); R.mw += w; R.wet += w; R.ice += m; R.ice0 += m; R.cubes++; if (shake) R.shaken++;
     if (!shake) note(R, 'Added ice without shaking off the excess water.'); step(R, E, 8, false);
-    L.say(R.cubes >= 4 ? 'That is a 4th square: more than the 2–3 the procedure asks for. It may not all melt.' : shake ? `Square ${R.cubes}: shook off the water, then slid it in.` : `Square ${R.cubes}: it went in dripping with meltwater from the bin.`, R.cubes >= 4 || !shake ? 'warn' : ''); save(); rer(); };
+    L.say(shake ? `Square ${R.cubes}. You shook off the water, then slid it in.` : `Square ${R.cubes}. It went in dripping with meltwater from the bin.`, ''); save(); rer(); };
   on('icS', () => cube(true)); on('icN', () => cube(false));
   on('icL', () => { R.lid = true; R.therm = true; R.ph = 'melt'; L.say('Lid on and the thermometer is in. Stir until all the ice melts, and watch for the lowest temperature.', ''); save(); rer(); });
   on('sink', () => { R.ph = 'done'; L.say('Poured down the drain. Part 2 is done.', 'ok'); save(); rer(); }); }
@@ -401,9 +388,9 @@ const sfA = (k, n) => { const str = sfmt(CALC[k].want(), n), c = sfStr(str); ret
 ['cit', 'carb'].forEach(k => { const F = FORM[k];
   CALC['m_' + k] = {lab: `Mass of solution, ${F} (g)`, want: () => mSol(k), dec: 2, sci: false,
     hints: () => ['Mass of solution = (mass of calorimeter and solution) − (mass of the empty calorimeter).', `${esc(R1(k).sol)} g − ${esc(S().p1.calRec)} g`],
-    wrong: v => cl(v, +R1(k).sol) ? 'Subtract the mass of the empty calorimeter.' : cl(v, mSol(k) - +R1(k).sRec) ? 'The dissolved solid is part of the solution: do not subtract it.' : null};
+    wrong: v => cl(v, +R1(k).sol) ? 'Subtract the mass of the empty calorimeter.' : cl(v, mSol(k) - +R1(k).sRec) ? 'The dissolved solid is part of the solution. Do not subtract it.' : null};
   CALC['dT_' + k] = {lab: `Change in temperature, ${F} (°C)`, want: () => dT1(k), dec: 1, sci: false,
-    hints: () => ['ΔT = final temperature − initial temperature. Keep the sign.', `${esc(R1(k).tf)} °C − ${esc(R1(k).ti)} °C`], wrong: v => cl(v, -dT1(k)) ? 'Final minus initial: check the sign.' : null};
+    hints: () => ['ΔT = final temperature − initial temperature. Keep the sign.', `${esc(R1(k).tf)} °C − ${esc(R1(k).ti)} °C`], wrong: v => cl(v, -dT1(k)) ? 'Use final minus initial. Check the sign.' : null};
   CALC['q_' + k] = {lab: `Heat of solution, q solution, ${F} (J)`, want: () => L.use('m_' + k, mSol(k)) * C_W * L.use('dT_' + k, dT1(k)), sf: () => sfA('q_' + k, sfq1(k)),
     hints: () => ['q = m × c × ΔT, with c = 4.184 J/(g·°C). Keep the sign of ΔT.', `(${cvv('m_' + k)} g)(4.184 J/g·°C)(${cvv('dT_' + k)} °C). Round to the fewest significant figures of m and ΔT.`],
     wrong: v => { const w = CALC['q_' + k].want(); return cl(v, -w) ? 'Check the sign: it follows the sign of ΔT.' : cl(v, w / 1000) ? 'The answer is in joules here, not kilojoules.' : cl(v, (L.use('m_' + k, mSol(k)) - +R1(k).sRec) * C_W * dT1(k)) ? 'Use the mass of the whole solution (water + solid).' : null; }};
@@ -414,20 +401,20 @@ const sfA = (k, n) => { const str = sfmt(CALC[k].want(), n), c = sfStr(str); ret
     choiceHint: 'Not quite. Look at the sign of q<sub>reaction</sub>: positive means the process absorbed heat from the water.', hints: () => ['If the water got colder, the reaction took heat from it (endothermic). If the water got warmer, the reaction gave off heat (exothermic).']}; });
 Object.assign(CALC, {
   mw: {lab: 'Mass of H₂O (g)', want: mW, dec: 2, sci: false, hints: () => ['Mass of H₂O = (calorimeter + water) − (empty calorimeter, from Part 1).', `${esc(R2().wcw)} g − ${esc(S().p1.calRec)} g`], wrong: v => cl(v, +R2().wcw) ? 'Subtract the empty calorimeter.' : null},
-  dTw: {lab: 'Change in temperature of water (°C)', want: dT2, dec: 1, sci: false, hints: () => ['ΔT = T<sub>f</sub> − T<sub>i</sub>. The water cooled, so expect a negative number.', `${esc(R2().tf)} °C − ${esc(R2().ti)} °C`], wrong: v => cl(v, -dT2()) ? 'ΔT = final − initial: check the sign.' : null},
+  dTw: {lab: 'Change in temperature of water (°C)', want: dT2, dec: 1, sci: false, hints: () => ['ΔT = T<sub>f</sub> − T<sub>i</sub>. The water cooled, so expect a negative number.', `${esc(R2().tf)} °C − ${esc(R2().ti)} °C`], wrong: v => cl(v, -dT2()) ? 'ΔT = final − initial. Check the sign.' : null},
   qw: {lab: 'q water (kJ)', want: () => L.use('mw', mW()) * C_W * L.use('dTw', dT2()) / 1000, sf: () => sfA('qw', sfqw()),
     hints: () => ['q<sub>water</sub> = m × c × ΔT, using the mass of the water you started with. Then J ÷ 1000 = kJ.', `(${cvv('mw')} g)(4.184 J/g·°C)(${cvv('dTw')} °C) ÷ 1000 J/kJ`],
     wrong: v => { const w = CALC.qw.want(); return cl(v, w * 1000) ? 'Convert joules to kilojoules (÷ 1000).' : cl(v, -w) ? 'The water lost heat, so q<sub>water</sub> is negative.' : cl(v, (L.use('mw', mW()) + mI()) * C_W * dT2() / 1000) ? 'Use only the water you started with, not water + ice.' : null; }},
   mi: {lab: 'Mass of ice (g)', want: mI, dec: 2, sci: false, hints: () => ['Mass of ice = (calorimeter + water + ice) − (calorimeter + water).', `${esc(R2().fin)} g − ${esc(R2().wcw)} g`], wrong: v => cl(v, +R2().fin - +S().p1.calRec) ? 'That includes the water. Subtract the calorimeter + water mass.' : null},
-  ni: {lab: 'Moles of ice, n (mol)', want: () => L.use('mi', mI()) / MM_W, sf: () => sfA('ni', sfni()), hints: () => ['n = mass ÷ molar mass of H₂O (18.02 g/mol).', `${cvv('mi')} g ÷ 18.02 g/mol`], wrong: v => cl(v, L.use('mi', mI()) * MM_W) ? 'Divide by the molar mass; don’t multiply.' : null},
+  ni: {lab: 'Moles of ice, n (mol)', want: () => L.use('mi', mI()) / MM_W, sf: () => sfA('ni', sfni()), hints: () => ['n = mass ÷ molar mass of H₂O (18.02 g/mol).', `${cvv('mi')} g ÷ 18.02 g/mol`], wrong: v => cl(v, L.use('mi', mI()) * MM_W) ? 'Divide by the molar mass. Do not multiply.' : null},
   qi: {lab: 'q ice (kJ)', want: () => L.use('ni', L.use('mi', mI()) / MM_W) * HFUS, sf: () => sfA('qi', Math.min(3, sfni())), hints: () => ['q<sub>ice</sub> = n × ΔH<sub>fus</sub>, with ΔH<sub>fus</sub> = 6.01 kJ/mol. Melting absorbs heat, so it is positive.', `${cvv('ni')} mol × 6.01 kJ/mol`],
-    wrong: v => { const w = CALC.qi.want(); return cl(v, w * 1000) ? 'Keep it in kJ: 6.01 kJ/mol already gives kilojoules.' : cl(v, -w) ? 'The ice gains heat, so q<sub>ice</sub> is positive.' : null; }},
+    wrong: v => { const w = CALC.qi.want(); return cl(v, w * 1000) ? 'Keep it in kJ. 6.01 kJ/mol already gives kilojoules.' : cl(v, -w) ? 'The ice gains heat, so q<sub>ice</sub> is positive.' : null; }},
   sum: {lab: 'q water + q ice (kJ)', want: () => L.use('qw', CALC.qw.want()) + L.use('qi', CALC.qi.want()), get dec(){ return Math.min(decOf(L.answerFor('qw')), decOf(L.answerFor('qi'))); }, sci: false,
     hints: () => ['Add the two heats, keeping their signs. When adding, round to the fewest decimal places.', `(${cvv('qw')} kJ) + (${cvv('qi')} kJ)`],
-    wrong: v => { const a = L.use('qw', CALC.qw.want()), b = L.use('qi', CALC.qi.want()); return cl(Math.abs(v), Math.abs(b - a)) || cl(Math.abs(v), Math.abs(a) + Math.abs(b)) ? 'Keep the signs: q<sub>water</sub> is negative and q<sub>ice</sub> is positive.' : null; }},
+    wrong: v => { const a = L.use('qw', CALC.qw.want()), b = L.use('qi', CALC.qi.want()); return cl(Math.abs(v), Math.abs(b - a)) || cl(Math.abs(v), Math.abs(a) + Math.abs(b)) ? 'Keep the signs. q<sub>water</sub> is negative and q<sub>ice</sub> is positive.' : null; }},
   dH: {lab: 'Your ΔH fus from your data, −q water ÷ n (kJ/mol)', want: () => -L.use('qw', CALC.qw.want()) / L.use('ni', CALC.ni.want()), sf: () => sfA('dH', Math.min(sfqw(), sfni())),
     hints: () => ['If all the heat the water lost went into melting the ice: ΔH<sub>fus</sub> = −q<sub>water</sub> ÷ n.', `−(${cvv('qw')} kJ) ÷ ${cvv('ni')} mol`],
-    wrong: v => cl(v, -CALC.dH.want()) ? 'Melting absorbs heat, so ΔH<sub>fus</sub> is positive: use −q<sub>water</sub>.' : null}});
+    wrong: v => cl(v, -CALC.dH.want()) ? 'Melting absorbs heat, so ΔH<sub>fus</sub> is positive. Use −q<sub>water</sub>.' : null}});
 const K1 = k => ['m_' + k, 'dT_' + k, 'q_' + k, 'qr_' + k, 'ty_' + k], K2 = ['mw', 'dTw', 'qw', 'mi', 'ni', 'qi', 'sum', 'dH'];
 const allKeys = () => [...K1('cit'), ...K1('carb'), ...K2];
 const benchDone = () => runDone(S().p1.cit) && runDone(S().p1.carb) && runDone(S().p2);
@@ -445,14 +432,14 @@ function renderCalc(el){ const n = allKeys().filter(L.cdone).length, g = (title,
 function qList(){ const v = S().calc.v, R = R2(), sum = L.readNum(v.sum).v;
   const sign = isFinite(sum) ? (sum > 0 ? 'positive' : sum < 0 ? 'negative' : 'zero') : '';
   const top = causes2()[0] || 'heat from the room leaking into the cup';
-  return [{t: 'Question 1', q: 'Is ice melting endothermic or exothermic? Provide data or results from this experiment to support your claim.',
+  return [{t: 'Question 1', q: 'Does melting ice take in heat (endothermic) or give off heat (exothermic)? Use your own data from this lab to back up your answer.',
     hint: 'Which way did the water’s temperature go when the ice melted? Where did the water’s heat go? Quote your own temperatures and the signs of q<sub>water</sub> and q<sub>ice</sub>.',
     ideas: [['Makes a claim (endothermic)', /endo/i], ['Uses your temperatures or ΔT', /\d+(\.\d)?\s*°?\s*c|ΔT|delta|drop|fell|decreas|cool/i], ['Says where the heat went (into the ice)', /absorb|gain|took|into the ice|from the water|lost/i], ['Uses the sign of q', /q.{0,12}(positive|negative|\+|−|-)|positive|negative/i]],
-    sample: `Melting ice is endothermic. In my calorimeter the water cooled from ${R.ti} °C to ${R.tf} °C, so q water was ${v.qw} kJ: the water lost heat. That heat went into the ice, so q ice was positive (${v.qi} kJ). A process that absorbs heat from its surroundings is endothermic.`},
-   {t: 'Question 2', q: 'Was energy conserved (i.e. is q<sub>water</sub> + q<sub>ice</sub> = 0)? If not, provide at least one error specific to your experiment that could account for the difference.',
-    hint: 'Start with your sum. Then think about heat the equation leaves out: the room, the cup itself, water clinging to the ice, and the melted ice warming from 0 °C up to your final temperature. Which would make your sum come out the way it did?',
+    sample: `Melting ice is endothermic. In my calorimeter the water cooled from ${R.ti} °C to ${R.tf} °C. So q water was ${v.qw} kJ, and the water lost heat. That heat went into the ice, so q ice was positive (${v.qi} kJ). A process that takes in heat from its surroundings is endothermic.`},
+   {t: 'Question 2', q: 'Was energy conserved? In other words, does q<sub>water</sub> + q<sub>ice</sub> = 0? If not, name at least one error from your own experiment that could explain the difference.',
+    hint: 'Start with your sum. Then think about heat the equation leaves out. Think about the room, the cup itself, water stuck to the ice, and the melted ice warming from 0 °C to your final temperature. Which one would make your sum come out the way it did?',
     ideas: [['States your sum', /-?\d*\.\d+|\d/], ['Says whether it equals zero', /not|isn|close|zero|equal|0\b/i], ['Names a specific error', /lid|room|air|leak|surround|wet|water on|shake|melt.{0,20}warm|warm.{0,20}melt|cup|foam|styro|plastic|stir|thermometer|lowest|mass|balance/i], ['Says how it moved the sum', /more|less|larger|bigger|smaller|higher|lower|positive|negative|extra|too/i]],
-    sample: `No. My q water + q ice came out ${v.sum} kJ (${sign}), not zero. One error in my experiment is ${top}. The equation only counts heat moving between the water and the ice, so any other heat flow makes the sum miss zero.`}]; }
+    sample: `No. My q water + q ice came out ${v.sum} kJ (${sign}), not zero. One error in my experiment was ${top}. The equation only counts heat that moves between the water and the ice. Any other heat flow makes the sum miss zero.`}]; }
 const qDone = () => calcDone() && L.discDone(qList());
 function renderQ(el){ const Q = qList();
   el.innerHTML = `<h2>❓ Questions</h2><p class="tip">Answer in your own words with your own numbers. Your q<sub>water</sub> = <b>${cvv('qw')} kJ</b>, q<sub>ice</sub> = <b>${cvv('qi')} kJ</b>, sum = <b>${cvv('sum')} kJ</b>.</p>${L.discHTML(Q)}<div id="qnext">${qDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`;
@@ -467,12 +454,15 @@ function causes1(k){ const R = R1(k), out = [], F = FORM[k];
   if (!R.lid) out.push(`<b>${F}: lid off while dissolving</b>: heat moved between the room and the cup about three times faster, so the temperature change was smaller.`);
   if (R.notes.some(n => /before all of the solid/.test(n))) out.push(`<b>${F}: final temperature read before all the solid dissolved</b>: ΔT was not finished, so |q| comes out low.`);
   if (R.notes.some(n => /drifted back/.test(n))) out.push(`<b>${F}: final temperature read late</b>: the solution had started drifting back toward room temperature, so |ΔT| is too small.`);
-  if (R.tare === 'none') out.push(`<b>${F}: weigh paper not tared</b>: your recorded mass included the paper, so less solid went in than you wrote down (the q you measured is still real heat; it just came from less solid).`);
+  if (R.tare === 'none') out.push(`<b>${F}: weighing paper not tared.</b> Your recorded mass included the paper. So less solid went into the cup than you wrote down. The heat (q) you measured is still real. It just came from less solid.`);
+  if (R.notes.some(n => /procedure says 4\.80/.test(n))) out.push(`<b>${F}: ${esc(R.sRec)} g of solid</b> (the procedure says 4.80 to 5.20 g). More solid gives a bigger temperature change. The heat per mole stays the same.`);
+  if (R.notes.some(n => /a misread/.test(n))) out.push(`<b>${F}: a reading did not match the scale.</b> ${esc(R.notes.filter(n => /a misread/.test(n)).join(' '))}`);
   if (R.notes.some(n => /settled/.test(n))) out.push(`<b>${F}: initial temperature read too soon</b>: the thermometer was still partway between room temperature and the water.`);
   if (R.co2 > 0) out.push(`<b>Unrinsed cup</b>: leftover citric acid reacted with some of the carbonate and released a little CO₂.`);
   return out; }
 function causes2(){ const R = R2(), T = truth2(), out = [];
-  if (R.wet > 0.4) out.push(`water clinging to the ice: about ${R.wet.toFixed(2)} g of the weighed “ice” was already liquid, so it melted nothing but still counted in n`);
+  if (R.wet > 0.4) out.push(`water stuck to the ice. About ${R.wet.toFixed(2)} g of the “ice” you weighed was already liquid water. It did not melt, but you still counted it in the moles of ice (n)`);
+  if (R.notes.some(n => /a misread/.test(n))) out.push(`a reading that did not match the scale (${esc(R.notes.filter(n => /a misread/.test(n)).join(' '))})`);
   if (T.left > 0.01) out.push('reading the final temperature while ice was still melting');
   if (R.notes.some(n => /drifted back/.test(n))) out.push('reading the final temperature late, after it had started rising again');
   if (!R.notes.some(n => /drifted back/.test(n)) && T.leak > 0.15) out.push(`heat from the room leaking into the cup (about ${T.leak.toFixed(2)} kJ while the ice melted)`);
@@ -488,14 +478,15 @@ const sizeDiff = (y, t) => { const d = (Math.abs(y) - Math.abs(t)) / Math.abs(t)
 function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map(k => { const t = truth1(k), y = L.readNum(v['qr_' + k]).v; return `<tr><td>${FORM[k]}</td><td>${L.cv('qr_' + k)} J</td><td>${t.qrx.toFixed(0).replace(/^-/, '−')} J</td><td>${isFinite(y) ? sizeDiff(y, t.qrx) : '—'}</td></tr>`; }).join('');
   const T = truth2(), dh = L.readNum(v.dH).v, R = R2(), C = causes2();
   return `<h3>Part 1: the heat each solid really took in or gave off</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th><span class="sr">Measurement</span></th><th>Your q<sub>reaction</sub></th><th>True (from the solid that dissolved)</th><th>Difference</th></tr>${rows1}</table></div>
-   <p class="tip">Citric acid: ΔH<sub>soln</sub> on your bench = +${E.dH.cit.toFixed(1)} kJ/mol (endothermic). Sodium carbonate: −${Math.abs(E.dH.carb).toFixed(1)} kJ/mol (exothermic). Even careful work runs a few percent off: the cup and the room trade a little heat, and a concentrated solution has a specific heat a bit below water’s 4.184.</p>
+   <p class="tip">Citric acid: ΔH<sub>soln</sub> on your bench = +${E.dH.cit.toFixed(1)} kJ/mol (endothermic). Sodium carbonate: −${Math.abs(E.dH.carb).toFixed(1)} kJ/mol (exothermic). Even careful work is off by a few percent. The cup and the room swap a little heat. Also, a concentrated solution has a specific heat a little lower than water’s 4.184 J/(g·°C).</p>
    ${(() => { const C1 = (S().p1.calLid ? [`<b>Empty calorimeter weighed with the lid on</b>: every mass of solution you calculated is about ${env().lid.toFixed(2)} g too small, so |q| is a little low.`] : []).concat(causes1('cit'), causes1('carb')); return C1.length ? `<ul>${C1.map(c => `<li>${c}</li>`).join('')}</ul>` : ''; })()}
    <h3>Part 2: where the heat went while your ice melted</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th>Energy</th><th>kJ</th></tr>
     <tr><td>Melting the ice that was really solid (${(T.melted).toFixed(2)} g${E.tice < 0 ? `, starting at −${Math.abs(E.tice).toFixed(1)} °C` : ''})</td><td>+${T.melt.toFixed(3)}</td></tr>
     <tr><td>Warming the melted ice from 0 °C to ${T.Tend.toFixed(1)} °C</td><td>+${T.warm.toFixed(3)}</td></tr>
     <tr><td>Heat that came in from the room</td><td>${T.leak >= 0 ? '+' : '−'}${Math.abs(T.leak).toFixed(3)}</td></tr><tr><td>Heat given up by the cup itself as it cooled</td><td>+${T.cup.toFixed(3)}</td></tr>
-    <tr><td>Water clinging to the ice (already liquid at 0 °C)</td><td>${R.wet.toFixed(2)} g</td></tr></table></div>
+    <tr><td>Water stuck to the ice (already liquid at 0 °C)</td><td>${R.wet.toFixed(2)} g</td></tr></table></div>
    <p>Your ΔH<sub>fus</sub>: <b>${L.cv('dH')} kJ/mol</b> vs. 6.01 kJ/mol (${isFinite(dh) ? (r => r === 0 ? 'within 1 %' : (r > 0 ? '+' : '−') + Math.abs(r) + ' %')(Math.round((dh - HFUS) / HFUS * 100)) : '—'}). Your q<sub>water</sub> + q<sub>ice</sub> = ${L.cv('sum')} kJ.</p>
+   <p class="tip">📊 <b>What real classes get.</b> In 77 FCC CHEM 3A data reports (Fall and Summer 2026), the middle ΔH<sub>fus</sub> (the median) was about 4.0 kJ/mol, well below 6.01 kJ/mol. A careful bench here gets close to 6. Real benches often lose more: wet ice, a late final reading, the lid off, or heat from the room. If your value is near 4, you are in good company. Look at the list below to see what moved yours.</p>
    <h3>What moved your Part 2 numbers</h3><ul>${C.map(c => `<li>${c.charAt(0).toUpperCase() + c.slice(1)}.</li>`).join('')}</ul>
    ${Math.abs(E.off) >= 0.05 ? `<p class="tip">Your thermometer read ${Math.abs(E.off).toFixed(1)} °C ${E.off > 0 ? 'high' : 'low'}, but the same offset is in both readings, so it cancels in ΔT.</p>` : ''}`; }
 function techList(){ const P1 = S().p1, A = [P1.cit, P1.carb], R = R2(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
@@ -508,6 +499,8 @@ function techList(){ const P1 = S().p1, A = [P1.cit, P1.carb], R = R2(), out = [
   chk(R.cubes >= 2 && R.cubes <= 3, '2–3 squares of ice', `${R.cubes} squares of ice`);
   const px = [...A, R].filter(r => r.notes.some(n => /eye not level/.test(n))).length; chk(!px, 'Read every scale at eye level', `Parallax in ${px} run(s)`);
   chk(P1.cit.rinsed !== false, 'Rinsed and dried the cup between solids', 'Cup not rinsed between solids');
+  chk(A.every(r => !r.notes.some(n => /procedure says 4\.80/.test(n))), '4.80–5.20 g of each solid', 'A solid mass outside 4.80–5.20 g');
+  const mr = [...A, R].reduce((t, r) => t + r.notes.filter(n => /a misread/.test(n)).length, 0); chk(!mr, 'Every reading recorded as the scale showed it', `${mr} reading(s) did not match the scale (misread)`);
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
@@ -517,6 +510,7 @@ function renderDet(el){ S().detSeen = true; save();
 const cv = L.cv, SA = L.SA;
 function allNotes(){ const P1 = S().p1, out = [];
   [['Part 1, H₃C₆H₅O₇', P1.cit], ['Part 1, Na₂CO₃', P1.carb], ['Part 2, ice', R2()]].forEach(([lab, R]) => { const n = [...new Set(R.notes)]; out.push(`<li><b>${lab}:</b> water measured ${esc(R.vRec || '—')} mL${R.kind !== 'ice' ? `; solid ${esc(R.sRec || '—')} g` : `; ${R.cubes} squares of ice`}. ${n.length ? esc(n.join(' ')) : 'No problems noted.'}</li>`); });
+  const gen = [...new Set(S().notes || [])]; if (gen.length) out.push(`<li><b>Other notes:</b> ${esc(gen.join(' '))}</li>`);
   return `<ul>${out.join('')}</ul>`; }
 const fig = (cap, svg) => svg ? `<figure class="rfig"><figcaption>${cap}</figcaption>${svg}</figure>` : '';
 function dataHTML(){ const P1 = S().p1, A = P1.cit, B = P1.carb, R = R2(), c = v => esc(v || '');
@@ -527,13 +521,13 @@ function dataHTML(){ const P1 = S().p1, A = P1.cit, B = P1.carb, R = R2(), c = v
   <section><h2>Temperature vs. time (thermometer trace; red dots are my readings)</h2>${fig('H₃C₆H₅O₇', graphSVG(A, true))}${fig('Na₂CO₃', graphSVG(B, true))}${fig('Ice', graphSVG(R, true))}</section>
   <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
 function calcHTML(){ const P1 = S().p1, A = P1.cit, R = R2(), r = (lab, k1, k2, unit) => `<tr><td>${lab}</td><td>${cv(k1)}${unit}${SA(k1)}</td><td>${cv(k2)}${unit}${SA(k2)}</td></tr>`;
-  return L.reportHeader('Calculations, Results & Questions') + `<section><h2>Calculations – Part 1 (H₃C₆H₅O₇; Na₂CO₃ done the same way)</h2>
+  return L.reportHeader('Calculations, Results and Questions') + `<section><h2>Calculations – Part 1 (H₃C₆H₅O₇; Na₂CO₃ done the same way)</h2>
    <p>Mass of the solution: ${esc(A.sol)} g − ${esc(P1.calRec)} g = <b>${cv('m_cit')} g</b><br>Change in temperature of solution: ΔT = ${esc(A.tf)} °C − ${esc(A.ti)} °C = <b>${cv('dT_cit')} °C</b><br>
    Heat of solution: q<sub>solution</sub> = m c ΔT = (${cv('m_cit')} g)(4.184 J/g°C)(${cv('dT_cit')} °C) = <b>${cv('q_cit')} J</b></p></section>
   <section><h2>Results – Part 1 – Endothermic and Exothermic Changes</h2><table><tr><th><span class="sr">Measurement</span></th><th>H₃C₆H₅O₇</th><th>Na₂CO₃</th></tr>${r('Mass of Solution (m)', 'm_cit', 'm_carb', ' g')}
    <tr><td>Specific Heat of Solution (c)</td><td>4.184 J/g°C</td><td>4.184 J/g°C</td></tr>${r('Change in Temperature of Solution (ΔT)', 'dT_cit', 'dT_carb', ' °C')}${r('Heat of solution (q<sub>solution</sub>)', 'q_cit', 'q_carb', ' J')}
    ${r('Heat of reaction* (q<sub>reaction</sub> + q<sub>solution</sub> = 0)', 'qr_cit', 'qr_carb', ' J')}<tr><td>Reaction is: Exothermic or Endothermic</td><td>${esc(S().calc.v.ty_cit || '')}${SA('ty_cit')}</td><td>${esc(S().calc.v.ty_carb || '')}${SA('ty_carb')}</td></tr></table>
-   <p><small>* The water in the calorimeter is the reaction’s surroundings: heat released by the reaction is absorbed by the water, and vice versa.</small></p></section>
+   <p><small>* The water in the calorimeter is the surroundings of the reaction. Heat given off by the reaction goes into the water. Heat taken in by the reaction comes from the water.</small></p></section>
   <section><h2>Calculations – Part 2 – Specific Heat Capacity and Enthalpy of Fusion</h2><p>Mass of H₂O: ${esc(R.wcw)} g − ${esc(P1.calRec)} g = <b>${cv('mw')} g</b><br>Change in temperature of water: ${esc(R.tf)} °C − ${esc(R.ti)} °C = <b>${cv('dTw')} °C</b><br>
    q<sub>water</sub> = (${cv('mw')} g)(4.184 J/g°C)(${cv('dTw')} °C) × (1 kJ ÷ 1000 J) = <b>${cv('qw')} kJ</b><br>Mass of ice: ${esc(R.fin)} g − ${esc(R.wcw)} g = <b>${cv('mi')} g</b><br>
    Moles of ice: ${cv('mi')} g × (1 mol ÷ 18.02 g) = <b>${cv('ni')} mol</b><br>q<sub>ice</sub> = ${cv('ni')} mol × 6.01 kJ/mol = <b>${cv('qi')} kJ</b><br>q<sub>water</sub> + q<sub>ice</sub> = (${cv('qw')} kJ) + (${cv('qi')} kJ) = <b>${cv('sum')} kJ</b></p></section>
@@ -561,7 +555,9 @@ L.start({id: '7a', code: 'Exp 7a', title: 'Calorimetry', key: 'chem3a.7a.v1', so
    <div class="ref"><b>Molar masses</b><table><tr><td>H₂O</td><td>18.02 g/mol</td></tr><tr><td>H₃C₆H₅O₇</td><td>192.12 g/mol</td></tr><tr><td>Na₂CO₃</td><td>105.99 g/mol</td></tr></table></div>
    <div class="ref"><b>Reading the thermometer</b><br>The lines are 1 °C apart: record one more digit, to 0.1 °C. Get your eye level with the top of the red column.</div>
    <div class="ref"><b>Weighing</b><br>Never include the cardboard lid. Tare the weigh paper before adding solid.</div>`,
-  sources: '<p>Procedure and report follow Exp 7a in the FCC CHEM 3A Lab Manual (Fall 2026, department and Dr. Dan editions). Each bench gets its own room temperature, calorimeter, heats of solution and ice squares, calibrated to 77 student data reports from Fall and Summer 2026. The cup trades heat with the room (more with the lid off), the cup itself holds a little heat, ice melts faster when stirred and carries meltwater unless shaken, and the thermometer lags behind the water.</p>',
+  sources: '<p>The steps and the report follow Exp 7a in the FCC CHEM 3A Lab Manual (Fall 2026, department and Dr. Dan editions). Each bench gets its own room temperature, calorimeter, heats of solution and ice squares. These were set to match 77 student data reports from Fall and Summer 2026. The cup swaps heat with the room, more with the lid off. The cup itself holds a little heat. Ice melts faster when you stir. Ice carries water with it unless you shake it off. The thermometer takes a few seconds to catch up with the water.</p>',
+  manualCredit: "Dr. Dan's CHEM 3A Lab Manual (Fresno City College) and the department manual",
+  credits: ['Specific heat of water (4.184 J/(g·°C)), ΔH<sub>fus</sub> of ice (6.01 kJ/mol) and molar masses: standard textbook values.', 'Heats of solution, cup sizes and temperatures: set to match 77 anonymous FCC CHEM 3A student data reports (Fall and Summer 2026, summary numbers only).'],
   videos: [{id: '1xjSCl5hsug', title: 'Introduction to calorimetry: lab-based examples (Dr. Dan)'}, {id: 'r7isVoOlWyU', title: 'Specific heat capacity: the two types of problems (Dr. Dan)'}, {id: 'udPzY15vH1w', title: 'Phase changes and heat of fusion (Dr. Dan)'}]});
 
 /* ---------------- self test ---------------- */
@@ -588,7 +584,8 @@ window.selfTest = () => { const out = [], st = []; const p = (a, q) => { a = a.s
     /* weighing the cal + water with the lid on: ice mass short by the lid, so dHfus high */
     const dHlid = -lidW.qw / ((lidW.mi - E.lid) / MM_W); if (!(dHlid > lidW.dH)) out.push('lid-on weighing should raise dHfus');
     /* calc chain: the CALC formulas agree with the definitions */
-    const m = 50.12, dT = -2.1; if (Math.abs(m * C_W * dT - (-440.37)) > 0.5) out.push('q formula'); }
+    const m = 50.12, dT = -2.1; if (Math.abs(m * C_W * dT - (-440.37)) > 0.5) out.push('q formula');
+    if (k < 5){ const big = simP1(E, 'carb', {solid: 6.0}); if (!(big.dT > b.dT * 0.95 && Math.abs(big.q + big.qtrue) / -big.qtrue < 0.15)) out.push('a 6.0 g sample should still give a sound q'); } }
   const A = st.map(x => x.a), B = st.map(x => x.b), Cc = st.map(x => x.c);
   const rng = (lab, arr, lo, hi) => { const m = p(arr, 0.5); if (m < lo || m > hi) out.push(`${lab} median ${m.toFixed(2)} outside ${lo}–${hi}`); };
   rng('citric Ti', A.map(x => x.Ti), 21.8, 24); rng('citric |q|', A.map(x => -x.q), 300, 560); rng('carbonate q', B.map(x => x.q), 1000, 1450); rng('cal+water', Cc.map(x => x.cw), 49, 59);

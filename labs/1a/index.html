@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 1a Making Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 1a: measure the mass, dimensions and displacement volume of an unknown metal bar and of aluminum shot, then find densities and identify the metal.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 1a Making Measurements (FCC CHEM 3A Lab Manual, Fall 2026). Unknown bar: brass, cast iron, copper, lead, stainless steel, steel, tin, titanium
-     (department density table) or aluminum (about 1 in 4); cast iron 7.2 and tin 7.3
-     (department values). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
+     (the manual's density table) or aluminum (about 1 in 4). Cast iron 7.2 and tin 7.3 are Dr. Dan's call (2026-11-27); both Fall 2026
+     manuals print cast iron 6.7 and tin 5.8 (open call, see CHEM3A-LABS-AUDIT-2026-11-29). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
      (real volume 0.2–1.2 % under l×w×h). Graduated cylinders: 50 mL (bore 2.13 cm, 3.57 mL/cm), 100 mL (bore 2.67 cm, 5.60 mL/cm),
      calibration within ±0.4 %. Technique errors modeled: ruler lined up with its end instead of the 0 line (readings short), bar dropped
      straight in (splash, final low), bubbles not removed (final high), water not covering the object (final low), weighing boat not tared
@@ -20,14 +21,14 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
 const S = () => L.S, save = () => L.save();
 
 /* ---------------- metals ---------------- */
-/* Department density table (g/cm3), the values Dr. Dan chose (cast iron 7.2, tin 7.3). */
+/* The manual's density table (g/cm3), except cast iron 7.2 and tin 7.3 (Dr. Dan's values; the manuals print 6.7 and 5.8). */
 const TABLE = [['Aluminum', 2.70], ['Brass', 8.5], ['Cast iron', 7.2], ['Copper', 9.0], ['Gold', 19.3], ['Lead', 11.3], ['Silver', 10.5], ['Stainless steel', 7.5], ['Steel', 8.0], ['Titanium', 4.5], ['Tin', 7.3]];
 const COLORS = ['Shiny silver', 'Dull silver-gray', 'Dark gray', 'Gold-yellow', 'Reddish orange'];
 const METALS = {
@@ -42,6 +43,7 @@ const METALS = {
   titanium:  {n: 'Titanium',        rho: 4.5,  col: ['Dull silver-gray', 'Dark gray'], fill: ['#b9b6b0', '#6c6a66'], word: 'dull gray'}};
 const NOT_AL = ['brass', 'castiron', 'copper', 'lead', 'stainless', 'steel', 'tin', 'titanium'];
 const BAR_SHAPES = ['Rectangular prism (box shape)', 'Cylinder (rod shape)', 'Irregular lump'];
+const shapeName = t => String(t).replace(/ \(.*\)$/, '');
 const SHOT_SHAPES = ['Small irregular pellets', 'Fine powder', 'One solid lump'];
 /* graduated cylinders: nominal volume, mL per cm of height, inside diameter (cm), volume at the rim */
 const CYL = {50: {N: 50, A: 3.57, ID: 2.13, top: 57}, 100: {N: 100, A: 5.60, ID: 2.67, top: 112}};
@@ -80,6 +82,14 @@ function levelAfter(d, o, c){ const w = d.water - d.splash; let sub;
   else { const need = o.V * (1 - PACK) / PACK; sub = w >= need ? o.V : o.V * w / need; }
   return w + sub + d.bubbles; }
 const reading = (n, v, e) => v * (1 + (e || S().env).cal[n]);
+/* mL of air left on the object after a careful stir with the glass rod (no class data for this alone; set so a careful student's
+   aluminum-shot density lands between the class median 2.60 and the true 2.70 g/cm³, MyOpenMath FA26/SU26) */
+const BUB_LEFT = {bar: [0.01, 0.06], shot: [0.05, 0.20]};
+/* neutral words for the water before the object goes in (for the 🗣 button): where the level sits and how tall the object is */
+function waterWords(which){ const s = S(), d = which === 'bar' ? s.db : s.ds, c = CYL[d.cyl || 100], e = s.env;
+  if (!d.water) return 'The cylinder is empty.';
+  const hw = d.water / c.A, ho = which === 'bar' ? e.L : (s.shot.g / e.alRho) / PACK / c.A;
+  return `The water is about ${hw.toFixed(1)} cm deep in the cylinder. ${which === 'bar' ? 'The bar standing beside it is' : 'The pile of shot would be'} about ${ho.toFixed(1)} cm tall. ${L.posWords(d.water, {minor: 1, unit: 'mL'})}`; }
 
 /* ---------------- balances ---------------- */
 function offPan(id){ const b = L.balanceState(id); if (b){ b.on = false; b.recent = []; } }
@@ -160,23 +170,31 @@ function rulerSVG(dim, z, j){ const A = Art.kit(), e = S().env, v = trueDim(e, d
   o += `<text x="${W - 8}" y="136" font-size="11" text-anchor="end" fill="#5b4a22">cm</text>`;
   const bx0 = Math.max(X(start), -5), bx1 = X(end); if (bx1 > -5) o += `<rect x="${bx0}" y="${z === 0 ? 50 : 26}" width="${bx1 - bx0}" height="${z === 0 ? 34 : 58}" fill="url(#mgR)" stroke="#334155" stroke-width="1.2"/>`;
   if (z > 0) o += `<text x="10" y="16" font-size="11" fill="#475569">${z === 1 ? 'Zoom 2: about 3 cm shown' : 'Zoom 3: about 1 cm shown'}</text>`;
-  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${z === 0 ? 'Whole bar against the ruler' : 'Zoomed view of the end of the bar against the ruler millimeter lines'}">${A.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${esc((z === 0 ? 'Whole bar against the ruler. ' : 'Zoomed view of the end of the bar against the ruler millimeter lines. ') + rulerWords(end, z))}">${A.defs()}${o}</svg>`; }
+/* neutral words for where the bar's end sits on the ruler (the shared reading words, said for a ruler) */
+const rulerWords = (end, z) => L.posWords(Math.max(0, end), {minor: z === 0 ? 1 : 0.1, unit: 'cm', flat: true}).replace('The top of the column', 'The end of the bar').replace('looks right on the', 'lines up with the');
+/* format only: any 2-decimal number on the ruler is accepted and kept. A reading far from the bar's end is a misread: noted, never refused. */
+const RULER_MAX = 15;
 function rulerCheck(raw, end){ const r = L.readNum(raw); if (!/^\d*\.?\d+$/.test(String(raw).trim()) || isNaN(r.v)) return 'Type the reading as a number in cm (for example 4.37).';
-  if (r.v > 12 && Math.abs(r.v / 10 - end) <= 0.04) return 'That looks like millimeters. Record it in <b>centimeters</b>.';
-  if (L.decs(r) < 2) return 'Good start. Now <b>estimate one more digit</b>: record to 0.01 cm by judging where the end falls between two mm lines.';
+  if (r.v > RULER_MAX && Math.abs(r.v / 10 - end) <= 0.04) return 'That looks like millimeters. Record it in <b>centimeters</b>.';
+  if (L.decs(r) < 2) return 'Now <b>estimate one more digit</b>. Record to 0.01 cm by judging where the end falls between two mm lines.';
   if (L.decs(r) > 2) return 'Record <b>2 decimal places</b> (0.01 cm): one digit past the mm lines.';
-  if (Math.abs(r.v - end) > 0.03) return 'Look again. Find the last numbered cm line before the end of the bar, count the mm lines, then estimate between two lines. Zoom in if it helps.';
+  if (r.v > RULER_MAX) return `That number is not on the ruler (0 to ${RULER_MAX} cm).`;
   return ''; }
+const rulerMis = (v, end) => Math.abs(v - end) > 0.03;   /* more than 0.3 of a mm line away: a misread (same rule as the shared scale reader) */
 function rulerDlg(dim, label, done){ let z = 0; const j = [rnd(-0.6, 0.6), rnd(-0.3, 0.3)];
   const e = S().env, b = S().bar, end = barStart() + trueDim(e, dim);
   L.openDlg(`<h3 style="margin-top:0">📏 Measure the ${esc(label.toLowerCase())}</h3><p class="tip">The bar's other end is ${b.start != null ? 'where you lined it up' : b.align === 'edge' ? 'lined up with the end of the ruler' : 'on the 0 line'}. Read where this end falls. Record <b>2 decimal places</b> (one past the mm lines).</p>
-   <div class="inline"><div><label class="f" for="ruIn">📝 ${esc(label)} (cm)</label><input id="ruIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="ruRec">Record</button></div><div id="ruMsg" aria-live="polite"></div>
-   <div class="btnrow"><button class="btn" id="zOut">➖ Zoom out</button><button class="btn go" id="zIn">➕ Zoom in</button></div>
-   <div class="ruler" id="ruSvg">${rulerSVG(dim, z, j)}</div><div class="btnrow"><button class="btn" id="dlgX">Close</button></div>`);
-  const redraw = () => { $('ruSvg').innerHTML = rulerSVG(dim, z, j); $('zIn').disabled = z === 2; $('zOut').disabled = z === 0; $('zIn').classList.toggle('go', z < 2); };
+   <div class="inline"><div><label class="f" for="ruIn">📝 ${esc(label)} (cm)</label><input id="ruIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="ruMsg"></div><button class="btn primary" id="ruRec">Record</button></div><div id="ruMsg"></div>
+   <div class="btnrow"><button class="btn" id="zOut">➖ Zoom out</button><button class="btn" id="zIn">➕ Zoom in</button></div>
+   <div class="ruler" id="ruSvg">${rulerSVG(dim, z, j)}</div><div class="btnrow">${L.descBtn('ruler: ' + label)}<button class="btn" id="dlgX">Close</button></div>`);
+  const redraw = () => { $('ruSvg').innerHTML = rulerSVG(dim, z, j); $('zIn').disabled = z === 2; $('zOut').disabled = z === 0; };
   $('zIn').onclick = () => { z = Math.min(2, z + 1); redraw(); }; $('zOut').onclick = () => { z = Math.max(0, z - 1); redraw(); }; redraw();
+  document.querySelector('#dlgBody [data-desc]').onclick = () => { const t = rulerWords(end, Math.max(z, 1)); $('ruMsg').innerHTML = fb('🗣 ' + esc(t), 'info'); L.described('ruler: ' + label, t); };
   $('ruIn').onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); $('ruRec').click(); } };
-  $('ruRec').onclick = () => { const raw = $('ruIn').value.trim(), m = rulerCheck(raw, end); if (m){ $('ruMsg').innerHTML = fb(m, m.startsWith('Good') ? 'warn' : 'bad'); return; } L.closeDlg(); done(raw); }; }
+  $('ruRec').onclick = () => { const raw = $('ruIn').value.trim(), m = rulerCheck(raw, end); if (m){ $('ruMsg').innerHTML = fb(m, 'bad'); $('ruIn').setAttribute('aria-invalid', 'true'); L.announce(m); return; }
+    const v = +raw; if (rulerMis(v, end)) note(`Ruler, ${label.toLowerCase()}: recorded ${raw} cm, but the end of the bar was at about ${end.toFixed(2)} cm (a misread).`);
+    L.closeDlg(); done(raw); }; }
 
 /* ---------------- line up the bar on the ruler (drag) ---------------- */
 /* Top-down close-up of the ruler's left end. The student drags the bar (or nudges it) until its end looks lined up with the 0 line;
@@ -201,12 +219,14 @@ function alignSVG(pos, side){ const A = Art.kit(), e = S().env, lo = -e.off - 0.
   return `<svg viewBox="0 0 ${AL.W} ${AL.H}" role="img" aria-label="Top-down close-up of the left end of the ruler and the end of the bar. Side view: your eye is ${side === 'above' ? 'straight above the 0 line' : 'off to the ' + side}.">${A.defs()}${o}</svg>`; }
 function alignDlg(done){ const e = S().env; let pos = +(Math.random() < 0.5 ? rnd(0.25, 0.8) : rnd(-e.off + 0.06, -0.12)).toFixed(2), side = pick(['left', 'right']);
   const lo = -e.off - 0.3, hi = -e.off - 0.35 + AL.span - 0.3, mm = v => (Math.abs(v) * 10).toFixed(1);
-  const vt = () => pos === 0 ? 'The end of the bar is on the 0 line' : `The end of the bar is ${mm(pos)} mm ${pos < 0 ? 'left of' : 'right of'} the 0 line`;
+  /* what the eye sees from where it is (the side view shifts it): position words only, no verdict */
+  const vt = () => { const ap = pos + (side === 'left' ? AL.shift : side === 'right' ? -AL.shift : 0), a = Math.abs(ap) * 10;
+    return a < 0.05 ? 'The end of the bar looks even with the 0 line.' : `The end of the bar looks ${a < 0.5 ? 'just' : a < 1.5 ? 'about 1 mm' : 'about ' + Math.round(a) + ' mm'} ${ap < 0 ? 'left of' : 'right of'} the 0 line.`; };
   const eyeRow = () => ['left', 'above', 'right'].map(k => `<button class="btn" data-side="${k}" aria-pressed="${side === k}">${side === k ? '✓ ' : ''}${k === 'above' ? 'Straight above' : 'Eye to the ' + k}</button>`).join('');
-  L.openDlg(`<h3 style="margin-top:0">📏 Line up the bar on the ruler</h3><p class="tip">Drag the bar (or use the buttons or arrow keys) until its end sits exactly on the <b>0 line</b>, not the end of the ruler. Look <b>straight down</b>: from the side, the raised end of the bar looks shifted.</p>
+  L.openDlg(`<h3 style="margin-top:0">📏 Line up the bar on the ruler</h3><p class="tip">Drag the bar (or use the buttons or arrow keys) until its end sits exactly on the <b>0 line</b>, not the end of the ruler. Look <b>straight down</b>. From the side, the raised end of the bar looks shifted.</p>
    <div class="grp">Where is your eye?</div><div class="chips" role="group" aria-label="Where your eye is" id="alEye">${eyeRow()}</div>
    <div class="ruler dragx" id="alBox" role="slider" tabindex="0" aria-label="Bar position: drag left or right, or use the arrow keys" aria-valuemin="${Math.round(lo * 100)}" aria-valuemax="${Math.round(hi * 100)}" aria-valuenow="${Math.round(pos * 100)}" aria-valuetext="${vt()}">${alignSVG(pos, side)}</div>
-   <div class="btnrow"><button class="btn" data-nudge="-0.1" aria-label="Slide the bar 1 mm left">◀ 1 mm</button><button class="btn" data-nudge="-0.01" aria-label="Nudge the bar a hair left">◀ a hair</button><button class="btn" data-nudge="0.01" aria-label="Nudge the bar a hair right">a hair ▶</button><button class="btn" data-nudge="0.1" aria-label="Slide the bar 1 mm right">1 mm ▶</button></div>
+   <div class="btnrow"><button class="btn" data-nudge="-0.1" aria-label="Slide the bar 1 mm left">◀ 1 mm</button><button class="btn" data-nudge="-0.01" aria-label="Move the bar 0.1 mm left">◀ 0.1 mm</button><button class="btn" data-nudge="0.01" aria-label="Move the bar 0.1 mm right">0.1 mm ▶</button><button class="btn" data-nudge="0.1" aria-label="Slide the bar 1 mm right">1 mm ▶</button></div>
    <div class="btnrow"><button class="btn primary" id="alOK">The end of the bar is on the 0 line ✓</button><button class="btn" id="dlgX">Close</button></div>`);
   const box = $('alBox');
   const set = v => { pos = +clamp(Math.round(v * 200) / 200, lo, hi).toFixed(3); if (pos === 0) pos = 0; box.innerHTML = alignSVG(pos, side); box.setAttribute('aria-valuenow', String(Math.round(pos * 100))); box.setAttribute('aria-valuetext', vt()); };
@@ -219,6 +239,9 @@ function alignDlg(done){ const e = S().env; let pos = +(Math.random() < 0.5 ? rn
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => box.addEventListener(t, () => { drag = null; }));
   box.addEventListener('keydown', ev => { const st = {ArrowLeft: -0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowUp: 0.01, PageDown: -0.1, PageUp: 0.1}[ev.key]; if (st != null){ ev.preventDefault(); set(pos + st * (ev.shiftKey ? 10 : 1)); } });
   $('alOK').onclick = () => { L.closeDlg(); done(pos, side); }; }
+/* even a careful line-up is not exact: the bar's end and the ruler line each have a width, and the bar can shift a little when you
+   move to read the far end. Up to ±0.15 mm, inside the ruler's estimated digit (±0.01 to 0.02 cm). */
+const ALIGN_JIT = 0.015;
 
 /* ---------------- helpers ---------------- */
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
@@ -234,29 +257,29 @@ function renderBar(el){ const s = S(), b = s.bar, e = s.env, D = DIMS();
     ...D.map(([k, lab]) => [!!b.dims[k], `Measure the ${lab.toLowerCase()} with the ruler (0.01 cm).`])];
   let ctl = '', bal = false;
   if (!b.id) ctl = `<div class="inline"><div><label class="f" for="uid">📝 Number or letter on the bar</label><input class="num" id="uid" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="btn primary" id="uidRec">Record</button></div><p class="tip">Look closely at the bar in the picture.</p>`;
-  else if (!(b.shape && b.color)) ctl = `<div class="grp">Shape</div>${chips('Shape', BAR_SHAPES, b.selS)}<div class="grp">Color</div>${chips('Color', COLORS, b.selC)}<div class="btnrow"><button class="btn go" id="appRec">Record the appearance</button></div>`;
+  else if (!(b.shape && b.color)) ctl = `<div class="grp">Shape</div>${chips('Shape', BAR_SHAPES, b.selS)}<div class="grp">Color</div>${chips('Color', COLORS, b.selC)}<div class="btnrow"><button class="btn" id="appRec">Record the appearance</button></div>`;
   else if (!b.mass){ bal = true; BALB.onRecord = (raw, v, info) => { b.mass = raw; if (info.doors === 'open') note('Bar mass recorded with the balance doors open (last digit unsteady).'); offPan('bar'); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); };
-    ctl = L.balanceHTML(BALB) + `<p class="tip">The balance reads 0.0000 g with the pan empty. Put the bar on, close the doors, then copy every digit.</p>`; }
-  else if (!b.align) ctl = `<div class="grp">Line up the ruler</div><p class="tip">Slide the bar so its end sits exactly on the ruler’s 0 line, looking straight down.</p><div class="btnrow"><button class="btn go" id="alD">📏 Line up the bar (zoom in)</button></div>`;
+    ctl = L.balanceHTML(BALB) + `<p class="tip">The balance reads 0.0000 g with the pan empty. Put the bar on, then record every digit.</p>`; }
+  else if (!b.align) ctl = `<div class="grp">Line up the ruler</div><p class="tip">Slide the bar so its end sits exactly on the ruler’s 0 line. Look straight down.</p><div class="btnrow"><button class="btn go" id="alD">📏 Line up the bar (zoom in)</button></div>`;
   else { const nx = D.find(([k]) => !b.dims[k]); if (nx) ctl = `<div class="btnrow"><button class="btn go" id="mDim">📏 Measure the ${esc(nx[1].toLowerCase())}</button></div>`; }
   el.innerHTML = `<h2>🔩 The metal bar</h2><p class="tip">Unknown bar: record its ID and appearance, its mass, and its dimensions.</p>
-   <div class="bench"><div class="scene">${sceneBar()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
-   ${notebook()}${doneBar() ? fb('✅ The bar is measured.', 'good') + L.nextBtn('disp', 'Volume by displacement') : ''}`;
+   <div class="bench"><div class="scene">${sceneBar()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
+   ${notebook()}${doneBar() ? fb('✅ The bar is measured.', 'good') + L.nextBtn('disp', 'Go to volume by displacement') : ''}`;
   if (bal) L.wireBalance(BALB, L.render);
   on('uidRec', () => { const v = $('uid').value.trim().toUpperCase().replace(/[\s#-]/g, ''); if (!v) return L.say('Type the ID first.', 'bad');
     if (v !== e.uid.toUpperCase()) return L.say('That does not match what is stamped on the bar. Look again at the left end of the bar.', 'warn'); b.id = e.uid; L.say(`Bar <b>${esc(e.uid)}</b>.`, 'ok'); save(); L.render(); });
   const u = $('uid'); if (u) u.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); $('uidRec').click(); } };
   el.querySelectorAll('[data-chip]').forEach(c => c.onclick = () => { if (c.dataset.chip === 'Shape') b.selS = c.dataset.v; else b.selC = c.dataset.v; save(); L.render(); });
-  on('appRec', () => { if (!b.selS || !b.selC) return L.say('Choose one shape and one color.', 'bad');
-    const shapeOK = b.selS === BAR_SHAPES[e.shape === 'rect' ? 0 : 1], colOK = METALS[e.metal].col.includes(b.selC);
-    if (!shapeOK) return L.say('Look at the bar again: what shape is it?', 'warn'); if (!colOK) return L.say('Look at the bar’s color again.', 'warn');
-    b.shape = e.shape === 'rect' ? 'Rectangular prism' : 'Cylinder'; b.color = b.selC; L.say(`${b.shape}, ${b.color.toLowerCase()}.`, 'ok'); save(); L.render(); });
-  on('alD', () => alignDlg((pos, side) => { b.start = +pos.toFixed(3); b.align = Math.abs(pos) < 0.015 ? 'zero' : Math.abs(pos + e.off) < 0.03 ? 'edge' : 'drag';
+  on('appRec', () => { if (!b.selS || !b.selC) return L.say('Choose one shape and one color.', '');
+    b.shapeOK = b.selS === BAR_SHAPES[e.shape === 'rect' ? 0 : 1]; b.colOK = METALS[e.metal].col.includes(b.selC);
+    if (!b.shapeOK || !b.colOK) note(`Bar: recorded the appearance as "${shapeName(b.selS)}, ${b.selC.toLowerCase()}".`);
+    b.shape = shapeName(b.selS); b.color = b.selC; L.say(`Recorded: ${esc(b.shape)}, ${esc(b.color.toLowerCase())}.`, ''); save(); L.render(); });
+  on('alD', () => alignDlg((pos, side) => { b.pos = +pos.toFixed(3); b.start = +(pos + rnd(-ALIGN_JIT, ALIGN_JIT)).toFixed(4); b.align = Math.abs(pos) < 0.015 ? 'zero' : Math.abs(pos + e.off) < 0.03 ? 'edge' : 'drag';
     if (b.align === 'edge') note(`Ruler: the bar was lined up with the end of the ruler, which is ${e.off.toFixed(2)} cm before the 0 line.`);
     else if (b.align === 'drag') note(`Ruler: the bar’s end sat ${(Math.abs(pos) * 10).toFixed(1)} mm ${pos < 0 ? 'before' : 'past'} the 0 line, so each length reads that much ${pos < 0 ? 'short' : 'long'}.`);
     if (side !== 'above') note('Ruler: the bar was lined up while looking from the side, not straight down (parallax).');
-    L.say(b.align === 'zero' ? 'The end of the bar sits on the 0 line.' : 'The bar is lined up where you left it.', ''); save(); L.render(); }));
-  on('mDim', () => { const nx = D.find(([k]) => !b.dims[k]); rulerDlg(nx[0], nx[1], raw => { b.dims[nx[0]] = raw; L.say(`${esc(nx[1])}: <b>${esc(raw)} cm</b>.`, 'ok'); save(); L.render(); }); }); }
+    L.say('The bar is lined up where you left it.', ''); save(); L.render(); }));
+  on('mDim', () => { const nx = D.find(([k]) => !b.dims[k]); rulerDlg(nx[0], nx[1], raw => { b.dims[nx[0]] = raw; L.say(`${esc(nx[1])}: <b>${esc(raw)} cm</b>.`, ''); save(); L.render(); }); }); }
 
 /* ---------------- displacement (bar and shot) ---------------- */
 function dispPart(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db : s.ds, o = objOf(which), c = CYL[d.cyl || 100], nm = which === 'bar' ? 'the bar' : 'the shot';
@@ -264,49 +287,51 @@ function dispPart(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db :
     [d.added && (!d.problem || d.anyway), which === 'bar' ? 'Tilt the cylinder and let the bar slide slowly to the bottom.' : 'Tilt the cylinder and pour the shot in slowly.'],
     [d.bub, 'Check for air bubbles. Remove them with the glass rod.'], [!!d.final, 'Read the final volume.'], [d.clean, which === 'bar' ? 'Pour out the water and dry the bar with a paper towel.' : 'Pour out the water and dry the shot with a paper towel.']];
   let ctl = '';
-  if (!d.cyl) ctl = `<div class="btnrow"><button class="btn ${which === 'shot' ? 'go' : ''}" data-cy="50">50-mL graduated cylinder</button><button class="btn ${which === 'bar' ? 'go' : ''}" data-cy="100">100-mL graduated cylinder</button></div><p class="tip">Both have 1-mL lines. Think about how tall and wide ${nm} is.</p>`;
+  if (!d.cyl) ctl = `<div class="btnrow"><button class="btn" data-cy="50">50-mL graduated cylinder</button><button class="btn" data-cy="100">100-mL graduated cylinder</button></div><p class="tip">Both have 1-mL lines. Think about how tall and wide ${nm} is.</p>`;
   else if (!d.wset) ctl = `<div class="btnrow"><button class="btn" id="w10">Pour in about 10 mL</button><button class="btn" id="w2">Pour in about 2 mL</button><button class="btn" id="wOut" ${d.water ? '' : 'disabled'}>Pour some out</button></div>
-     <div class="btnrow"><button class="btn go" id="wOK" ${d.water ? '' : 'disabled'}>That is enough water</button></div><p class="tip">Compare the water height with ${which === 'bar' ? 'the bar standing beside the cylinder' : 'the pile of shot'}. Leave room for the level to rise.</p>`;
+     <div class="btnrow"><button class="btn" id="wOK" ${d.water ? '' : 'disabled'}>That is enough water</button>${L.descBtn('water: ' + which, 'Describe the water and ' + nm + ' in words')}</div><p class="tip">Compare the water height with ${which === 'bar' ? 'the bar standing beside the cylinder' : 'the pile of shot'}. Leave room for the level to rise.</p>`;
   else if (!d.init) ctl = `<div class="btnrow"><button class="btn go" id="rInit">🔍 Read the initial volume</button></div>`;
   else if (d.problem === 'nofit') ctl = `<div class="btnrow"><button class="btn go" id="redo">Pour out the water and use the 100-mL cylinder</button></div>`;
-  else if (!d.added) ctl = which === 'bar' ? `<div class="btnrow"><button class="btn go" id="addT">Tilt the cylinder and slide the bar in</button><button class="btn" id="addD">Drop the bar straight in</button></div>`
-     : `<div class="btnrow"><button class="btn go" id="addT">Tilt the cylinder and pour the shot in slowly</button><button class="btn" id="addD">Dump the shot in all at once</button></div>`;
+  else if (!d.added) ctl = which === 'bar' ? `<div class="btnrow"><button class="btn" id="addT">Tilt the cylinder and slide the bar in</button><button class="btn" id="addD">Drop the bar in</button></div>`
+     : `<div class="btnrow"><button class="btn" id="addT">Tilt the cylinder and pour the shot in slowly</button><button class="btn" id="addD">Pour the shot in</button></div>`;
   else if (d.problem && !d.anyway) ctl = d.problem === 'over' ? `<div class="btnrow"><button class="btn go" id="redo">Take ${nm} out, dry it, and start over</button></div>`
-     : `<div class="btnrow"><button class="btn go" id="redo">Take ${nm} out and start over with more water</button><button class="btn" id="any">Read it anyway</button></div>`;
-  else if (!d.bub) ctl = `<div class="btnrow"><button class="btn go" id="rod">Remove the bubbles with the glass rod</button><button class="btn" id="noRod">Skip it and read the volume</button></div>`;
+     : `<div class="btnrow"><button class="btn" id="redo">Take ${nm} out and start over with more water</button><button class="btn" id="any">Go on to the reading</button></div>`;
+  else if (!d.bub) ctl = `<div class="btnrow"><button class="btn" id="rod">Remove the bubbles with the glass rod</button><button class="btn" id="noRod">Go on to the final reading</button></div>`;
   else if (!d.final) ctl = `<div class="btnrow"><button class="btn go" id="rFin">🔍 Read the final volume</button></div>`;
   else if (!d.clean) ctl = `<div class="btnrow"><button class="btn go" id="cln">${which === 'bar' ? 'Pour out the water and dry the bar' : 'Pour out the water and dry the shot'}</button></div>`;
   const wire = () => {
     document.querySelectorAll('[data-cy]').forEach(bt => bt.onclick = () => { d.cyl = +bt.dataset.cy; L.say(`${d.cyl}-mL graduated cylinder on the bench.`, ''); save(); L.render(); });
+    const db0 = document.querySelector('#station [data-desc^="water:"]'); if (db0) db0.onclick = () => { const t = waterWords(which); L.say('🗣 ' + esc(t), 'info'); L.described('water: ' + which, t); };
     const pour = (a, b2) => { d.water = clamp(+(d.water + rnd(a, b2)).toFixed(2), 0, c.top); if (d.water >= c.top) L.say('The cylinder is full to the rim. Pour some out.', 'warn'); else L.say(`About ${Math.round(d.water / 2) * 2} mL of water in the cylinder.`, ''); save(); L.render(); };
     on('w10', () => pour(8.5, 11.5)); on('w2', () => pour(1.5, 2.6)); on('wOut', () => { d.water = Math.max(0, +(d.water - rnd(3, 6)).toFixed(2)); L.say(`About ${Math.round(d.water / 2) * 2} mL of water left.`, ''); save(); L.render(); });
     on('wOK', () => { if (d.water > c.N){ L.say('The level is above the top line, so you could not read it. Pour some out.', 'warn'); return; } d.wset = true; save(); L.render(); });
     on('rInit', () => L.readScale({title: `Initial volume (${d.cyl}-mL cylinder)`, value: reading(d.cyl, d.water), unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1}, (raw, v, info) => {
-      d.init = raw; if (info.parallax) note(`${which === 'bar' ? 'Bar' : 'Shot'}: initial volume read with the eye off level (parallax).`); L.say(`Initial volume: <b>${esc(raw)} mL</b>.`, 'ok'); save(); L.render(); }));
-    const add = drop => { if (o.kind === 'bar' && o.fit > c.ID - 0.1){ d.problem = 'nofit'; note('Bar: it did not fit in the 50-mL cylinder; switched to the 100-mL cylinder.'); L.say('The bar is too wide to go through the opening of the 50-mL cylinder.', 'warn'); save(); L.render(); return; }
+      d.init = raw; if (info.parallax) note(`${which === 'bar' ? 'Bar' : 'Shot'}: initial volume read with the eye off level (parallax).`); L.say(`Initial volume: <b>${esc(raw)} mL</b>.`, ''); save(); L.render(); }));
+    const add = drop => { if (o.kind === 'bar' && o.fit > c.ID - 0.1){ d.problem = 'nofit'; note('Bar: it did not fit in the 50-mL cylinder. Switched to the 100-mL cylinder.'); L.say('The bar is too wide to go through the opening of the 50-mL cylinder.', 'warn'); save(); L.render(); return; }
       d.added = true; d.how = drop ? 'drop' : 'slide'; d.splash = drop ? +(o.kind === 'bar' ? rnd(0.5, 1.6) : rnd(0.3, 0.9)).toFixed(2) : 0;
-      d.bubbles = +(o.kind === 'bar' ? rnd(0.2, 0.6) : rnd(0.5, 1.2)).toFixed(2);
+      d.bubbles = +(o.kind === 'bar' ? rnd(0.2, 0.6) : rnd(0.5, 1.2)).toFixed(3);
       const lvl = levelAfter(d, o, c);
       if (lvl > c.N) d.problem = 'over'; else if (!covered(d, o, c)) d.problem = 'uncovered'; else d.problem = '';
-      if (drop) note(o.kind === 'bar' ? 'Bar: dropped straight into the cylinder; water splashed out.' : 'Shot: dumped in all at once; water splashed out.');
-      const msgs = {over: 'The water rose above the top line, so you cannot read the volume.', uncovered: `The top of ${nm} sticks out of the water. The part above the water is not pushing any water aside.`};
-      L.say((drop ? (o.kind === 'bar' ? 'Splash. Water jumped out of the cylinder, and a dropped bar can crack the glass bottom (this one held). ' : 'Splash. Some water jumped out of the cylinder. ') : (o.kind === 'bar' ? 'The bar slid gently to the bottom. ' : 'The shot slid in quietly. ')) +
-        (d.problem ? msgs[d.problem] : 'Look closely: air bubbles cling to ' + (o.kind === 'bar' ? 'the bar.' : 'the pellets and are trapped between them.')), d.problem || drop ? 'warn' : ''); save(); L.render(); };
+      if (drop) note(o.kind === 'bar' ? 'Bar: dropped into the cylinder. Water splashed out.' : 'Shot: poured in fast. Water splashed out.');
+      const msgs = {over: 'The water rose above the top line, so you cannot read the volume.', uncovered: `The top of ${nm} sticks out of the water.`};
+      L.say((drop ? (o.kind === 'bar' ? 'Splash. Water jumped out of the cylinder. Careful: a dropped bar can crack the glass bottom (this one held). ' : 'Splash. Some water jumped out of the cylinder. ') : (o.kind === 'bar' ? 'The bar slid gently to the bottom. ' : 'The shot slid in quietly. ')) +
+        (d.problem ? msgs[d.problem] : 'Look closely. Air bubbles cling to ' + (o.kind === 'bar' ? 'the bar.' : 'the pellets and are trapped between them.')), ''); save(); L.render(); };
     on('addT', () => add(false)); on('addD', () => add(true));
-    on('redo', () => { const n = d.problem === 'nofit' ? 100 : 0; if (d.problem === 'over') note(`${which === 'bar' ? 'Bar' : 'Shot'}: the level went past the top line; started the displacement over.`); if (d.problem === 'uncovered') note(`${which === 'bar' ? 'Bar' : 'Shot'}: not covered by water; started the displacement over.`);
+    on('redo', () => { const n = d.problem === 'nofit' ? 100 : 0; if (d.problem === 'over') note(`${which === 'bar' ? 'Bar' : 'Shot'}: the level went past the top line. Started the displacement over.`); if (d.problem === 'uncovered') note(`${which === 'bar' ? 'Bar' : 'Shot'}: not covered by water; started the displacement over.`);
       Object.assign(d, freshDisp(), {cyl: n}); L.say(n ? '100-mL graduated cylinder on the bench. Start again with fresh water.' : 'Dried off and ready to start again.', ''); save(); L.render(); });
-    on('any', () => { d.anyway = true; note(`${which === 'bar' ? 'Bar' : 'Shot'}: final volume read while part of it stuck out of the water.`); L.say('Air bubbles cling to the object too.', 'warn'); save(); L.render(); });
-    on('rod', () => { d.rod = true; d.bub = true; d.bubbles = +(o.kind === 'bar' ? rnd(0, 0.04) : rnd(0.02, 0.08)).toFixed(3); L.say('You tapped and stirred gently with the glass rod. The bubbles rose and popped.', 'ok'); save(); L.render(); });
+    on('any', () => { d.anyway = true; note(`${which === 'bar' ? 'Bar' : 'Shot'}: final volume read while part of it stuck out of the water.`); L.say('Air bubbles cling to the object too.', ''); save(); L.render(); });
+    /* even after a careful stir a few tiny bubbles stay (more between pellets): realistic scatter that a careful student still has */
+    on('rod', () => { d.rod = true; d.bub = true; d.bubbles = +(o.kind === 'bar' ? rnd(BUB_LEFT.bar[0], BUB_LEFT.bar[1]) : rnd(BUB_LEFT.shot[0], BUB_LEFT.shot[1])).toFixed(3); L.say('You tapped and stirred gently with the glass rod. The bubbles rose and popped.', ''); save(); L.render(); });
     on('noRod', () => { d.bub = true; note(`${which === 'bar' ? 'Bar' : 'Shot'}: air bubbles were left on it when the final volume was read.`); L.say('The bubbles are still there.', ''); save(); L.render(); });
     on('rFin', () => L.readScale({title: `Final volume (${d.cyl}-mL cylinder)`, value: reading(d.cyl, levelAfter(d, o, c)), unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1}, (raw, v, info) => {
-      d.final = raw; if (info.parallax) note(`${which === 'bar' ? 'Bar' : 'Shot'}: final volume read with the eye off level (parallax).`); L.say(`Final volume: <b>${esc(raw)} mL</b>.`, 'ok'); save(); L.render(); }));
-    on('cln', () => { d.clean = true; L.say(which === 'bar' ? 'Water poured out and the bar dried. (Never push a paper towel into the cylinder.)' : 'Water poured off and the shot dried with a paper towel, ready for the return-metal container.', 'ok'); save(); L.render(); }); };
+      d.final = raw; if (info.parallax) note(`${which === 'bar' ? 'Bar' : 'Shot'}: final volume read with the eye off level (parallax).`); L.say(`Final volume: <b>${esc(raw)} mL</b>.`, ''); save(); L.render(); }));
+    on('cln', () => { d.clean = true; L.say(which === 'bar' ? 'Water poured out and the bar dried. (Never push a paper towel into the cylinder.)' : 'Water poured off and the shot dried with a paper towel, ready for the return-metal container.', ''); save(); L.render(); }); };
   return {steps, ctl, wire}; }
 const doneDb = () => !!(S().db.final && S().db.clean);
 function renderDisp(el){ const P = dispPart('bar');
   el.innerHTML = `<h2>💧 Volume by displacement</h2><p class="tip">Volume of the bar = final water volume − initial water volume.</p>
-   <div class="bench"><div class="scene">${sceneCyl('bar')}</div><div class="ctl">${stepsHTML(P.steps)}${P.ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
-   ${notebook()}${doneDb() ? fb('✅ Displacement done.', 'good') + L.nextBtn('shot', 'Aluminum shot') : ''}`; P.wire();
+   <div class="bench"><div class="scene">${sceneCyl('bar')}</div><div class="ctl">${stepsHTML(P.steps)}${P.ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
+   ${notebook()}${doneDb() ? fb('✅ Displacement done.', 'good') + L.nextBtn('shot', 'Go to the aluminum shot') : ''}`; P.wire();
   barDrag(el.querySelector('.scene'));
   L.scene(el.querySelector('.scene'), [{box: [360, 104, 50, 162], label: 'Glass rod', tap: '#rod'}]); }
 /* hands-on: drag the bar to the mouth of the cylinder. Slow and gentle = tilt and slide it in; a fast toss = dropped straight in (splash).
@@ -338,20 +363,21 @@ function renderShot(el){ const s = S(), sh = s.shot, e = s.env; let ctl = '', ba
   if (!sh.mass){ bal = true; scene = 'bal';
     BALS.onRecord = (raw, v, info) => { const B = L.balanceState('shot');
       if (B.tare > e.boat + 0.3){ sh.g = 0; B.recent = []; L.say('The balance was tared with shot in the boat, so the display no longer shows the shot. Pour the shot back, tare with the empty boat, and scoop again.', 'warn'); save(); L.render(); return; }
-      if (sh.g < 10 || sh.g > 30) return L.say(`The procedure asks for 10 to 30 g of shot.`, 'warn');
+      if (v < 10 || v > 30) return L.say(`The procedure asks for 10 to 30 g of shot. The display shows ${esc(raw)} g.`, 'warn');
       sh.boatIn = Math.abs(B.tare - e.boat) > 0.05; if (sh.boatIn) note('Aluminum shot: the balance was not tared with the empty weighing boat, so the recorded mass includes the boat.');
-      if (info.doors === 'open') note('Shot mass recorded with the balance doors open (last digit unsteady).'); sh.mass = raw; offPan('shot'); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); };
+      if (info.doors === 'open') note('Shot mass recorded with the balance doors open (last digit unsteady).'); sh.mass = raw; offPan('shot'); L.say(`Recorded <b>${raw} g</b>.`, ''); save(); L.render(); };
     ctl = L.balanceHTML(BALS); const B = L.balanceState('shot');
-    if (B.on) ctl += `<div class="btnrow"><button class="btn ${sh.g < 10 ? 'go' : ''}" id="scoop">Scoop shot into the boat</button><button class="btn" id="less" ${sh.g > 0 ? '' : 'disabled'}>Take a few pellets out</button></div>`;
-    wire = () => { on('scoop', () => { sh.g = +(sh.g + rnd(4, 7)).toFixed(4); L.balanceState('shot').recent = []; L.say(sh.g > 30 ? 'That is more than 30 g. Take a few pellets out.' : 'Shot added to the boat.', sh.g > 30 ? 'warn' : ''); save(); L.render(); });
+    if (B.on) ctl += `<div class="btnrow"><button class="btn" id="scoop">Scoop shot into the boat</button><button class="btn" id="less" ${sh.g > 0 ? '' : 'disabled'}>Take a few pellets out</button></div>`;
+    wire = () => { on('scoop', () => { sh.g = +(sh.g + rnd(4, 7)).toFixed(4); L.balanceState('shot').recent = []; L.say('Shot added to the boat.', ''); save(); L.render(); });
       on('less', () => { sh.g = Math.max(0, +(sh.g - rnd(0.6, 1.6)).toFixed(4)); L.balanceState('shot').recent = []; save(); L.render(); }); }; }
-  else if (!sh.shape){ scene = 'bal'; ctl = `<div class="grp">Shape</div>${chips('Shape', SHOT_SHAPES, sh.selS)}<div class="grp">Color</div>${chips('Color', COLORS, sh.selC)}<div class="btnrow"><button class="btn go" id="appS">Record the appearance</button></div>`;
+  else if (!sh.shape){ scene = 'bal'; ctl = `<div class="grp">Shape</div>${chips('Shape', SHOT_SHAPES, sh.selS)}<div class="grp">Color</div>${chips('Color', COLORS, sh.selC)}<div class="btnrow"><button class="btn" id="appS">Record the appearance</button></div>`;
     wire = () => { el.querySelectorAll('[data-chip]').forEach(c => c.onclick = () => { if (c.dataset.chip === 'Shape') sh.selS = c.dataset.v; else sh.selC = c.dataset.v; save(); L.render(); });
-      on('appS', () => { if (!sh.selS || !sh.selC) return L.say('Choose one shape and one color.', 'bad'); if (sh.selS !== SHOT_SHAPES[0]) return L.say('Look at the shot again: what shape are the pieces?', 'warn');
-        if (!METALS.al.col.includes(sh.selC)) return L.say('Look at the color of the shot again.', 'warn'); sh.shape = 'Small irregular pellets'; sh.color = sh.selC; save(); L.render(); }); }; }
+      on('appS', () => { if (!sh.selS || !sh.selC) return L.say('Choose one shape and one color.', '');
+        sh.shapeOK = sh.selS === SHOT_SHAPES[0]; sh.colOK = METALS.al.col.includes(sh.selC); if (!sh.shapeOK || !sh.colOK) note(`Aluminum shot: recorded the appearance as "${sh.selS.toLowerCase()}, ${sh.selC.toLowerCase()}".`);
+        sh.shape = sh.selS; sh.color = sh.selC; L.say(`Recorded: ${esc(sh.shape.toLowerCase())}, ${esc(sh.color.toLowerCase())}.`, ''); save(); L.render(); }); }; }
   else { ctl = P.ctl; wire = P.wire; }
   el.innerHTML = `<h2>⚪ Aluminum shot</h2><p class="tip">Pure aluminum pellets: a known metal to compare with your bar.</p>
-   <div class="bench"><div class="scene">${scene === 'bal' ? sceneShotBal() : sceneCyl('shot')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   <div class="bench"><div class="scene">${scene === 'bal' ? sceneShotBal() : sceneCyl('shot')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${notebook()}${doneShot() ? fb('✅ The aluminum shot is measured.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (bal) L.wireBalance(BALS, L.render); wire(); }
 
@@ -401,22 +427,13 @@ const CALC = {
     choiceHint: 'Find the density in the table that is closest to your bar’s density (within about 3 % also counts).', hints: () => [`Your bar’s density: ${esc(S().calc.v.dbar)} g/cm³. Look in the References table for the closest value.`]}};
 const KEYS = Object.keys(CALC);
 const calcDone = () => L.calcAll(KEYS);
-function detective(){ const s = S(), e = s.env, m = METALS[e.metal], d = D();
-  return `<div class="panel"><h3>🕵️ Lab detective: what was really there</h3><div class="tablewrap"><table class="t">
-   <tr><td>Bar ${esc(e.uid)} was</td><td><b>${m.n}</b> (this piece: ${e.rhoTrue.toFixed(2)} g/cm³)</td></tr>
-   <tr><td>True mass of the bar</td><td>${e.mass.toFixed(4)} g</td></tr><tr><td>True volume of the bar</td><td>${e.V.toFixed(2)} cm³ (your displacement: ${esc(s.calc.v.vdisp)} mL)</td></tr>
-   <tr><td>Rounded edges</td><td>The bar’s edges are slightly rounded, so its real volume is about ${(e.round * 100).toFixed(1)} % less than its outside dimensions suggest.</td></tr>
-   <tr><td>Ruler line-up</td><td>${(() => { const st = barStart(); return Math.abs(st) < 0.005 ? 'The bar’s end sat on the 0 line, so the ruler readings were the real lengths.' : `The bar’s end sat ${(Math.abs(st) * 10).toFixed(1)} mm ${st < 0 ? 'before' : 'past'} the 0 line${Math.abs(st + e.off) < 0.03 ? ' (at the end of the ruler)' : ''}, so each length read ${(Math.abs(st) * 10).toFixed(1)} mm ${st < 0 ? 'short' : 'long'}.`; })()}</td></tr>
-   <tr><td>Aluminum shot</td><td>${s.shot.g.toFixed(4)} g of pure aluminum, ${(s.shot.g / e.alRho).toFixed(2)} cm³ (2.70 g/cm³)</td></tr>
-   <tr><td>Your technique notes</td><td>${s.notes.length ? esc(s.notes.join(' ')) : 'Careful work: nothing unusual.'}</td></tr></table></div>
-   <p class="tip">Your bar density was ${((d.db_ - e.rhoTrue) / e.rhoTrue * 100).toFixed(1)} % from the true value. Within a few percent is normal for a ruler and a graduated cylinder.</p></div>`; }
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length; const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own data. Keep track of significant figures; 1 mL = 1 cm³. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own data. Keep track of significant figures. 1 mL = 1 cm³. <span class="pill">${n}/${KEYS.length}</span></p>
    ${g('Volume of the bar', ['vdim', 'vdisp'])}
    ${L.calcAll(['vdim', 'vdisp']) ? g('Comparing the two volumes', ['pd']) : fb('Finish both volumes first.', 'info')}
    ${L.cdone('pd') ? g('Densities', ['dbar', 'vshot', 'dshot']) : ''}
    ${L.calcAll(['dbar', 'vshot', 'dshot']) ? g('What is the bar made of?', ['canal', 'metal']) : ''}
-   ${calcDone() ? fb('✅ All calculations done.', 'good') + detective() + L.nextBtn('q', 'Answer the questions') : ''}`;
+   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Go to the questions') : ''}`;
   L.wireCalc(el); }
 
 /* ---------------- questions ---------------- */
@@ -424,20 +441,55 @@ const reEsc = x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const numRe = x => x ? new RegExp('(^|[^0-9])' + reEsc(String(x).replace(/^-/, '')) + '(?![0-9])') : /$^/;
 function QUESTIONS(){ const v = S().calc.v, pdv = +v.pd, bigger = +v.vdim > +v.vdisp ? 'larger' : +v.vdim < +v.vdisp ? 'smaller' : 'the same'; const isAl = v.canal === CAN[0];
   return [
-  {t: 'Comparing the two volumes', q: 'How does the bar’s volume measured by dimensions compare to its volume measured by displacement? Use complete sentences, mention both volumes, and the percent difference.',
-   hint: `Your volumes: ${esc(v.vdim || '…')} cm³ by dimensions and ${esc(v.vdisp || '…')} mL by displacement; % difference ${esc(v.pd || '…')} %. Is the difference small? Which is larger?`,
+  {t: 'Comparing the two volumes', q: 'You found the volume of your bar two ways: from its dimensions and by displacement. How close are the two volumes? Answer in complete sentences. Give both volumes and the percent difference.',
+   hint: `Your volumes: ${esc(v.vdim || '…')} cm³ by dimensions and ${esc(v.vdisp || '…')} mL by displacement. Your percent difference: ${esc(v.pd || '…')} %. Is the difference small? Which volume is larger?`,
    ideas: [['Gives the volume by dimensions', numRe(v.vdim)], ['Gives the volume by displacement', numRe(v.vdisp)], ['Gives the percent difference', numRe(v.pd)], ['Says how well they agree or which is larger', /close|agree|similar|larger|bigger|greater|smaller|less|higher|lower|differ/i]],
-   sample: `The volume of my bar from its dimensions was ${v.vdim} cm³ and the volume by water displacement was ${v.vdisp} mL, which is the same as ${v.vdisp} cm³. The dimension volume was ${bigger} than the displacement volume, and the percent difference was ${v.pd} %, so the two methods agree ${Math.abs(pdv) < 5 ? 'well' : 'only roughly'}. Small differences come from estimating each length to 0.01 cm, reading the cylinder to 0.1 mL, and the slightly rounded edges of the bar.`},
-  {t: 'Could the bar be aluminum?', q: 'Compare the density of the aluminum shot to the density of your metal bar. Could your bar be made of aluminum? Why or why not? If it is not aluminum, what could the metal be?',
-   hint: `Your bar: ${esc(v.dbar || '…')} g/cm³. Your aluminum shot: ${esc(v.dshot || '…')} g/cm³. Density is a property of the substance, not of the size or shape of the piece.`,
+   sample: `From its dimensions, my bar had a volume of ${v.vdim} cm³. By water displacement, its volume was ${v.vdisp} mL, which is the same as ${v.vdisp} cm³. ${bigger === 'the same' ? 'The two volumes were the same.' : `The dimension volume was ${bigger} than the displacement volume.`} The percent difference was ${v.pd} %, so the two methods agree ${Math.abs(pdv) < 5 ? 'well' : 'only roughly'}. Small differences come from estimating each length to 0.01 cm and reading the cylinder to 0.1 mL. The edges of the bar are also slightly rounded.`},
+  {t: 'Could the bar be aluminum?', q: 'Is your bar made of aluminum? Use the density of your aluminum shot and the density of your bar to decide, and explain why. If the bar is not aluminum, which metal could it be?',
+   hint: `Your bar: ${esc(v.dbar || '…')} g/cm³. Your aluminum shot: ${esc(v.dshot || '…')} g/cm³. Density belongs to the substance. It does not depend on the size or shape of the piece.`,
    ideas: [['Says whether the bar could be aluminum', /alumin/i], ['Gives both densities', new RegExp(numRe(v.dbar).source + '[\\s\\S]*' + numRe(v.dshot).source + '|' + numRe(v.dshot).source + '[\\s\\S]*' + numRe(v.dbar).source)],
      ['Explains with density (same substance, same density)', /densit[^.]*(same|similar|close|differ|match|higher|lower|greater|less|property|characteristic|identif)/i], ...(isAl ? [] : [['Names a likely metal', new RegExp(reEsc(v.metal || 'zzz').replace(/\s+/g, '\\s*'), 'i')]])],
-   sample: isAl ? `My bar had a density of ${v.dbar} g/cm³ and the aluminum shot had a density of ${v.dshot} g/cm³. These densities are very close, and density does not depend on the size or shape of a sample, so my bar could be made of aluminum.`
-     : `My bar had a density of ${v.dbar} g/cm³, but the aluminum shot had a density of ${v.dshot} g/cm³. Density is a characteristic property, so a piece of aluminum of any shape should have the same density as the shot. My bar’s density is much ${+v.dbar > +v.dshot ? 'higher' : 'lower'}, so it cannot be aluminum. Its density is closest to ${v.metal} in the table, so the bar is most likely ${v.metal}.`}]; }
+   sample: isAl ? `My bar had a density of ${v.dbar} g/cm³. The aluminum shot had a density of ${v.dshot} g/cm³. These are very close. Density does not depend on size or shape, so the same metal has the same density. So my bar could be made of aluminum.`
+     : `My bar had a density of ${v.dbar} g/cm³, but the aluminum shot had a density of ${v.dshot} g/cm³. Density is a property of the substance. Any piece of aluminum should have about the same density as the shot. My bar’s density is much ${+v.dbar > +v.dshot ? 'higher' : 'lower'}, so it cannot be aluminum. Its density is closest to ${v.metal} in the table. So my bar is most likely ${v.metal}.`}]; }
 const qDone = () => L.discDone(QUESTIONS());
-function renderQ(el){ const Q = QUESTIONS();
-  el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${qDone() ? fb('✅ Both answered.', 'good') + L.nextBtn('report', 'Make my report') : ''}</div>`;
-  L.wireDisc(el, Q, () => { $('qNext').innerHTML = qDone() ? fb('✅ Both answered.', 'good') + L.nextBtn('report', 'Make my report') : ''; L.wireGo($('qNext')); }); }
+function renderQ(el){ const Q = QUESTIONS(), nx = () => qDone() ? fb('✅ Both answered.', 'good') + L.nextBtn('det', 'Go to the Lab detective') : '';
+  el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${nx()}</div>`;
+  L.wireDisc(el, Q, () => { $('qNext').innerHTML = nx(); L.wireGo($('qNext')); }); }
+
+/* ---------------- Lab detective ---------------- */
+function techList(){ const s = S(), b = s.bar, sh = s.shot, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad]);
+  chk(b.align === 'zero', 'Bar lined up on the ruler’s 0 line', b.align === 'edge' ? 'Bar lined up with the end of the ruler, not the 0 line' : 'Bar lined up off the 0 line');
+  chk(!has(/^Ruler: the bar was lined up while looking from the side/), 'Looked straight down when lining up the bar', 'Lined up the bar while looking from the side');
+  chk(!has(/^Ruler, .*misread/), 'Ruler readings recorded as they looked', 'A ruler reading was far from the bar’s end (a misread)');
+  chk(!has(/doors open/), 'Balance doors closed for every weighing', 'Balance doors open for a weighing');
+  chk(!sh.boatIn, 'Balance tared with the empty weighing boat', 'Balance not tared with the empty boat');
+  chk(b.shapeOK !== false && b.colOK !== false && sh.shapeOK !== false && sh.colOK !== false, 'Appearance recorded as it looks', 'An appearance does not match the metal');
+  chk(s.db.how !== 'drop' && s.ds.how !== 'drop', 'Bar slid in and shot poured in slowly', 'Bar dropped in or shot poured in fast (splash)');
+  chk(!has(/stuck out of the water/), 'Water covered the bar and the shot', 'Read a volume with part of the object out of the water');
+  chk(s.db.rod && s.ds.rod, 'Air bubbles stirred off with the glass rod', 'Air bubbles left on the bar or the shot');
+  chk(!has(/(initial|final) volume read with the eye off level|Final volume.*misread|Initial volume.*misread/), 'Cylinder read at eye level', 'Cylinder read with the eye off level, or misread');
+  return T; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique: ${T.filter(x => x[0]).length} of ${T.length}.</p>`; };
+function detHTML(){ const s = S(), e = s.env, b = s.bar, m = METALS[e.metal], d = D(), st = barStart();
+  const dimT = k => trueDim(e, k), ext = isRect() ? e.L * e.h * e.w : Math.PI * e.d * e.d / 4 * e.L;
+  const dispNote = (dd, nm) => { const o = []; if (dd.splash > 0) o.push(`${dd.splash.toFixed(2)} mL splashed out (reads low)`); if (dd.bubbles > 0.005) o.push(`${dd.bubbles.toFixed(2)} mL of air stayed on ${nm} (reads high)`); if (dd.anyway) o.push(`part of ${nm} was out of the water (reads low)`); return o.length ? o.join(', and ') : 'nothing extra'; };
+  const dRows = DIMS().map(([k, lab]) => `<tr><td>${esc(lab)}</td><td>${esc(b.dims[k] || '—')} cm</td><td>${dimT(k).toFixed(3)} cm. With your line-up, its far end sat at ${(st + dimT(k)).toFixed(3)} cm on the ruler.</td></tr>`).join('');
+  return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>What was really there</th></tr>
+   <tr><td>Bar ${esc(e.uid)}</td><td>${esc(s.calc.v.metal || '—')}</td><td><b>${m.n}</b> (this piece: ${e.rhoTrue.toFixed(2)} g/cm³)</td></tr>
+   <tr><td>Shape and color</td><td>${esc(b.shape)}, ${esc((b.color || '').toLowerCase())}</td><td>${e.shape === 'rect' ? 'Rectangular prism' : 'Cylinder'}, ${m.word}</td></tr>
+   <tr><td>Mass of the bar</td><td>${esc(b.mass)} g</td><td>${e.mass.toFixed(4)} g</td></tr>
+   <tr><td>Ruler line-up</td><td>${b.align === 'zero' ? 'On the 0 line' : b.align === 'edge' ? 'At the end of the ruler' : 'Where you left it'}</td><td>${Math.abs(st) < 0.0005 ? 'The bar’s end sat on the 0 line.' : `The bar’s end sat ${(Math.abs(st) * 10).toFixed(2)} mm ${st < 0 ? 'before' : 'past'} the 0 line, so each length reads that much ${st < 0 ? 'short' : 'long'}.`}</td></tr>
+   ${dRows}
+   <tr><td>Volume from the outside dimensions</td><td>${L.cv('vdim')} cm³</td><td>${ext.toFixed(3)} cm³. The edges are slightly rounded, so the real volume is ${(e.round * 100).toFixed(1)} % less.</td></tr>
+   <tr><td>Volume by displacement</td><td>${L.cv('vdisp')} mL</td><td>${e.V.toFixed(3)} cm³ is the real volume. In your cylinder: ${dispNote(s.db, 'the bar')}.</td></tr>
+   <tr><td>Aluminum shot: mass</td><td>${esc(s.shot.mass)} g</td><td>${s.shot.g.toFixed(4)} g of shot${s.shot.boatIn ? ' (your mass also includes the boat)' : ''}</td></tr>
+   <tr><td>Aluminum shot: volume</td><td>${L.cv('vshot')} mL</td><td>${(s.shot.g / e.alRho).toFixed(3)} cm³. In your cylinder: ${dispNote(s.ds, 'the shot')}.</td></tr>
+   <tr><td>Density of the shot</td><td>${L.cv('dshot')} g/cm³</td><td>${e.alRho.toFixed(2)} g/cm³ (aluminum, 2.70)</td></tr></table></div>
+   <p class="tip">Your bar density was ${(x => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1))((d.db_ - e.rhoTrue) / e.rhoTrue * 100)} % from the true value. Within a few percent is normal for a ruler and a graduated cylinder. In real FCC CHEM 3A classes (2026), 8 of every 10 students had a percent difference between −19 % and +7 %, and an aluminum-shot density between 2.43 and 2.73 g/cm³.</p>
+   ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
+function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here is what was really on your bench, and what your technique did to your numbers.</p>${detHTML()}
+   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;
@@ -451,8 +503,8 @@ function dataHTML(){ const s = S(), b = s.bar, db = s.db, ds = s.ds, sh = s.shot
   <tr><th colspan="2">Mass and appearance of the aluminum shot</th></tr><tr><td>Mass</td><td>${esc(sh.mass)} g</td></tr><tr><td>Shape</td><td>${esc(sh.shape)}</td></tr><tr><td>Color</td><td>${esc(sh.color)}</td></tr>
   <tr><th colspan="2">Water displacement of the aluminum shot (${ds.cyl}-mL graduated cylinder)</th></tr><tr><td>Initial water volume</td><td>${esc(ds.init)} mL</td></tr><tr><td>Final water volume</td><td>${esc(ds.final)} mL</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
-function calcHTML(){ const s = S(), b = s.bar, e = s.env, m = METALS[e.metal];
-  return L.reportHeader('Results & Questions') + `<section><h2>RESULTS</h2><p>
+function calcHTML(){ const s = S(), b = s.bar;
+  return L.reportHeader('Results and Questions') + `<section><h2>RESULTS</h2><p>
   <b>1. Volume of the bar from its dimensions:</b> ${isRect() ? `V = l × w × h = ${esc(b.dims.l)} cm × ${esc(b.dims.w)} cm × ${esc(b.dims.h)} cm` : `V = πr²h = π × (${esc(b.dims.d)} cm ÷ 2)² × ${esc(b.dims.l)} cm`} = <b>${cv('vdim')} cm³</b>${SA('vdim')}<br>
   <b>2. Volume of the bar by water displacement:</b> ${esc(s.db.final)} mL − ${esc(s.db.init)} mL = <b>${cv('vdisp')} mL</b>${SA('vdisp')}<br>
   <b>3. % Difference</b> = (volume from dimensions − volume by displacement) ÷ volume by displacement × 100 = (${cv('vdim')} − ${cv('vdisp')}) ÷ ${cv('vdisp')} × 100 = <b>${cv('pd')} %</b>${SA('pd')}<br>
@@ -462,58 +514,77 @@ function calcHTML(){ const s = S(), b = s.bar, e = s.env, m = METALS[e.metal];
   <b>7. Could the bar be aluminum?</b> ${cv('canal')}${SA('canal')}. Most likely metal: <b>${cv('metal')}</b>${SA('metal')}</p>
   <table><tr><th>Result</th><th>Value</th></tr><tr><td>Volume by dimensions</td><td>${cv('vdim')} cm³</td></tr><tr><td>Volume by displacement</td><td>${cv('vdisp')} mL</td></tr><tr><td>% Difference</td><td>${cv('pd')} %</td></tr>
   <tr><td>Density of the bar</td><td>${cv('dbar')} g/cm³</td></tr><tr><td>Density of the aluminum shot</td><td>${cv('dshot')} g/cm³</td></tr><tr><td>Most likely metal</td><td>${cv('metal')}</td></tr></table></section>
-  ${L.answersHTML(QUESTIONS())}
-  <section><h2>Lab detective (shown after the calculations)</h2><p>Bar ${esc(e.uid)} was ${m.n} (${e.rhoTrue.toFixed(2)} g/cm³ for this piece); true volume ${e.V.toFixed(2)} cm³; edges rounded by about ${(e.round * 100).toFixed(1)} % of its volume.</p></section>`; }
+  ${L.answersHTML(QUESTIONS())}${calcDone() && qDone() ? `<section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>` : ''}`; }
 
 L.setCalc(CALC);
 L.start({id: '1a', code: 'Exp 1a', title: 'Making Measurements', key: 'chem3a.1a.v1', source: 'CHEM 3A Lab Manual (department and Dr. Dan editions)',
   blurb: 'Measure an unknown metal bar with a balance, a ruler and a graduated cylinder, compare two ways of finding its volume, and use density to decide what metal it is.', fresh,
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Metal densities: the lab manual’s density table, except cast iron (7.2 g/cm³) and tin (7.3 g/cm³), which use Dr. Dan’s values. The printed manual lists 6.7 and 5.8.',
+    'Bar sizes and the comparison ranges in the Lab detective: FCC CHEM 3A class data (MyOpenMath data reports, Summer and Fall 2026; class ranges only, no student data).'],
   stations: [
     {id: 'bar', title: 'The metal bar', short: 'ID, mass, dimensions', done: doneBar, open: () => true, render: renderBar},
     {id: 'disp', title: 'Displacement', short: 'Volume of the bar', done: doneDb, open: doneBar, render: renderDisp},
     {id: 'shot', title: 'Aluminum shot', short: 'Mass and volume', done: doneShot, open: doneDb, render: renderShot},
     {id: 'calc', title: 'Calculations', short: 'Volumes, % difference, density', done: calcDone, open: doneShot, render: renderCalc},
     {id: 'q', title: 'Questions', short: 'Compare and identify', done: qDone, open: calcDone, render: renderQ},
+    {id: 'det', title: 'Lab detective', short: 'What was really there', done: () => !!S().detSeen && calcDone() && qDone(), open: () => calcDone() && qDone(), render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => calcDone() && qDone(), render: el => L.reportStation(el)}],
-  report: {data: dataHTML, calc: calcHTML, summary: () => `Bar ${S().bar.id}: ${S().calc.v.dbar} g/cm3 (${S().calc.v.metal}); Al shot ${S().calc.v.dshot} g/cm3; %diff ${S().calc.v.pd}`,
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Bar ${S().bar.id}: ${S().calc.v.dbar} g/cm³ (${S().calc.v.metal}); Al shot ${S().calc.v.dshot} g/cm³; percent difference ${S().calc.v.pd} %`,
     payload: () => ({env: S().env, bar: S().bar, db: S().db, ds: S().ds, shot: S().shot, calc: S().calc.v, as: S().calc.as, ans: S().ans, ansAssist: S().ansAssist, notes: S().notes})},
   refs: `<div class="ref"><b>Volume</b><br>Rectangular prism: V = l × w × h<br>Cylinder: V = πr²h (r = diameter ÷ 2)<br>Displacement: V = final volume − initial volume<br>1 mL = 1 cm³</div>
    <div class="ref"><b>% Difference</b><br>(volume from dimensions − volume by displacement) ÷ volume by displacement × 100</div>
    <div class="ref"><b>Density</b> = mass ÷ volume</div>
    <div class="ref"><b>Densities of metals (g/cm³)</b><table>${TABLE.map(([n, r]) => `<tr><td>${n}</td><td>${r === 2.70 ? '2.70' : r.toFixed(1)}</td></tr>`).join('')}</table><small>Aluminum: compare with the shot you measure (accepted value 2.70).</small></div>
    <div class="ref"><b>Reading instruments</b><br>Balance: record every digit shown.<br>Ruler and cylinder: estimate one digit past the smallest line (0.01 cm, 0.1 mL).</div>`,
-  sources: '<p>Procedure and report follow Exp 1a in the FCC CHEM 3A Lab Manual (Fall 2026). Bars are made of real metals with real densities and slightly rounded edges. The cylinders have real bore sizes, so a wide bar will not fit a 50-mL cylinder and a tall one needs enough water to be covered. Splashes, trapped air bubbles, a mis-aligned ruler and an untared boat change your data the way they would at the bench.</p>',
+  sources: '<p>This lab follows Exp 1a in the CHEM 3A Lab Manual. Each bar is a real metal with its real density. Its edges are slightly rounded, like a real bar. The cylinders are real sizes, so a wide bar will not fit in the 50-mL cylinder, and a tall bar needs enough water to cover it. A splash, air bubbles, a bar that is not lined up on the ruler, or a boat you did not tare all change your data, just like at the bench.</p>',
   videos: [{id: 'p1vMT2wxsBc', title: 'Density by the displacement method (Dr. Dan)'}, {id: 'USaNyE1y6gE', title: 'What is density? (Dr. Dan)'}, {id: 'c3m2L5Ni3wk', title: 'Significant figures (Dr. Dan)'}]});
 (function(){ const u = parseU(), e = S().env; if ((u.m && e.metal !== u.m) || (u.s && e.shape !== u.s)) L.fresh(); })();
 
 /* ---------------- self test ---------------- */
-window.selfTest = () => { const P = [], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
-  const envT = {cal: {50: 0.003, 100: -0.003}, alRho: 2.70};
+/* careful bot: lines the bar up on the 0 line (the real end still shifts up to ±ALIGN_JIT), reads each scale within its estimated
+   digit, slides the bar in and stirs off the bubbles (BUB_LEFT stays). Its results must show a real spread but stay inside the class
+   bands (MyOpenMath FA26/SU26, p10 to p90): percent difference −19 to +7.3 %, aluminum-shot density 2.43 to 2.73 g/cm³. */
+function carefulRun(mk, shape, envT){ const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+  const g = Object.assign({metal: mk, shape}, genBar(mk, shape)), o = barObj(g), c = o.fit < CYL[50].ID - 0.1 ? CYL[50] : CYL[100], jit = rnd(-ALIGN_JIT, ALIGN_JIT);
+  const dims = (shape === 'rect' ? [g.L, g.h, g.w] : [g.L, g.d]).map(x => r2(x + jit + rnd(-0.01, 0.01)));
+  const vdim = shape === 'rect' ? dims[0] * dims[1] * dims[2] : Math.PI * (dims[1] / 2) ** 2 * dims[0];
+  const water = (c.A - o.Ac) * o.L + 4, d = {water, splash: 0, bubbles: rnd(BUB_LEFT.bar[0], BUB_LEFT.bar[1])}, n = c === CYL[50] ? 50 : 100;
+  const vi = r1(reading(n, water, envT) + rnd(-0.1, 0.1)), vf = r1(reading(n, levelAfter(d, o, c), envT) + rnd(-0.1, 0.1)), vd = vf - vi;
+  const sg = rnd(10, 30), so = shotObj(sg, envT), sd = {water: 20, splash: 0, bubbles: rnd(BUB_LEFT.shot[0], BUB_LEFT.shot[1])};
+  const si = r1(reading(50, 20, envT) + rnd(-0.1, 0.1)), sf = r1(reading(50, levelAfter(sd, so, CYL[50]), envT) + rnd(-0.1, 0.1));
+  return {g, c, o, d, vdim, vd, pd: (vdim - vd) / vd * 100, dens: g.mass / vd, dshot: sg / (sf - si)}; }
+window.carefulRun = carefulRun;
+window.selfTest = () => { const P = [], envT = {cal: {50: rnd(-0.004, 0.004), 100: rnd(-0.004, 0.004)}, alRho: 2.70}, PD = [], DS = [];
   for (const mk of Object.keys(METALS)) for (const shape of ['rect', 'cyl']) for (let i = 0; i < 25; i++){
-    const g = Object.assign({metal: mk, shape}, genBar(mk, shape)), o = barObj(g), c100 = CYL[100], c = o.fit < CYL[50].ID - 0.1 ? CYL[50] : c100; /* small class-size bars go in the 50-mL cylinder */
+    const R = carefulRun(mk, shape, envT), {g, c, o, d} = R, c100 = CYL[100];
     if (g.mass >= 205) P.push(`${mk}: mass ${g.mass}`); if (o.fit > c100.ID - 0.1) P.push(`${mk} ${shape}: too wide`); if (g.V < 3.5 || g.V > 10.5) P.push(`${mk}: volume ${g.V}`);
-    const water = (c.A - o.Ac) * o.L + 4; if (water + g.V > c.N - 1) P.push(`${mk}: cannot be covered in 100 mL`);
-    /* careful technique */
-    const dims = shape === 'rect' ? [g.L, g.h, g.w].map(x => r2(x + (Math.random() - 0.5) * 0.02)) : [g.L, g.d].map(x => r2(x + (Math.random() - 0.5) * 0.02));
-    const vdim = shape === 'rect' ? dims[0] * dims[1] * dims[2] : Math.PI * (dims[1] / 2) ** 2 * dims[0];
-    const d = {water, splash: 0, bubbles: 0.02}; const vi = r1(reading(100, water, envT) + (Math.random() - 0.5) * 0.2), vf = r1(reading(100, levelAfter(d, o, c), envT) + (Math.random() - 0.5) * 0.2);
-    const vd = vf - vi, pd = (vdim - vd) / vd * 100, dens = g.mass / vd;
-    if (Math.abs(pd) > 10) P.push(`${mk} ${shape}: careful % difference ${pd.toFixed(1)}`);
-    if (Math.abs(dens - METALS[mk].rho) / METALS[mk].rho > 0.10) P.push(`${mk} ${shape}: careful density ${dens.toFixed(2)}`);
-    if (mk !== 'al' && nearest(dens, TABLE) === 'Aluminum') P.push(`${mk}: looks like aluminum`);
-    /* mistakes move the data the right way */
+    if (d.water + g.V > c.N - 1) P.push(`${mk}: cannot be covered in 100 mL`);
+    PD.push(R.pd); DS.push(R.dshot);
+    if (Math.abs(R.pd) > 10) P.push(`${mk} ${shape}: careful % difference ${R.pd.toFixed(1)}`);
+    if (Math.abs(R.dens - METALS[mk].rho) / METALS[mk].rho > 0.10) P.push(`${mk} ${shape}: careful density ${R.dens.toFixed(2)}`);
+    if (mk !== 'al' && nearest(R.dens, TABLE) === 'Aluminum') P.push(`${mk}: looks like aluminum`);
+    /* sloppy technique moves the data the right way */
     const base = levelAfter(d, o, c);
-    if (!(levelAfter(Object.assign({}, d, {splash: 1}), o, c) < base)) P.push('drop should read low');
-    if (!(levelAfter(Object.assign({}, d, {bubbles: 0.4}), o, c) > base)) P.push('bubbles should read high');
-    const low = Object.assign({}, d, {water: (c.A - o.Ac) * o.L * 0.6}); if (covered(low, o, c) || !(levelAfter(low, o, c) - low.water < o.V * 0.99)) P.push('uncovered should read low');
-    if (!covered(d, o, c)) P.push('should be covered');
+    if (!(levelAfter(Object.assign({}, d, {splash: 1}), o, c) < base)) P.push('sloppy (dropped in) should read low');
+    if (!(levelAfter(Object.assign({}, d, {bubbles: 0.4}), o, c) > base)) P.push('sloppy (bubbles left) should read high');
+    const low = Object.assign({}, d, {water: (c.A - o.Ac) * o.L * 0.6}); if (covered(low, o, c) || !(levelAfter(low, o, c) - low.water < o.V * 0.99)) P.push('sloppy (not covered) should read low');
+    if (!covered(d, o, c)) P.push('careful water should cover the bar');
   }
+  /* careful spread: real, but its middle 80 % sits inside the class middle 80 % (p10 to p90), and the shot median lies between the
+     class median (2.60) and the true 2.70 */
+  const qq = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
+  if (qq(PD, 0.1) < -19 || qq(PD, 0.9) > 7.3) P.push('careful % difference: middle 80 % outside the class band −19 to +7.3');
+  if (qq(DS, 0.1) < 2.43 || qq(DS, 0.9) > 2.73 || qq(DS, 0.5) < 2.60 || qq(DS, 0.5) > 2.71) P.push('careful shot density outside the class band 2.43 to 2.73 (median 2.60 to 2.71)');
+  if (L.stdev(PD) < 0.3 || L.stdev(DS) < 0.005) P.push('careful results show no spread');
   const so = shotObj(20, envT), sd = {water: 20, splash: 0, bubbles: 0.03}; const sv = levelAfter(sd, so, CYL[50]) - 20; if (Math.abs(20 / sv - 2.70) / 2.70 > 0.03) P.push('shot density ' + (20 / sv).toFixed(2));
-  if (!(levelAfter(Object.assign({}, sd, {bubbles: 0.9}), so, CYL[50]) - 20 > sv)) P.push('shot bubbles should read high');
+  if (!(levelAfter(Object.assign({}, sd, {bubbles: 0.9}), so, CYL[50]) - 20 > sv)) P.push('sloppy shot bubbles should read high');
   if (covered({water: 3, splash: 0}, so, CYL[50])) P.push('3 mL should not cover 20 g of shot');
   if (rulerCheck('5.1', 5.13) === '' || !/one more digit/.test(rulerCheck('5.1', 5.13))) P.push('ruler decimal check');
-  { const sv = S().bar.start; S().bar.start = -0.05; const sh = barStart(); S().bar.start = sv; if (sh !== -0.05) P.push('ruler offset maps to the bar start'); } /* a bar end left before the 0 line makes every length read short */
-  if (rulerCheck('5.14', 5.13) !== '' || rulerCheck('5.20', 5.13) === '') P.push('ruler tolerance');
+  { const sv2 = S().bar.start; S().bar.start = -0.05; const sh = barStart(); S().bar.start = sv2; if (sh !== -0.05) P.push('ruler offset maps to the bar start'); } /* a bar end left before the 0 line makes every length read short */
+  /* accept and flag: any 2-decimal reading on the ruler is kept; one far from the end is a misread */
+  if (rulerCheck('5.14', 5.13) !== '' || rulerCheck('5.20', 5.13) !== '' || rulerMis(5.14, 5.13) || !rulerMis(5.20, 5.13)) P.push('ruler accept-and-flag');
+  if (/right|good|correct/i.test(rulerWords(5.13, 1) + rulerWords(5.0, 2))) P.push('ruler words give a verdict');
   return P.length ? [...new Set(P)].slice(0, 12) : 'OK'; };
 </script>
 </body></html>

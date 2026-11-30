@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 10a Types of Reactions · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 10a: run ten test-tube reactions, record your own observations, classify each reaction two ways, and write balanced molecular, complete ionic and net ionic equations.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="Run ten test-tube reactions, record what you see, classify each reaction two ways, and write its molecular, complete ionic and net ionic equations.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -44,7 +46,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -138,13 +140,13 @@ const RX = {
       bad: {H2CO3: 'H₂CO₃ forms first, but it is not stable. It breaks down into two products. Which ones?'},
       ph: 'The swap gives NaCl and carbonic acid, H₂CO₃, which then breaks down.',
       hints: ['The swap gives NaCl and H₂CO₃ (carbonic acid).', 'H₂CO₃ is not stable. It breaks down into a liquid and a gas.', 'Count Na first, then Cl and H.']},
-    ask: 'Does a gas form? Which compound is it? What happens to the solution over time?',
+    ask: 'Does a gas form? Which gas is it? How does the solution change as time passes?',
     key: [[/bubbl|fizz|foam|gas|effervesc/i, 'What did you see when the acid went in?'], [/stop|clear|over time|calm|colorless|settled|after/i, 'What happened to the solution over time?']]},
   s5: {n: 5, name: 'KClO₃(s), heated', short: 'Heat KClO₃', t1: 'Decomposition', t2: 'Redox', ionic: false, dry: true,
     eq: {dry: true, R: [sp('KClO3', 's')], P: [sp('KCl', 's', 0, 0), sp('O2', 'g', 0, 0)], c: [2, 2, 3],
       ph: 'Decomposition: KClO₃ breaks into a simpler potassium salt and a gas made from the oxygen in the chlorate.',
       hints: ['Decomposition: one reactant breaks apart. The chlorate ion (ClO₃⁻) gives up its oxygen.', 'The solid left is a simple potassium salt. The gas is oxygen, which is diatomic.', 'Balance O first: find the lowest number that both 3 and 2 go into.']},
-    ask: 'What does the tube look like as you heat it, and at the end? Did you see anything come out of the neck?',
+    ask: 'Describe the tube while you heat it and at the end. Did anything escape from the mouth of the tube?',
     key: [[/melt|liquid|molten/i, 'What happened to the crystals when they got hot?'], [/bubbl|gas|fizz/i, 'What did you see in the melted liquid?'], [/white|solid|residue|powder/i, 'What was left at the end?']]},
   s6: {n: 6, name: 'CaCl₂(aq) and Na₂CO₃(aq)', short: 'CaCl₂ + Na₂CO₃', t1: 'Double displacement', t2: 'Precipitation', ionic: true, A: '0.1 M CaCl₂', B: '0.1 M Na₂CO₃',
     eq: {R: [AQ('CaCl2'), AQ('Na2CO3')], P: [sp('CaCO3', 's', 0, 0), sp('NaCl', 'aq', 1, 0)], c: [1, 1, 1, 2],
@@ -156,7 +158,7 @@ const RX = {
     eq: {R: [AQ('HCl'), AQ('NaOH')], P: [sp('H2O', 'l', 0, 0), sp('NaCl', 'aq', 1, 0)], c: [1, 1, 1, 1],
       ph: 'An acid and a base make a salt and one other product.',
       hints: ['An acid plus a base gives a salt plus water.', 'H⁺ from the acid and OH⁻ from the base make the water.', 'Count each atom on both sides.']},
-    ask: 'What happens when you mix the two? Is there a temperature change? What kind of reaction is this, and what products do you expect?',
+    ask: 'What happens when you mix the two? Does the temperature change? Which type of reaction is it, and what products do you expect?',
     key: [[/hot|warm|heat|temperature|exotherm|°/i, 'Did the temperature change?'], [/no visible|nothing|clear|colorless|no change|same|looked/i, 'What did the mixture look like?']]},
   s8: {n: 8, name: 'KNO₃(aq) and BaCl₂(aq)', short: 'KNO₃ + BaCl₂', t1: 'Double displacement', t2: 'No reaction', ionic: true, A: '0.1 M KNO₃', B: '0.1 M BaCl₂',
     eq: {R: [AQ('KNO3'), AQ('BaCl2')], P: [sp('Ba(NO3)2', 'aq', 0, 0), sp('KCl', 'aq', 1, 0)], c: [2, 1, 1, 2],
@@ -168,14 +170,14 @@ const RX = {
     eq: {R: [sp('Zn', 's'), AQ('CuSO4')], P: [sp('ZnSO4', 'aq', 0, 0), sp('Cu', 's', 0, 0)], c: [1, 1, 1, 1],
       ph: 'Zn is above Cu in the activity series, so Zn takes the place of Cu.',
       hints: ['Zn is above Cu in the activity series, so Zn replaces Cu in CuSO₄.', 'Zinc forms Zn²⁺; sulfate is SO₄²⁻.', 'The copper comes out as the uncombined element.']},
-    ask: 'What does the tube look like after 3–5 minutes (both the pellets and the solution color)? Look up zinc and copper in the activity series. What is the solid product? What makes CuSO₄ solution blue?',
+    ask: 'After 3–5 minutes, how do the pellets and the color of the solution look? Find zinc and copper in the activity series. What is the solid product? What makes CuSO₄ solution blue?',
     key: [[/copper|red|brown|coat|dark|black/i, 'What happened to the zinc pellets?'], [/blue|fade|light|pale|color/i, 'What happened to the color of the solution?']]},
   s10: {n: 10, name: 'NH₄Cl(aq) and NaOH(aq)', short: 'NH₄Cl + NaOH', t1: 'Double displacement', t2: 'Gas evolution', ionic: true,
     eq: {R: [AQ('NH4Cl'), AQ('NaOH')], P: [sp('NH3', 'g', 0, 0), sp('H2O', 'l', 0, 0), sp('NaCl', 'aq', 1, 0)], c: [1, 1, 1, 1, 1],
       bad: {NH4OH: 'NH₄OH forms first, but it is not stable. It breaks down into a gas and a liquid. Which ones?'},
       ph: 'The swap gives NaCl and NH₄OH, which then breaks down.',
       hints: ['The swap gives NaCl and NH₄OH.', 'NH₄OH is not stable. It breaks down into a gas and a liquid.', 'Count each atom on both sides.']},
-    ask: 'Does a gas form? Identify it. What did the moist red litmus do? Did you smell anything when you wafted? What happens to the solution over time?',
+    ask: 'Does a gas form? Identify it. What did the moist red litmus do? Did you smell anything when you wafted? How does the solution change as time passes?',
     key: [[/litmus|blue/i, 'What did the litmus paper do?'], [/smell|odor|ammonia|pungent|sharp/i, 'What did you notice when you wafted?']]}};
 const IDS = Object.keys(RX);
 
@@ -200,7 +202,10 @@ function feelText(d){ const w = feelWord(d); return w === 'the same as the room'
 
 /* ======================= state ======================= */
 const fresh = () => ({env: {T0: +rnd(20.6, 22.8).toFixed(2), hc: +rnd(0.95, 1.12).toFixed(3), wisp: Math.random() < 0.5},
-  rx: {}, obs: {}, obsOK: {}, ck: {}, eqin: {}, cur: null, introSeen: false, clean: {}, cleanFb: {}});
+  rx: {}, obsT: {}, obsOK: {}, ck: {}, eqin: {}, cur: null, introSeen: false, clean: {}, cleanFb: {}});
+/* the student's written observations, per station. They used to live in S.obs, but lab.js v20 keeps its last status message there,
+   so they moved to S.obsT; an older save is moved over the first time this runs (before the engine writes a message) */
+const OBT = () => { const s = S(); if (!s.obsT){ const o = s.obs; s.obsT = o && typeof o === 'object' && !('msg' in o) && !('st' in o) ? o : {}; if (s.obsT === o) s.obs = null; save(); } return s.obsT; };
 const rx = id => S().rx[id] || (S().rx[id] = {t: 0, notes: [], tests: [], feels: [], temps: [], lits: []});
 const note = (r, t) => { if (!r.notes.includes(t)) r.notes.push(t); };
 const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
@@ -208,7 +213,9 @@ const mix = r => { r.mixed = 1; r.t = 0; r.felt = 0; };
 const stopMsg = t => `<b>Your instructor stops you.</b> ${t}`;
 
 /* ======================= steps of each bench ======================= */
-const O = (l, f) => ({l, f, go: true}), W = (l, f) => ({l, f, go: false});
+/* technique choices are never highlighted: every option looks the same; the consequence shows in the tube, the observations and the notes.
+   anim: the option really adds something to the tube (the adding animation plays) */
+const O = (l, f) => ({l, f, go: false, anim: true}), W = (l, f, anim) => ({l, f, go: false, anim: !!anim});
 const NEED = {s1: 1, s2: 3, s3: 3, s4: 1, s6: 3, s7: 1, s8: 3, s9: 3, s10: 1};
 function pairSteps(r, D, msg){ return [
   {txt: `Add 1 mL (about 20 drops) of ${D.A} to a test tube.`, done: !!r.a, opts: [O(`Add 20 drops of ${D.A}`, r => { r.a = 1; L.say(`About 1 mL of clear, colorless ${D.A} is in the tube.`); })]},
@@ -237,16 +244,16 @@ function steps(id, r){ const D = RX[id];
   case 's4': return [
     {txt: 'Add 2 mL of 1.0 M Na₂CO₃ to a test tube.', done: !!r.a, opts: [O('Add 2 mL of 1.0 M Na₂CO₃', r => { r.a = 1; L.say('About 2 mL of clear, colorless 1.0 M Na₂CO₃ is in the tube.'); })]},
     {txt: 'Add 1 mL of 6.0 M HCl, slowly, because it foams.', done: !!r.b, opts: [
-      O('Add the acid slowly, a few drops at a time', r => { r.b = 1; r.fast = 0; mix(r); L.say('Each few drops set off strong fizzing. The foam climbed partway up the tube.'); }),
-      W('Pour it all in at once', r => { r.b = 1; r.fast = 1; mix(r); note(r, 'Poured the acid in all at once: the mixture foamed over the top of the tube.'); L.say('It foamed up fast and spilled over the top of the tube. Some of the mixture was lost onto the rack.', 'warn'); })]},
+      O('Add the acid a few drops at a time', r => { r.b = 1; r.fast = 0; mix(r); L.say('Each few drops set off strong fizzing. The foam climbed partway up the tube.'); }),
+      W('Pour in the 1 mL of acid', r => { r.b = 1; r.fast = 1; mix(r); note(r, 'Poured the acid in all at once. The mixture foamed over the top of the tube.'); L.say('It foamed up fast and spilled over the top of the tube. Some of the mixture was lost onto the rack.', ''); }, 1)]},
     {txt: 'Watch for at least 1 minute.', done: r.t >= 1}];
   case 's5': { const h = r.h || (r.h = {T: 22, x: 0, sec: 0, k: 0}); return [
     {txt: 'Get a clean, dry borosilicate test tube and a clean spatula. Keep paper and other organic material away from KClO₃.', done: !!r.a, opts: [
-      O('Use a clean, dry borosilicate tube and a clean spatula', r => { r.a = 1; L.say('Clean, dry borosilicate tube and a clean spatula. Good.'); }),
+      O('Use a clean, dry borosilicate tube and a clean spatula', r => { r.a = 1; L.say('A clean, dry borosilicate tube and a clean spatula are ready.'); }),
       W('Use the spatula from the other stations, wiped on a paper towel', r => { note(r, 'Started to use a spatula wiped on a paper towel (instructor stopped it).'); L.say(stopMsg('KClO₃ is a strong oxidizer. It can ignite with paper or other organic material. Use a clean spatula, and keep paper away from it.'), 'bad'); }),
       W('Pour some KClO₃ onto a piece of paper first', r => { note(r, 'Started to put KClO₃ on paper (instructor stopped it).'); L.say(stopMsg('Never put KClO₃ on paper. It can ignite with paper or other organic material.'), 'bad'); })]},
     {txt: 'Add about 1 g of KClO₃ (a small, pea-sized scoop).', done: !!r.b, opts: [O('Add a pea-sized scoop of KClO₃', r => { r.b = 1; L.say('About 1 g of white KClO₃ crystals sits at the bottom of the tube.'); })]},
-    {txt: 'Put a test tube clamp near the top of the tube.', done: !!r.clamp, opts: [O('Clamp it near the top', r => { r.clamp = 1; L.say('The clamp is near the top, well away from where the flame will be.'); }),
+    {txt: 'Clamp the tube near its top with a test tube clamp.', done: !!r.clamp, opts: [O('Clamp it near the top', r => { r.clamp = 1; L.say('The clamp is near the top, well away from where the flame will be.'); }),
       W('Clamp it near the bottom', r => L.say('That puts the clamp in the flame. Clamp near the top of the tube.', 'warn'))]},
     {txt: 'Take it to the fume hood.', done: !!r.hood, opts: [O('Carry it to the fume hood', r => { r.hood = 1; L.say('You are at the fume hood. The Bunsen burner is lit with a blue flame.'); }),
       W('Heat it here at your bench', r => { note(r, 'Started to heat KClO₃ at the bench instead of the fume hood (instructor stopped it).'); L.say(stopMsg('Heat KClO₃ only in the fume hood.'), 'bad'); })]},
@@ -261,15 +268,15 @@ function steps(id, r){ const D = RX[id];
   case 's7': return [
     {txt: 'Add 2 mL of 3.0 M NaOH to a test tube.', done: !!r.a, opts: [O('Add 2 mL of 3.0 M NaOH', r => { r.a = 1; L.say('About 2 mL of clear, colorless 3.0 M NaOH is in the tube. You can read a thermometer in it now if you like.'); })]},
     {txt: 'Add 1 mL of 6.0 M HCl, slowly, because the mixture gets hot.', done: !!r.b, opts: [
-      O('Add the acid slowly, a few drops at a time', r => { r.b = 1; r.fast = 0; r.dT = dTneut(false, env().hc); mix(r); L.say('The acid went in drop by drop. Nothing visible happened.'); }),
-      W('Pour it all in at once', r => { r.b = 1; r.fast = 1; r.dT = dTneut(true, env().hc); mix(r); note(r, 'Poured the acid in all at once: the mixture spattered.'); L.say('It hissed and a few hot drops spattered out of the tube.', 'warn'); })]},
+      O('Add the acid a few drops at a time', r => { r.b = 1; r.fast = 0; r.dT = dTneut(false, env().hc); mix(r); L.say('The acid went in drop by drop. Nothing visible happened.'); }),
+      W('Pour in the 1 mL of acid', r => { r.b = 1; r.fast = 1; r.dT = dTneut(true, env().hc); mix(r); note(r, 'Poured the acid in all at once. The mixture spattered.'); L.say('It hissed and a few hot drops spattered out of the tube.', 'warn'); }, 1)]},
     {txt: 'Watch for at least 1 minute, then feel the outside of the tube (and read the thermometer if you like).', done: !!r.felt && r.t >= 1}];
   case 's9': return [
     {txt: 'Add about 2 mL of 0.05 M CuSO₄ to a test tube.', done: !!r.a, opts: [O('Add 2 mL of 0.05 M CuSO₄', r => { r.a = 1; L.say('About 2 mL of clear, light blue CuSO₄ solution is in the tube.'); })]},
     {txt: 'Add a few zinc pellets.', done: !!r.b, opts: [O('Add 3 zinc pellets with forceps', r => { r.b = 1; mix(r); r.sw = null; L.say('The gray zinc pellets sink to the bottom.'); })]},
     {txt: 'Swirl gently for about 1 minute.', done: r.sw != null, opts: [
       O('Swirl gently for 1 minute', r => { r.sw = 1; r.t = 1; L.say('You swirled for a minute. ' + desc('s9', r)); }),
-      W('Skip it: set the tube in the rack', r => { r.sw = 0; note(r, 'Did not swirl the tube.'); L.say('The tube sits in the rack without swirling.'); })]},
+      W('Set the tube in the rack', r => { r.sw = 0; note(r, 'Did not swirl the tube.'); L.say('The tube sits in the rack without swirling.'); })]},
     {txt: 'Watch for 3–5 minutes. Look at both the pellets and the color of the solution.', done: r.sw != null && r.t >= 3}];
   case 's10': return [
     {txt: 'Add 1 mL of 4.0 M NH₄Cl to a test tube.', done: !!r.a, opts: [O('Add 20 drops of 4.0 M NH₄Cl', r => { r.a = 1; L.say('About 1 mL of clear, colorless 4.0 M NH₄Cl is in the tube.'); })]},
@@ -279,18 +286,19 @@ function steps(id, r){ const D = RX[id];
       W('Hold a dry red litmus strip just above the liquid', r => litTest(r, false, false)),
       W('Wet a strip and dip it into the liquid', r => litTest(r, true, true))]},
     {txt: 'Waft the vapor gently toward your nose.', done: !!r.smelt, opts: [
-      O('Waft gently toward your nose with your hand', r => { r.smelt = 'waft'; L.say('A sharp, pungent smell, like window cleaner: ammonia.', 'ok'); }),
+      O('Waft gently toward your nose with your hand', r => { r.smelt = 'waft'; L.say('A sharp, pungent smell, like window cleaner.', ''); }),
       W('Put your nose over the tube and sniff', r => { r.smelt = 'sniff'; note(r, 'Smelled the tube directly instead of wafting.'); L.say('A sharp, choking smell that makes your eyes water. Always waft: bring the vapor to your nose with your hand.', 'warn'); })]},
     {txt: 'Watch for at least 1 minute.', done: r.t >= 1}];
   } return []; }
 function light(r, delay){ const g = decayG(r.col.g, delay), p = popOf(g); r.tests.push({inv: r.col.inv, delay, p}); r.last = p;
   if (!r.col.inv) note(r, 'Collected the gas with the tube held mouth up.'); if (delay) note(r, 'Waited about 90 s before lighting the collected gas.');
   r.col = null; if (p !== 'none') r.popOK = 1;
-  L.say(p === 'loud' ? 'A sharp “pop” as the match reached the mouth of the tube: the gas burned.' : p === 'weak' ? 'A faint, weak pop.' : 'No pop. The match just kept burning. This test does not tell you much. Collect the gas again.', p === 'none' ? 'warn' : 'ok'); }
+  L.say(p === 'loud' ? 'A sharp “pop” as the match reached the mouth of the tube. The gas burned.' : p === 'weak' ? 'A faint, weak pop.' : 'No pop. The match just kept burning.', ''); }
 function litTest(r, moist, dip){ const R = litmusOf(moist, dip); r.lits.push({moist, dip, c: R.c}); r.lit = {c: R.c, dip};
-  if (dip){ note(r, 'Litmus touched the liquid: NaOH turns it blue too, so that test does not prove NH₃.'); L.say('The strip turned blue the moment it touched the liquid. But the NaOH in the liquid turns litmus blue too, so this does not show that a gas formed. Try again with a fresh strip held above the liquid.', 'warn'); }
-  else if (!moist){ note(r, 'Used a dry litmus strip first (little change).'); L.say('The dry strip barely changed: maybe a faint purple edge. Litmus needs water to show a gas.', 'warn'); }
-  else { r.litOK = 1; L.say('Within about 10 seconds the moist red litmus turned blue, without touching the liquid. A basic gas is coming off.', 'ok'); } }
+  /* a dipped strip is a real result too (kept, and noted for the report: NaOH in the liquid turns litmus blue, so it does not prove NH3); a dry strip shows almost nothing, so the step stays open */
+  if (dip){ r.litOK = 1; note(r, 'Litmus touched the liquid. NaOH turns it blue too, so that test does not prove NH₃.'); L.say('The strip turned blue the moment it touched the liquid.', ''); }
+  else if (!moist){ note(r, 'Used a dry litmus strip (little change).'); L.say('The dry strip barely changed. Maybe a faint purple edge.', ''); }
+  else { r.litOK = 1; L.say('Within about 10 seconds the moist red litmus turned blue, without touching the liquid.', ''); } }
 /* ---- KClO3 heating (station 5) ---- */
 function look5(r){ const h = r.h, E = env(); if (!r.b) return 'An empty, clean, dry test tube.';
   let t = h.x >= 0.97 ? 'A white solid is left. Nothing more seems to happen.' : h.x >= 0.75 ? 'The bubbling is slowing down, and white solid is forming in the melt.'
@@ -298,13 +306,15 @@ function look5(r){ const h = r.h, E = env(); if (!r.b) return 'An empty, clean, 
   if (E.wisp && h.x > 0.3) t += ' At one point a faint white wisp came out of the neck.';
   if (r.cooled) t = 'Cooling in the rack: a white solid at the bottom.' + (E.wisp ? ' A faint white film on the inside of the neck.' : '');
   return t; }
-function heatHTML(r){ const h = r.h; return `<div class="btnrow"><button class="btn hold ${h.x >= 0.97 ? '' : 'go'}" id="hHeat" aria-pressed="false">Hold: heat in the blue flame</button><button class="btn" id="h15">Heat for 15 s</button></div>
-  <p class="live" id="hl" aria-live="polite">Heated so far: ${Math.round(h.sec)} s</p><div class="btnrow"><button class="btn ${h.x >= 0.97 ? 'go' : ''}" id="hStop">Nothing more is happening: stop heating</button></div>`; }
+function heatHTML(r){ const h = r.h; return `<div class="btnrow" id="heatRow"><button class="btn hold" id="hHeat" aria-pressed="false">Hold: heat in the blue flame</button><button class="btn" id="h15">Heat for 15 s</button></div>
+  <p class="live" id="hl">Heated so far: ${Math.round(h.sec)} s</p><div class="btnrow"><button class="btn" id="hStop">Stop heating</button></div>`; }
 function wireHeat(r){ const h = r.h, live = () => { const lk = $('lk'); if (lk) lk.textContent = look5(r); const hl = $('hl'); if (hl) hl.textContent = 'Heated so far: ' + Math.round(h.sec) + ' s'; const sc = $('scn'); if (sc) sc.innerHTML = scene('s5', r); };
   L.hold($('hHeat'), {start: () => { r.heating = 1; live(); }, tick: dt => { heat5(h, dt * 6); live(); }, stop: () => { r.heating = 0; save(); rer(); }});
   on('h15', () => { heat5(h, 15); L.say('15 more seconds in the flame. ' + look5(r)); save(); rer(); });
-  on('hStop', () => { if (h.x < 0.97){ L.say(h.T < 356 ? 'Nothing much has happened yet. Keep heating.' : 'It is still changing. Keep heating until nothing more seems to happen.', 'warn'); return; }
-    r.heated = 1; L.say('You took it out of the flame. ' + look5(r), 'ok'); save(); rer(); }); }
+  /* the student decides when to stop: stopping early is kept and noted (the tube shows what really happened) */
+  on('hStop', () => { if (!h.sec){ L.say('The tube has not been in the flame yet.', ''); return; }
+    if (h.x < 0.97) note(r, h.T < 356 ? 'Stopped heating before the crystals melted.' : 'Stopped heating while the melt was still changing.');
+    r.heated = 1; L.say('You took it out of the flame. ' + look5(r), ''); save(); rer(); }); }
 
 /* ======================= what the tube looks like ======================= */
 function desc(id, r){ const t = r.t || 0, D = RX[id];
@@ -488,17 +498,18 @@ const compH = def => { const T = terms(def); return sideH(T.L) + ' → ' + sideH
 const netH = def => { const N = netTerms(def); return N.L.length ? sideH(N.L) + ' → ' + sideH(N.R) : 'No net ionic equation: every ion is a spectator, so there is no reaction.'; };
 
 /* ======================= answer boxes (3-try rule) ======================= */
-function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
-function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); }
-function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' (marked as Show Answer in your report)', 'info'); }
-const SA = k => CK(k).as ? ' <i>(SA)</i>' : '';
-function footHTML(k, check){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
-  return `<div class="btnrow">${check ? `<button class="btn primary" data-kc="${k}">✓ Check</button>` : ''}<button class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
+/* feedback is spoken through the engine's one live region (L.announce), not through live regions in each box */
+function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); L.announce(c.fb); }
+function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); L.announce(c.fb); }
+function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' Your report marks this “(shown)”.', 'info'); L.announce(c.fb); }
+const SA = k => CK(k).as ? ' <i>(shown)</i>' : '';
+function footHTML(k, check){ const c = CK(k); if (c.ok) return `<div id="kf_${k}">${c.fb}</div>`;
+  return `<div class="btnrow">${check ? `<button class="btn primary" data-kc="${k}">✓ Check</button>` : ''}<button class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div id="kf_${k}">${c.fb}</div>`; }
 const HINTS = {}, CHECKS = {}, SHOWS = {};
 function wireFoot(root){
   root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at the 📋 References panel.']; c.h = Math.min(H.length, (c.h || 0) + 1);
-    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); });
-  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { CHECKS[b.dataset.kc](); save(); rer(); });
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); L.announce(c.fb); });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc; CHECKS[k](); save(); rer(); L.announce(CK(k).fb); });
   root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHOWS[b.dataset.ks](); save(); rer(); }); }
 /* choice group */
 function choiceHTML(k, opts, label){ const c = CK(k);
@@ -555,8 +566,8 @@ const WHY1 = {'Combination': 'Combination makes one product from two or more rea
 function why2(v, want){ if (v === 'Gas evolution' && want === 'Redox') return 'A gas formed, but look for an element changing into an ion (or back). Gas made by a redox reaction is classified Redox.';
   return {'Precipitation': 'Precipitation means a solid forms from two solutions. Did that happen here?', 'Acid-base': 'Acid-base needs an acid and a base that make water. Is that what you have?', 'Gas evolution': 'Gas evolution is a double displacement that makes a gas. Did a gas come out of a double displacement here?',
     'Redox': 'Redox reactions have an uncombined element in the reactants or products. Is there one here?', 'Combustion': 'Combustion needs O₂ as a reactant.', 'No reaction': 'No reaction means no precipitate, gas or water forms. No visible change alone is not enough. Check what you felt and what the products are.'}[v]; }
-const TYPE_H1 = ['Scheme 1 looks at the pattern: A + B → AB (combination), AB → A + B (decomposition), A + BC → AC + B (single displacement), AB + CD → AD + CB (double displacement), fuel + O₂ (combustion).'];
-const TYPE_H2 = ['Scheme 2 looks at what forms: a solid from two solutions (precipitation), water from an acid and a base (acid-base), a gas from a double displacement (gas evolution), an element changing to an ion or back (redox), a fuel burning in O₂ (combustion), or only aqueous ions (no reaction).', 'Gas made by a redox reaction is classified Redox, not gas evolution.'];
+const TYPE_H1 = ['Scheme 1 looks at the pattern.<br>• A + B → AB: combination<br>• AB → A + B: decomposition<br>• A + BC → AC + B: single displacement<br>• AB + CD → AD + CB: double displacement<br>• fuel + O₂: combustion'];
+const TYPE_H2 = ['Scheme 2 asks what forms.<br>• A solid forms from two solutions → precipitation<br>• Water forms from an acid and a base → acid-base<br>• A gas forms in a double displacement → gas evolution<br>• An element becomes an ion, or an ion becomes an element → redox<br>• A fuel burns in O₂ → combustion<br>• Only ions in water, nothing new → no reaction', 'Gas made by a redox reaction is classified Redox, not gas evolution.'];
 IDS.forEach(id => { const D = RX[id];
   regChoice('T1_' + id, D.t1, v => WHY1[v]); regChoice('T2_' + id, D.t2, v => why2(v, D.t2));
   HINTS['T1_' + id] = () => TYPE_H1; HINTS['T2_' + id] = () => TYPE_H2; HINTS['M_' + id] = () => D.eq.hints; HINTS['I_' + id] = () => ION_HINTS; HINTS['N_' + id] = () => NET_HINTS; });
@@ -571,7 +582,7 @@ const allBench = () => IDS.every(benchDone);
 /* ======================= station: intro ======================= */
 function renderIntro(el){
   el.innerHTML = `<h2>🧪 Types of Reactions</h2>
-  <p>You will run 10 small test-tube reactions, watch them closely, and record what you see in your own words. Then you classify each reaction two ways and write its balanced molecular, complete ionic and net ionic equations. This virtual lab follows both editions of the FCC CHEM 3A lab manual (the department edition and Dr. Dan’s); where they differ, it uses the department wording.</p>
+  <p>You will run 10 small test-tube reactions, watch them closely, and record what you see in your own words. (DI water means deionized water: pure water with the dissolved ions taken out.) Then you classify each reaction two ways and write its balanced molecular, complete ionic and net ionic equations. This virtual lab follows both editions of the FCC CHEM 3A lab manual (the department edition and Dr. Dan’s); where they differ, it uses the department wording.</p>
   <h3>Two ways to classify a reaction</h3>
   <div class="tablewrap"><table class="t"><tr><th>Scheme 1: the pattern</th><th>Pattern</th></tr>
    <tr><td>Combination</td><td>A + B → AB</td></tr><tr><td>Decomposition</td><td>AB → A + B</td></tr><tr><td>Single displacement</td><td>A + BC → AC + B</td></tr><tr><td>Double displacement</td><td>AB + CD → AD + CB</td></tr><tr><td>Combustion</td><td>fuel + O₂ → oxides (CO₂ + H₂O for a hydrocarbon)</td></tr></table></div>
@@ -603,9 +614,9 @@ function renderRx(el){ const id = S().cur;
   if (!id || !RX[id]){ el.innerHTML = pickHTML(); el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S().cur = b.dataset.pick; L.say(''); save(); L.render(); const c = $('station'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView(); }); return; }
   const D = RX[id], r = rx(id), st = steps(id, r), now = st.findIndex(x => !x.done), cur = st[now];
   let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small><span id="lk">${esc(desc(id, r))}</span></div>`;
-  if (cur){ if (cur.html) ctl += cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
+  if (cur){ if (cur.html) ctl += cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow" id="opRow">${cur.opts.map((o, i) => `<button class="btn" id="op${i}">${o.l}</button>`).join('')}</div>`; }
   else ctl += fb('✅ Bench work done. Write your observations in the notebook below.', 'good');
-  ctl += extras(id, r, cur) + L.obsHTML('Follow the highlighted step.');
+  ctl += extras(id, r, cur) + L.obsHTML('Follow the step marked ▶.');
   ctl += `<div class="btnrow"><button class="btn" id="redo" style="flex:0 1 auto">Start this station over</button></div>`;
   const nx = IDS.find(x => x !== id && !stDone(x));
   el.innerHTML = `<div class="btnrow" style="margin-top:0"><button class="btn" id="back" style="flex:0 1 auto">← All stations</button></div>
@@ -616,7 +627,7 @@ function renderRx(el){ const id = S().cur;
   on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); $('station').scrollIntoView(); });
   /* hands-on: tap the tube (or hold the burner in Station 5) instead of the buttons; the buttons stay for keyboard and screen readers */
   L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', below: true, tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', below: true, hold: '#hHeat'}] : []));
-  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { if (o.go) addAnim(id, o.l); o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
+  if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { if (o.anim) addAnim(id, o.l); o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }
   wireExtras(id, r);
   on('redo', () => { if (!confirm('Start this station’s bench work over? Your notebook answers stay.')) return; S().rx[id] = {t: 0, notes: [...r.notes, 'Restarted the bench work for this station.'], tests: [], feels: [], temps: [], lits: []}; L.say('Fresh start: clean tube, same reagents.'); save(); rer(); });
   if (benchDone(id)) wireNotebook(el, id); }
@@ -624,8 +635,8 @@ const toPick = () => { S().cur = null; L.say(''); save(); L.render(); };
 function stepsHTML(st){ const now = st.findIndex(x => !x.done); return `<ol class="steps">${st.map((x, i) => `<li class="${x.done ? 'ok' : i === now ? 'now' : ''}">${x.txt}</li>`).join('')}</ol>`; }
 function extras(id, r, cur){ let h = '';
   if (r.mixed && id !== 's5' && !(id === 's9' && r.sw == null) && !(id === 's1' && r.cleaned)){ const need = NEED[id] || 1, feelNeeded = (id === 's1' || id === 's7') && !r.felt;
-    /* highlight: watch first (to the needed minute), then feel; feeling early is still allowed */
-    h += `<div class="lab2">Watch and feel</div><div class="btnrow">${[1, 3, 5].map(m => `<button class="btn ${r.t < need && m === need ? 'go' : ''}" data-w="${m}" ${r.t >= m ? 'disabled' : ''}>⏱ Watch to ${m} min</button>`).join('')}<button class="btn ${feelNeeded && r.t >= need ? 'go' : ''}" id="feel">✋ Feel the tube</button></div>
+    /* no highlight: the student decides how long to watch and when to feel (the steps above say what the manual asks) */
+    void feelNeeded; h += `<div class="lab2">Watch and feel</div><div class="btnrow" id="watchRow">${[1, 3, 5].map(m => `<button class="btn" data-w="${m}" ${r.t >= m ? 'disabled' : ''}>⏱ Watch to ${m} min</button>`).join('')}<button class="btn" id="feel">✋ Feel the tube</button></div>
       <p class="tip">Time since mixing: <b>${fmtT(r.t)}</b>.</p>`; }
   if (id === 's7' && r.a) h += `<div class="btnrow"><button class="btn" id="thm">🌡️ Read a thermometer in the tube (optional)</button></div>${r.temps.length ? `<p class="tip">Your readings: ${r.temps.map(x => `${esc(x.raw)} °C (${x.when === 'before' ? 'NaOH only' : fmtT(x.t) + ' after mixing'})`).join('; ')}</p>` : ''}`;
   return h; }
@@ -639,11 +650,12 @@ function wireExtras(id, r){
 /* ---- notebook ---- */
 function obsNote(id, o){ const w = words(o); if (w < 8) return `${w} words. Write at least 8 words, in your own words, about what you saw.`;
   const miss = RX[id].key.find(([re]) => !re.test(o)); return miss ? `${w} words. ${miss[1]}` : `${w} words. Your notes cover what the manual asks.`; }
-function notebookHTML(id){ const D = RX[id], o = S().obs[id] || '', ok = !!S().obsOK[id];
-  let h = `<h3>📓 Notebook: Station ${D.n}</h3><div class="qbox"><label for="ob"><b>Observations.</b> ${D.ask}</label><textarea id="ob" aria-describedby="obn">${esc(o)}</textarea><p class="tip" id="obn" aria-live="polite">${obsNote(id, o)}</p>
+function notebookHTML(id){ const D = RX[id], o = OBT()[id] || '', ok = !!S().obsOK[id];
+  let h = `<h3>📓 Notebook: Station ${D.n}</h3><div class="qbox"><label for="ob"><b>Observations.</b> ${D.ask}</label><textarea id="ob" aria-describedby="obn">${esc(o)}</textarea><p class="tip" id="obn">${obsNote(id, o)}</p>
    ${ok ? '' : `<div class="btnrow"><button class="btn ${words(o) >= 8 ? 'go' : ''}" id="obDone">Save my observations →</button></div><div id="obFb"></div>`}</div>`;
   if (!ok) return h;
-  h += `<div class="calcsec"><h3>Reaction type</h3><div class="lab2">Scheme 1</div>${choiceHTML('T1_' + id, T1, 'Scheme 1 type')}<div class="lab2">Scheme 2</div>${choiceHTML('T2_' + id, T2, 'Scheme 2 type')}</div>`;
+  /* one scheme's chips at a time: Scheme 2 opens when Scheme 1 is done */
+  h += `<div class="calcsec" id="types_${id}"><h3>Reaction type</h3><div class="lab2">Scheme 1</div>${choiceHTML('T1_' + id, T1, 'Scheme 1 type')}${CK('T1_' + id).ok ? `<div class="lab2">Scheme 2</div>${choiceHTML('T2_' + id, T2, 'Scheme 2 type')}` : ''}</div>`;
   if (!(CK('T1_' + id).ok && CK('T2_' + id).ok)) return h;
   h += `<div class="calcsec"><h3>Balanced molecular equation</h3>${molHTML('M_' + id, D.eq)}</div>`;
   if (!D.ionic){ if (CK('M_' + id).ok) h += `<p class="tip">This station does not take place in water, so there is no complete ionic or net ionic equation.</p>`; return h; }
@@ -654,8 +666,8 @@ function notebookHTML(id){ const D = RX[id], o = S().obs[id] || '', ok = !!S().o
   return h; }
 function wireNotebook(el, id){ const ta = $('ob');
   if (ta){ ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type your observations in your own words.'); }; ta.ondrop = e => e.preventDefault();
-    ta.oninput = () => { S().obs[id] = ta.value; save(); $('obn').textContent = obsNote(id, ta.value); const b = $('obDone'); if (b) b.classList.toggle('go', words(ta.value) >= 8); }; }
-  on('obDone', () => { if (words(S().obs[id]) < 8){ $('obFb').innerHTML = fb('Write at least 8 words first.', 'bad'); return; } S().obsOK[id] = true; save(); rer(); });
+    ta.oninput = () => { OBT()[id] = ta.value; save(); $('obn').textContent = obsNote(id, ta.value); const b = $('obDone'); if (b) b.classList.toggle('go', words(ta.value) >= 8); }; }
+  on('obDone', () => { if (words(OBT()[id]) < 8){ $('obFb').innerHTML = fb('Write at least 8 words first.', 'bad'); return; } S().obsOK[id] = true; save(); rer(); });
   wireChoice(el); wireMol(el, 'M_' + id, RX[id].eq); wireIonic(el, 'I_' + id, RX[id].eq); wireNet(el, 'N_' + id, RX[id].eq); wireFoot(el); }
 
 /* ======================= station: clean-up ======================= */
@@ -700,10 +712,15 @@ function DQ(){ const r7 = rx('s7'), r1 = rx('s1'), f7 = r7.feels.filter(x => x.t
     sample: 'The collected gas burned with a pop when the match reached it, so it is flammable. Carbon dioxide does not burn; it puts flames out. Also, zinc and hydrochloric acid contain no carbon, so CO₂ could not form. The gas is hydrogen pushed out of HCl by the zinc.'}]; }
 const q1Done = () => Q1.every((_, i) => CK('Q1_' + i).ok), q2Done = () => Q2.every((_, i) => CK('Q2_' + i).ok);
 const qsDone = () => q1Done() && q2Done() && L.discDone(DQ());
+/* a list of checked items, one open at a time: the done ones become a line of text, the later ones wait (fewer buttons on screen) */
+function oneAtATime(n, key, open, doneLine){ const at = Array.from({length: n}, (_, i) => i).find(i => !CK(key(i)).ok);
+  const done = Array.from({length: n}, (_, i) => i).filter(i => CK(key(i)).ok);
+  return (done.length ? `<ul class="tip" style="padding-left:18px;margin:4px 0">${done.map(i => `<li>✓ ${doneLine(i)}</li>`).join('')}</ul>` : '')
+    + (at != null ? open(at) + (n - done.length > 1 ? `<p class="tip">${n - done.length - 1} more after this one.</p>` : '') : ''); }
 function renderQs(el){ const Q = DQ();
   el.innerHTML = `<h2>❓ Questions</h2>
-   <div class="calcsec"><h3>1. Identify each as a salt, acid, base or hydrocarbon</h3>${Q1.map(([f], i) => `<div class="qbox"><b>${f}</b>${choiceHTML('Q1_' + i, ['Salt', 'Acid', 'Base', 'Hydrocarbon'], f)}</div>`).join('')}</div>
-   <div class="calcsec"><h3>2. Balance each equation (fill in the blanks)</h3>${Q2.map((d, i) => `<div class="qbox"><b>2${'abcdef'[i]}.</b>${molHTML('Q2_' + i, d)}</div>`).join('')}</div>
+   <div class="calcsec" id="q1box"><h3>1. Identify each as a salt, acid, base or hydrocarbon</h3>${oneAtATime(Q1.length, i => 'Q1_' + i, i => `<div class="qbox" id="q1_${i}"><b>${Q1[i][0]}</b>${choiceHTML('Q1_' + i, ['Salt', 'Acid', 'Base', 'Hydrocarbon'], Q1[i][0])}</div>`, i => `${Q1[i][0]}: <b>${esc(CK('Q1_' + i).v)}</b>${SA('Q1_' + i)}`)}</div>
+   <div class="calcsec" id="q2box"><h3>2. Balance each equation (fill in the blanks)</h3>${oneAtATime(Q2.length, i => 'Q2_' + i, i => `<div class="qbox" id="q2_${i}"><b>2${'abcdef'[i]}.</b>${molHTML('Q2_' + i, Q2[i])}</div>`, i => `2${'abcdef'[i]}. ${molH(Q2[i])}${SA('Q2_' + i)}`)}</div>
    <h3>Written questions</h3><p class="tip">Answer in your own words, using your own observations.</p>${L.discHTML(Q)}
    ${qsDone() ? fb('✅ Questions done.', 'good') + L.nextBtn('report', 'Make my report') : !allRx() || !cleanDone() ? fb('Your report opens when all 10 stations, the clean-up and these questions are done.', 'info') : ''}`;
   wireChoice(el); Q2.forEach((d, i) => wireMol(el, 'Q2_' + i, d)); wireFoot(el); L.wireDisc(el, Q, () => {}); }
@@ -713,13 +730,13 @@ const typeTxt = id => `Scheme 1: ${CK('T1_' + id).ok ? esc(CK('T1_' + id).v) + S
 function meas(id){ const r = rx(id), out = [];
   if (r.b && r.t) out.push(`Watched ${fmtT(r.t)} after mixing.`);
   if (r.feels.length) out.push('Tube felt: ' + r.feels.map(x => `${esc(x.w)} (${fmtT(x.t)})`).join(', ') + '.');
-  if (id === 's1' && r.tests.length) out.push('Gas tests: ' + r.tests.map((x, i) => `${i + 1}) ${x.inv ? 'mouth down' : 'mouth up'}${x.delay ? ', waited ~90 s' : ''}: ${x.p === 'none' ? 'no pop' : x.p + ' pop'}`).join('; ') + '.');
+  if (id === 's1' && r.tests.length) out.push('Gas tests: ' + r.tests.map((x, i) => `${i + 1}) ${x.inv ? 'mouth down' : 'mouth up'}${x.delay ? ', waited about 90 s' : ''}: ${x.p === 'none' ? 'no pop' : x.p + ' pop'}`).join('; ') + '.');
   if (id === 's7' && r.temps.length) out.push('Thermometer: ' + r.temps.map(x => `${esc(x.raw)} °C (${x.when === 'before' ? 'NaOH only' : fmtT(x.t) + ' after mixing'})`).join('; ') + '.');
   if (id === 's10' && r.lits.length) out.push('Litmus tests: ' + r.lits.map(x => `${x.moist ? 'moist' : 'dry'}, ${x.dip ? 'dipped in the liquid' : 'held above'}: ${x.c === 'faint' ? 'little change' : 'blue'}`).join('; ') + '.' + (r.smelt ? ` Smell: ${r.smelt === 'waft' ? 'wafted' : 'sniffed directly'}.` : ''));
   if (id === 's5' && r.h && r.h.sec) out.push(`Heated about ${Math.round(r.h.sec)} s in the flame.`);
   return out.join(' ') || '—'; }
 function dataHTML(){ return L.reportHeader('Data') + IDS.map(id => { const D = RX[id], r = rx(id);
-  return `<section><h2>${D.n}. ${esc(D.name)}</h2><table><tr><th style="width:24%">Reaction Type</th><td>${typeTxt(id)}</td></tr><tr><th>Observations</th><td>${esc(S().obs[id] || '').replace(/\n/g, '<br>') || '—'}</td></tr>
+  return `<section><h2>${D.n}. ${esc(D.name)}</h2><table><tr><th style="width:24%">Reaction Type</th><td>${typeTxt(id)}</td></tr><tr><th>Observations</th><td>${esc(OBT()[id] || '').replace(/\n/g, '<br>') || '—'}</td></tr>
    <tr><th>Measurements</th><td>${meas(id)}</td></tr><tr><th>Notebook notes</th><td>${r.notes.length ? esc(r.notes.join(' ')) : 'None.'}</td></tr></table></section>`; }).join('')
   + `<section><h2>Clean-up</h2><p>${cleanDone() ? 'Done.' : 'Not finished.'} ${S().notes.length ? esc(S().notes.join(' ')) : ''}</p></section>`; }
 const keep = h => `<div style="break-inside:avoid;page-break-inside:avoid">${h}</div>`; /* a label never ends a printed page without its equation */
@@ -733,7 +750,7 @@ function calcHTML(){ const eqs = IDS.map(id => { const D = RX[id], ok = k => CK(
 /* ======================= start ======================= */
 L.start({id: '10a', code: 'Exp 10a', title: 'Types of Reactions', key: 'chem3a.10a.v1', source: 'CHEM 3A Lab Manual',
   blurb: 'Run ten test-tube reactions, record what you see, classify each one two ways, and write its molecular, complete ionic and net ionic equations.', fresh,
-  howto: '<li>Read the intro, then do the 10 reactions in any order.</li><li>At each station, follow the bench steps and watch the tube. Then write your own observations, pick the reaction types and build the equations.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Read the intro, then do the 10 reactions in any order.</li><li>At each station, follow the bench steps and watch the tube. Then write your own observations, pick the reaction types and build the equations.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Two schemes', done: () => !!S().introSeen, open: () => true, render: renderIntro},
     {id: 'rx', title: 'Reactions', short: 'Stations 1–10', done: allRx, open: () => !!S().introSeen, render: renderRx},
@@ -741,7 +758,7 @@ L.start({id: '10a', code: 'Exp 10a', title: 'Types of Reactions', key: 'chem3a.1
     {id: 'qs', title: 'Questions', short: 'Q1, Q2, written', done: qsDone, open: () => !!S().introSeen, render: renderQs},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => allRx() && cleanDone() && qsDone(), render: el => L.reportStation(el)}],
   report: {data: dataHTML, calc: calcHTML, summary: () => `${IDS.filter(stDone).length}/10 stations; types ${IDS.map(id => RX[id].n + ':' + (CK('T2_' + id).v || '?')).join(', ')}`,
-    payload: () => ({obs: S().obs, types: Object.fromEntries(IDS.map(id => [id, [CK('T1_' + id).v, CK('T2_' + id).v]])), as: S().calc.as, notes: Object.fromEntries(IDS.map(id => [id, rx(id).notes])), clean: S().notes})},
+    payload: () => ({obs: OBT(), types: Object.fromEntries(IDS.map(id => [id, [CK('T1_' + id).v, CK('T2_' + id).v]])), as: S().calc.as, notes: Object.fromEntries(IDS.map(id => [id, rx(id).notes])), clean: S().notes})},
   refs: `<div class="ref"><b>Solubility rules</b> (FCC handout)<table><tr><th>Soluble</th><th>Except</th></tr>
      <tr><td>Li⁺, Na⁺, K⁺, NH₄⁺ compounds</td><td>none</td></tr><tr><td>NO₃⁻, C₂H₃O₂⁻, ClO₃⁻, ClO₄⁻</td><td>none</td></tr><tr><td>Cl⁻, Br⁻, I⁻</td><td>Ag⁺, Pb²⁺, Hg₂²⁺</td></tr><tr><td>SO₄²⁻</td><td>Ba²⁺, Pb²⁺, Ca²⁺, Sr²⁺, Hg₂²⁺</td></tr>
      <tr><th>Insoluble</th><th>Except</th></tr><tr><td>CO₃²⁻, PO₄³⁻, S²⁻</td><td>Li⁺, Na⁺, K⁺, NH₄⁺</td></tr><tr><td>OH⁻</td><td>Li⁺, Na⁺, K⁺, NH₄⁺, Ba²⁺ (Ca²⁺, Sr²⁺ slightly)</td></tr></table></div>
@@ -750,8 +767,12 @@ L.start({id: '10a', code: 'Exp 10a', title: 'Types of Reactions', key: 'chem3a.1
    <div class="ref"><b>Breaks down in water</b><br>H₂CO₃ → H₂O(l) + CO₂(g)<br>H₂SO₃ → H₂O(l) + SO₂(g)<br>NH₄OH → NH₃(g) + H₂O(l)</div>
    <div class="ref"><b>Strong electrolytes</b> (written as ions when aqueous)<br>Soluble salts; strong acids HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄; strong bases such as NaOH and KOH. Solids, liquids (H₂O), gases and elements stay as written.</div>
    <div class="ref"><b>Diatomic elements</b><br>H₂ N₂ O₂ F₂ Cl₂ Br₂ I₂</div>`,
-  sources: '<p>Procedure, questions and report follow Exp 10a in the FCC CHEM 3A Lab Manual (Fall 2026), department and Dr. Dan editions. Each tube follows a small physical model: precipitates form at once and settle over minutes, the copper color fades faster when swirled, KClO₃ melts at 356 °C and decomposes as it gets hotter, and HCl + NaOH releases about 56 kJ per mole of water into a few grams of solution.</p>',
+  sources: '<p>This lab follows Exp 10a in the FCC CHEM 3A Lab Manual (Fall 2026), department and Dr. Dan editions. Each tube acts like the real one. A precipitate forms at once and settles over a few minutes. The blue copper color fades faster when you swirl. KClO₃ melts at 356 °C and breaks down as it gets hotter. HCl and NaOH give off heat when they react.</p>',
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Solubility rules: the FCC solubility rules handout.'],
   videos: [{id: '2MsgPQYwsjA', title: 'Types of chemical reactions (Dr. Dan)'}, {id: 'RsPUbM1DivA', title: 'How to write net ionic equations: precipitation reactions (Dr. Dan)'}, {id: '7Qf_7T3XDns', title: 'Gas evolution reactions (Dr. Dan)'}]});
+
+OBT();   /* move an older save's observations out of S.obs before the engine writes a status message there */
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);

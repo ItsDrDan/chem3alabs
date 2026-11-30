@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Instructor guide · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="How to assign the FCC CHEM 3A virtual labs, collect student reports, and read what students did.">
-<link rel="stylesheet" href="shared/lab.css?v=18"><link rel="stylesheet" href="shared/fcc.css?v=3"><script src="shared/badges.js?v=1"></script>
+<meta name="description" content="How to assign the FCC CHEM 3A virtual labs for make-ups and practice, collect student reports, and read what students did.">
+<meta name="author" content="Daniel Kwasniewski">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="shared/lab.css?v=20"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
 <style>
 .doc{max-width:860px}.doc h1{font-size:clamp(26px,3.6vw,36px);margin:10px 0 6px;letter-spacing:-.01em}
 .doc h2{margin:28px 0 8px;font-size:22px;padding-top:6px;border-top:1px solid var(--line)}
+.doc a{overflow-wrap:anywhere}
 .doc p,.doc li{font-size:16px}.doc code{background:#eef2f6;border-radius:6px;padding:1px 6px;font-size:14px;word-break:break-all}
 .toc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.toc a{font-size:14px;font-weight:700;text-decoration:none;border:1px solid #c5d1db;border-radius:999px;padding:6px 12px;background:#fff}
 .callout{background:#fff;border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:12px;padding:12px 14px;margin:10px 0}
@@ -14,20 +17,23 @@
 .pagehead{display:flex;align-items:center;gap:14px;margin:10px 0 6px}.pagehead h1{margin:0}
 .pagehead .ic{flex:0 0 56px;width:56px;height:56px;border-radius:14px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;display:grid;place-items:center}.pagehead .ic svg{width:46px;height:46px}
 .callout,.link-maker{box-shadow:var(--shadow)}
+.callout.warn{border-left-color:var(--red)}
+a.sr:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;clip:auto;overflow:visible;z-index:1000;background:#fff;color:#0b3a6a;padding:10px 16px;border-radius:10px;border:3px solid #0b3a6a;font-weight:800;text-decoration:none}
 </style>
 <script src="shared/art.js?v=7"></script></head><body>
 <a class="sr" href="#main">Skip to the guide</a>
-<div class="fccstrip"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></div>
+<nav class="fccstrip" aria-label="Fresno City College"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></nav>
 <header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true" id="hubLogo"></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
  <nav aria-label="Hub"><a href="./#labs">All labs</a><a href="./#skills">Lab skills</a><a href="faculty.html" aria-current="page">For instructors</a></nav></div></header>
 <main class="wrap doc" id="main">
 <div class="pagehead"><span class="ic" aria-hidden="true" id="facIc"></span><h1>Instructor guide</h1></div>
-<p>The CHEM 3A Virtual Lab Hub is free for any instructor and student. There are no accounts and nothing to install. It runs in any modern browser on a computer, Chromebook, tablet or phone.</p>
-<nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#assign">Assign a lab</a><a href="#makeup">Make-up links</a><a href="#collect">Collect reports</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
+<p>The CHEM 3A Virtual Lab Hub is free for any instructor and student, and openly licensed (<a href="credits.html">CC BY 4.0, code MIT</a>). There are no accounts and nothing to install. It runs in any modern browser on a computer, Chromebook, tablet or phone.</p>
+<nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#assign">Assign a lab</a><a href="#makeup">Make-up links</a><a href="#collect">Collect reports</a><a href="#privacy">Privacy</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
 
 <h2 id="uses">Good uses</h2>
-<ul><li><b>Make-up labs</b> for students who miss a lab day for an excused reason.</li><li><b>Pre-lab practice</b>, so students arrive knowing the procedure and the calculations.</li><li><b>Remote or hybrid sections</b>, or a lab day lost to a campus closure.</li><li><b>Post-lab review</b> before the lab practical or a quiz.</li></ul>
-<div class="callout">Each simulation follows the FCC CHEM 3A Lab Manual (Fall 2026): the same procedure, data table, calculations and questions. Labs that appear only in the department edition or only in Dr. Dan’s edition are labeled on the hub.</div>
+<ul><li><b>Make-up labs</b> for a student who missed a lab for an excused reason. The make-up earns the report grade only.</li><li><b>Pre-lab practice</b>, so students arrive knowing the procedure and the calculations.</li><li><b>Post-lab review</b> before the lab practical or a quiz.</li></ul>
+<div class="callout warn"><b>What a virtual lab is not.</b> A virtual lab never counts as a hands-on experiment under the CHEM 3A Course Outline of Record. A make-up does not add to the student’s hands-on count. A virtual lab cannot replace the safety orientation or the lab practical.</div>
+<div class="callout">Each simulation follows the procedure, data tables and calculations of the FCC CHEM 3A lab manuals (Fall 2026). The wording is new. Labs that appear only in the department edition or only in Dr. Dan’s edition are labeled on the hub. Sources for each lab are on the <a href="credits.html">credits page</a>.</div>
 
 <h2 id="assign">Assign a lab</h2>
 <ol><li>Open the lab from the <a href="./#labs">hub</a> and copy its address (for example <code>…/chem3alabs/labs/9a/</code>).</li>
@@ -38,45 +44,54 @@
 <p>Dr. Dan makes these links for FCC CHEM 3A students. Instructors at other schools can turn the lock off, or use their own key: see the make-up note at the top of the make-up section in <code>shared/lab.js</code> (set <code>MAKEUP_REQUIRED</code> to <code>false</code>, or put your own public key in <code>MAKEUP_PUB</code> and sign links with your own private key).</p>
 
 <h2 id="collect">Collect reports (optional)</h2>
-<p>By default nothing leaves the student’s device: they print PDFs. If you would also like a copy of every finished report in your own Google Sheet, with a PDF in your Google Drive:</p>
+<p>By default nothing leaves the student’s device: they print PDFs. Dr. Dan can also collect a copy of each finished make-up report in his own Google Sheet, with a PDF in his Google Drive.</p>
+<p>The <b>Send a copy to my instructor</b> button works only with Dr. Dan’s collector. Each lab checks the <code>?to=</code> address against a short list, <code>REPORT_TO_OK</code>, at the top of the “instructor collection link” section of <code>shared/lab.js</code>. Any other address is ignored. So nobody can send a student a link that sends their report somewhere else.</p>
+<h3>Instructors at other schools</h3>
+<p>Copy the site (the license allows it, see <a href="credits.html">Credits &amp; license</a>), then:</p>
 <ol><li>Open <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> with your school Google account and create a new project.</li>
 <li>Paste in the template from <a href="tools/collect-reports.gs">tools/collect-reports.gs</a> and save.</li>
 <li>Choose <b>Deploy → New deployment → Web app</b>. Set <i>Execute as: Me</i> and <i>Who has access: Anyone</i>. Authorize it and copy the web app URL (it ends in <code>/exec</code>).</li>
-<li>Paste that URL below to make your class links. Students who open a link with <code>?to=</code> see a <b>Send a copy to my instructor</b> button on the report station.</li></ol>
+<li>In <b>your copy</b> of <code>shared/lab.js</code>, put that URL in <code>REPORT_TO_OK</code>, and host your copy.</li>
+<li>Paste the URL below to make your class links. Change the start of the link to your copy’s address. Students who open a link with <code>?to=</code> see a <b>Send a copy to my instructor</b> button on the report station.</li></ol>
 <div class="link-maker"><label class="f" for="lmUrl">Your web app URL</label><input class="num" id="lmUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
  <label class="f" for="lmLab" style="margin-top:8px">Lab</label><select class="num" id="lmLab"></select><output id="lmOut" aria-live="polite"></output>
  <div class="btnrow"><button class="btn primary" id="lmCopy">Copy link</button></div></div>
-<p class="tip">Only Google Apps Script URLs are accepted. A device remembers the link after the first visit; <code>?to=off</code> forgets it.</p>
+<p class="tip">Only Google Apps Script URLs are accepted here, and a lab uses one only if it is in <code>REPORT_TO_OK</code>. A device remembers the link after the first visit. <code>?to=off</code> forgets it.</p>
+<h3 id="privacy">Privacy</h3>
+<ul><li><b>What is sent.</b> When a student with a make-up link presses Send, the lab sends their name, school email, the lab, and the report (as web-page HTML, with its data and help count). It goes to a Google Sheet and Drive folder owned by the instructor who set up the collector. No other student data leaves the device.</li>
+<li><b>Education records.</b> Collected reports are FERPA education records. Use your district (school) Google account, not a personal one, and keep the sheet private.</li>
+<li><b>Nothing else.</b> The labs have no accounts, analytics, cookies or ads. Work, name and email save only in the student’s own browser. On a shared computer, students should press “Start this lab over” when they finish.</li>
+<li><b>Hosting.</b> The pages are hosted on GitHub Pages, which sees visitors’ IP addresses like any website. Videos open on YouTube only when a student clicks one.</li></ul>
 
 <h2 id="read">Read a report</h2>
 <ul><li><b>PDF 1 (Data)</b> mirrors the manual’s data table, plus the student’s notebook notes: technique choices that affected their data, such as blowing out a pipet, skipping mixing, or reading a scale with the eye above the liquid.</li>
 <li><b>PDF 2 (Calculations, Results and Questions)</b> shows the worked calculations, the results table, and the written answers.</li>
-<li>Every value revealed with <b>Show Answer</b> is marked <b>(SA)</b>. The header counts how many times help was used.</li>
+<li>Every value revealed with <b>👀 Show answer</b> is marked <b>(shown)</b>. Every 🗣 Describe it in words is counted too. The header counts how many times help was used.</li>
 <li>An answer the student wrote after viewing a sample answer is marked, and flagged if it closely matches the sample.</li></ul>
 
 <h2 id="integrity">Academic integrity by design</h2>
 <ul><li><b>Their own data.</b> Every student gets different masses, volumes and unknowns. Instruments must be read and copied exactly. Students cannot type a number the balance does not show.</li>
-<li><b>Answers are earned.</b> Hints show the setup with the student’s numbers but never the result. Show Answer opens only after three typed attempts and is recorded.</li>
-<li><b>Written answers are their own.</b> Sample answers stay locked until the student writes their own (25+ words), cannot be copied, and pasting into answer boxes is off.</li>
+<li><b>Answers are earned.</b> Hints show the setup with the student’s numbers but never the result. 👀 Show answer opens only after three typed attempts and is recorded.</li>
+<li><b>Written answers are their own.</b> Sample answers stay locked until the student writes their own (25+ words), cannot be copied, and pasting into answer boxes is off. A student who needs to paste (for example from a dictation or writing tool) can get an alternative through DSPS.</li>
 <li><b>Realistic mistakes.</b> Poor technique changes the data the way it would at the bench, and the lab never blocks a student from making the mistake.</li></ul>
 
 <h2 id="options">Link options</h2>
 <table class="t"><tr><th>Add to the link</th><th>What it does</th></tr>
 <tr><td><code>?reset=1</code></td><td>Starts the lab over with new numbers (asks nothing; use with care).</td></tr>
-<tr><td><code>?to=&lt;web app URL&gt;</code></td><td>Turns on “Send a copy to my instructor” (see above).</td></tr>
+<tr><td><code>?to=&lt;web app URL&gt;</code></td><td>Turns on “Send a copy to my instructor”, only for a collector listed in <code>REPORT_TO_OK</code> (see above).</td></tr>
 <tr><td><code>?to=off</code></td><td>Removes a remembered collection link from that device.</td></tr>
 <tr><td><code>?u=…</code></td><td>Exp 1a: sets the unknown bar (for a lab practical style check).</td></tr></table>
 
 <h2 id="access">Accessibility and devices</h2>
-<p>Every control is a real button or form field and works with a keyboard and screen reader. Figures have text descriptions, color is never the only signal, and touch targets are at least 44 px. The labs are tested on iPhone Safari and desktop browsers. Motion is reduced when the device asks for it.</p>
+<p>The labs aim for WCAG 2.1 AA but do not fully meet it yet. Every control is a real button, slider or form field and works with a keyboard. Pages reflow down to 320 px, touch targets are at least 44 px, and motion is reduced when the device asks. Readings and color changes are described in words. Known limits: real-time pouring, the separate tour script, untagged PDFs from Safari, and a screen-reader test by a person that is still to do. Pasting is off in discussion answers, and DSPS can arrange an alternative. The full list is in the <a href="accessibility.html">accessibility statement</a>.</p>
 
 <h2 id="faq">FAQ</h2>
-<p><b>Where is student data stored?</b> In the student’s own browser (local storage). Nothing is sent anywhere unless you set up a collection link and the student presses Send.</p>
+<p><b>Where is student data stored?</b> In the student’s own browser (local storage). Nothing is sent anywhere unless the student opens a make-up link with an approved collection link and presses Send. See <a href="#privacy">Privacy</a>.</p>
 <p><b>A student switched devices.</b> Their progress stays on the first device. They can finish there, or start over on the new one.</p>
-<p><b>Can I change a lab?</b> The source is a set of plain HTML files. Contact Dr. Dan Kwasniewski (FCC Chemistry) with corrections or suggestions.</p>
+<p><b>Can I change a lab?</b> Yes. The text, questions and pictures are CC BY 4.0 and the code is MIT. Copy the plain HTML files from <a href="https://github.com/ItsDrDan/chem3alabs">GitHub</a>, remove the FCC name, logo and colors, and credit the original (see <a href="credits.html">Credits &amp; license</a>). Please send corrections or suggestions to Dr. Dan Kwasniewski (FCC Chemistry).</p>
 </main>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3A');</script>
-<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College.<br><span class="tm">The Fresno City College name and logos belong to Fresno City College.</span></footer>
+<footer class="site">FCC CHEM 3A Virtual Lab Hub · Written by Daniel Kwasniewski (Dr. Dan), Fresno City College, for CHEM 3A, with AI assistance; reviewed by the author. · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> unless otherwise indicated (code: MIT). · <a href="credits.html">Credits &amp; license</a> · <a href="accessibility.html">Accessibility</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered by this license. Linked videos are not covered.</span></footer>
 <script>
 document.getElementById('facIc').innerHTML = Art.icon('titration');
 const LABS = [['0a','Exp 0a Lab Exploration'],['1a','Exp 1a Making Measurements'],['2a','Exp 2a Atomic Mass'],['3a','Exp 3a Electrons in Atoms'],['3z','Exp 3z Found or Forgery'],['4a','Exp 4a Law of Constant Composition'],['4b','Exp 4b Rolling for Compound Initiative'],['5a','Exp 5a Empirical Formula'],['6a','Exp 6a Molecular Modeling'],['7a','Exp 7a Calorimetry'],['8a','Exp 8a Gas Constant R'],['9a','Exp 9a Solutions and Dilutions'],['10a','Exp 10a Types of Reactions'],['11a','Exp 11a Synthesis of Alum'],['12a','Exp 12a pH of Household Items'],['12b','Exp 12b Citric Acid in Soda']];

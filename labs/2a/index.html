@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 2a Atomic Mass · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 2a: scoop a sample of the bead element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="Scoop beads of the made-up element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 2a Atomic Mass (FCC CHEM 3A Lab Manual, department edition). Model: a supply bin of "Fresnocitium" beads with three
      color isotopes. Each color has its own mean bead mass (about 0.04 to 0.13 g, shuffled among the colors per student) with
      2 to 4 % bead-to-bead variation, and a bin abundance of about 20 to 50 %. A full 100-mL beaker holds a number of beads set by
@@ -17,7 +19,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -63,7 +65,7 @@ function panItem(){ const s = S(), e = s.env, T = s.tr[CUR];
   if (C.includes(PAN)) return e.mB + sum(T.beads[PAN]);
   return 0; }
 const BAL = {id: 'ana', type: 'ana', label: '', item: panItem, onLabel: 'Beaker on the pan', putLabel: 'Put the beaker on the pan', onRecord: null};
-function tareCheck(what){ const b = L.balanceState('ana'); if (b && Math.abs(b.tare) > 1e-6){ S().notes.push(`Trial ${CUR + 1}: the balance was not zeroed with the pan empty before weighing ${what}.`); } }
+function tareCheck(what){ const b = L.balanceState('ana'); if (b && Math.abs(b.tare) > 1e-6){ L.note(`Trial ${CUR + 1}: the balance was not tared (zeroed) with the pan empty before weighing ${what}.`); } }
 
 /* ---------------- drawing ---------------- */
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -110,60 +112,67 @@ function sceneSVG(){ const s = S(), T = s.tr[CUR]; const A = KIT = Art.kit();
 function countSVG(c, n){ const A = Art.kit(), sp = 26, cols = 10, rows = Math.ceil(n / cols), W = 20 + cols * sp + 12, H = 16 + rows * sp + (Math.floor((rows - 1) / 5)) * 10;
   let o = ''; for (let i = 0; i < n; i++){ const r = Math.floor(i / cols), k = i % cols; const x = 22 + k * sp + (k >= 5 ? 12 : 0), y = 20 + r * sp + Math.floor(r / 5) * 10;
     o += `<g class="bd" data-bd="${i}"><circle cx="${x}" cy="${y}" r="11.5" fill="transparent"/><circle cx="${x}" cy="${y}" r="9.5" fill="${A.bead(FILL[c])}" stroke="${EDGE[c]}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c === 'k' ? '#555' : '#fff'}" opacity=".8"/></g>`; }
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The ${NAME[c]} atoms laid out in rows of ten, with a gap after the fifth bead in each row, so you can count them.">${A.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The ${NAME[c]} atoms laid out in rows of ten, with a gap after the fifth bead in each row. Tap a bead, or drag across several, to push them aside as you count. The Describe button gives the rows in words.">${A.defs()}${o}</svg>`; }
+/* the count in words, for anyone who cannot count by sight (the use is logged on the report) */
+function countWords(c, n){ const full = Math.floor(n / 10), rest = n % 10;
+  return `The ${NAME[c]} atoms fill ${full} full row${full === 1 ? '' : 's'} of 10${rest ? `, plus a last row of ${rest}` : ''}.`; }
 
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 
 /* ---------------- trial stations ---------------- */
 const trialDone = t => !!S().tr[t].returned;
 function renderTrial(el, t){ CUR = t; const s = S(), T = s.tr[t], e = s.env;
-  const steps = [[t === 0 ? !!s.beaker : true, t === 0 ? 'Zero the balance, then weigh the empty 100-mL beaker.' : 'Use the same beaker (its mass is already recorded).'],
-    [T.scooped, 'Snap the lid on and shake the bin well, then fill the beaker with beads.'], [!!T.mix, 'Zero the empty balance, then weigh the beaker + “Nature’s Mix.”'],
+  const steps = [[t === 0 ? !!s.beaker : true, t === 0 ? 'Tare (zero) the balance, then weigh the empty 100-mL beaker.' : 'Use the same beaker (its mass is already recorded).'],
+    [T.scooped, 'Snap the lid on and shake the bin well, then fill the beaker with beads.'], [!!T.mix, 'Tare (zero) the empty balance, then weigh the beaker + “Nature’s Mix.”'],
     [T.sorted, 'Sort the atoms by color on the tray.']];
   C.forEach(c => steps.push([!!T.rec[c] && !!T.cnt[c], `${CAP[c]} atoms: weigh them in the beaker, then count them.`]));
-  steps.push([T.returned, 'Return all the atoms to the supply bin.']);
+  steps.push([T.returned, 'Pour all the atoms back into the supply bin.']);
   let ctl = ''; PAN = null; const phase = C.find(c => !T.rec[c] || !T.cnt[c]);
   if (t === 0 && !s.beaker){ PAN = 'empty'; BAL.label = 'Mass of empty beaker'; BAL.putLabel = 'Put the empty beaker on the pan';
     BAL.onRecord = raw => { tareCheck('the empty beaker'); s.beaker = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Use this same beaker for everything.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
-  else if (!T.scooped) ctl = `<div class="btnrow"><button class="btn ${s.binMixed ? '' : 'go'}" id="shk">Hold the lid on, shake and flip the bin</button></div>
-    <div class="btnrow"><button class="btn ${s.binMixed ? 'go' : ''}" id="scp">Scoop: fill the beaker with beads</button></div>`;
+  else if (!T.scooped) ctl = `<div class="btnrow"><button class="btn" id="shk">Hold the lid on, shake and flip the bin</button></div>
+    <div class="btnrow"><button class="btn" id="scp">Scoop: fill the beaker with beads</button></div>`;
   else if (!T.mix){ PAN = 'mix'; BAL.label = 'Mass of beaker + Nature’s Mix'; BAL.putLabel = 'Put the full beaker on the pan';
     BAL.onRecord = raw => { tareCheck('the beaker + Nature’s Mix'); T.mix = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
-  else if (!T.sorted) ctl = `<div class="btnrow"><button class="btn go" id="srt">Pour onto the tray and sort carefully</button><button class="btn" id="srq">Sort quickly</button></div>
+  else if (!T.sorted) ctl = `<div class="btnrow"><button class="btn" id="srt">Sort them one at a time</button><button class="btn" id="srq">Sort them by the handful</button></div>
     <p class="tip">You may use other containers to hold the sorted atoms, but weigh only in your own beaker.</p>`;
   else if (phase && !T.rec[phase]){ const c = phase; PAN = c; BAL.label = `Mass of beaker + ${NAME[c]} atoms`; BAL.putLabel = `Put the beaker of ${NAME[c]} atoms on the pan`;
     BAL.onRecord = raw => { tareCheck(`the ${NAME[c]} atoms`); T.rec[c] = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Now take the ${NAME[c]} atoms out and count them.`, 'ok'); save(); L.render(); };
     ctl = `<p class="tip">All of the ${NAME[c]} atoms are in your beaker.</p>` + L.balanceHTML(BAL); }
   else if (phase){ const c = phase, n = T.beads[c].length;
-    ctl = `<div class="panel cnt"><h3>🔢 Count the ${NAME[c]} atoms</h3><p class="tip">They are laid out in rows of 10. Count carefully, then double-check.</p>
+    ctl = `<div class="panel cnt" id="cntBox"><h3>🔢 Count the ${NAME[c]} atoms</h3><p class="tip">They are laid out in rows of 10. Count carefully, then double-check.</p>
       <div class="inline"><div><label class="f" for="cntIn">📝 Number of ${NAME[c]} atoms</label><input class="num" id="cntIn" inputmode="numeric" autocomplete="off"></div><button class="btn primary" id="cntRec">Record</button></div>
-      <div id="cntFb" aria-live="polite"></div><div class="cntbar"><span>Tip: tap each bead as you count it, to push it aside (it fades).</span><button class="btn" id="cntReset" style="min-height:36px;padding:4px 10px">Put them all back</button></div>${countSVG(c, n)}</div>`; }
+      <div id="cntFb"></div><div class="cntbar"><span>Tip: tap a bead, or drag your finger across several, to push them aside as you count (they fade).</span><button class="btn" id="cntReset" style="min-height:44px;padding:4px 12px">Put them all back</button>${L.descBtn('cnt' + c + t)}</div>${countSVG(c, n)}</div>`; }
   else if (!T.returned) ctl = `<div class="btnrow"><button class="btn go" id="ret">Pour all the atoms back into the supply bin</button></div>`;
   const next = t === 0 ? (trialDone(0) ? fb('✅ Trial 1 is done.', 'good') + L.nextBtn('t2', 'Go to Trial 2') : '') : (trialDone(1) ? fb('✅ Both trials are done.', 'good') + L.nextBtn('calc', 'Go to the calculations') : '');
   el.innerHTML = `<h2>${t === 0 ? '🔴' : '⚫'} Trial ${t + 1}</h2><p class="tip">${t === 0 ? 'Scoop a sample of Fresnocitium, then weigh and count each isotope.' : 'Same procedure, same beaker, a new scoop.'}</p>
-   <div class="bench"><div class="scene">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>${notebook()}${next}`;
+   <div class="bench"><div class="scene">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>${notebook()}${next}`;
   if (PAN) L.wireBalance(BAL, L.render);
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('shk', () => { s.binMixed = true; L.say('Lid held on, you shake and flip the bin several times. The three colors are evenly mixed now.', 'ok'); save(); L.render(); });
   on('scp', () => { T.shaken = s.binMixed; T.beads = drawSample(e, s.binMixed); T.scooped = true;
-    if (!s.binMixed){ s.notes.push(`Trial ${t + 1}: scooped without shaking the bin first.`); L.say('You scooped from the top of the bin. The beaker is full.', ''); }
+    if (!s.binMixed){ L.note(`Trial ${t + 1}: scooped without shaking the bin first.`); L.say('You scooped from the top of the bin. The beaker is full.', ''); }
     else L.say('You filled the beaker with beads.', ''); save(); L.render(); });
-  on('srt', () => { T.sorted = true; ANIM = true; L.say('Sorted on the tray into red, black, and white piles. No beads escaped.', 'ok'); save(); L.render(); });
+  on('srt', () => { T.sorted = true; ANIM = true; L.say('Sorted on the tray into red, black, and white piles.', ''); save(); L.render(); });
   on('srq', () => { T.sorted = true; T.quick = true; ANIM = true; const k = rint(1, 3);
     for (let i = 0; i < k; i++){ const pool = C.filter(c => T.beads[c].length > 1); const c = pool[Math.floor(Math.random() * pool.length)]; const j = Math.floor(Math.random() * T.beads[c].length); T.lost[c].push(T.beads[c].splice(j, 1)[0]); }
-    s.notes.push(`Trial ${t + 1}: sorted quickly; a few beads rolled off the tray and were lost.`);
-    L.say('Sorted fast. A couple of beads bounced off the tray and rolled under the bench.', 'warn'); save(); L.render(); });
+    L.note(`Trial ${t + 1}: sorted by the handful. A few beads rolled off the tray and were lost.`);
+    L.say('Sorted on the tray into red, black, and white piles. A couple of beads bounced off the tray and rolled under the bench.', ''); save(); L.render(); });
   on('ret', () => { T.returned = true; s.binMixed = false; L.say('All the atoms are back in the bin. Handling the bin lets the small beads sift down again.', 'ok'); save(); L.render(); });
   const ci = $('cntIn'); if (ci && phase){ const c = phase, n = T.beads[c].length;
-    const rec = () => { const raw = ci.value.trim(); if (!/^\d+$/.test(raw)){ $('cntFb').innerHTML = fb('Type a whole number.', 'bad'); return; }
-      T.tries[c]++; if (+raw !== n){ save(); $('cntFb').innerHTML = fb(`That does not match. Count again${T.tries[c] >= 2 ? ': count the full rows of 10 first, then the beads in the last row' : ''}.`, 'bad'); return; }
-      T.cnt[c] = n; L.say(`Recorded <b>${n}</b> ${NAME[c]} atoms.`, 'ok'); save(); L.render(); };
+    /* a count close to the real one is kept as typed (a miscount stays in the data and is noted for the report); a count far off is not a miscount, so ask again */
+    const tell = (h, k) => { $('cntFb').innerHTML = fb(h, k); L.announce(h); };
+    const rec = () => { const raw = ci.value.trim(); if (!/^\d+$/.test(raw)) return tell('Type a whole number.', 'bad');
+      T.tries[c]++; const v = +raw; if (Math.abs(v - n) > 3){ save(); return tell(`Count again${T.tries[c] >= 2 ? '. Count the full rows of 10 first, then the beads in the last row' : ''}.`, 'bad'); }
+      if (v !== n){ T.mc = T.mc || {}; T.mc[c] = n; L.note(`Trial ${t + 1}: ${v} ${NAME[c]} atoms recorded, but the tray held ${n}.`); }
+      T.cnt[c] = v; L.say(`Recorded <b>${v}</b> ${NAME[c]} atoms.`, 'ok'); save(); L.render(); };
     $('cntRec').onclick = rec; ci.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); rec(); } };
     /* counting by hand: tap or drag across beads to push them aside; no tally is shown, the count is the student's own */
     const box = el.querySelector('.cnt svg'); let painting = false;
     const hit = ev => { const g = ev.target.closest && ev.target.closest('.bd'); if (g) g.classList.add('moved'); };
     if (box){ box.addEventListener('pointerdown', ev => { painting = true; hit(ev); }); box.addEventListener('pointerover', ev => { if (painting) hit(ev); }); window.addEventListener('pointerup', () => { painting = false; });
-      on('cntReset', () => box.querySelectorAll('.bd.moved').forEach(g => g.classList.remove('moved'))); } }
+      on('cntReset', () => box.querySelectorAll('.bd.moved').forEach(g => g.classList.remove('moved'))); }
+    const db = el.querySelector('#cntBox [data-desc]'); if (db) db.onclick = () => { const w = countWords(c, n); L.say('🗣 ' + w, 'info'); L.described(db.dataset.desc, w); }; }
   /* hands-on bench: tap the bin to shake or scoop, drag the beaker onto the balance, tap the tray to sort, tap the bin to pour the atoms back */
   const onPanNow = !!(L.balanceState('ana') || {}).on;
   L.scene(el.querySelector('.scene'), [{box: [14, 126, 120, 100], label: 'Supply bin', tap: ['#shk', '#scp', '#ret']},
@@ -213,7 +222,7 @@ const calcDone = () => L.calcAll(KEYS);
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
   const g = (title, keys, note = '') => `<div class="calcsec"><h3>${title}</h3>${note}<div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   const s1 = L.calcAll(['mix1', 'mix2', 'N1', 'N2']), s2 = s1 && L.calcAll(['avg1', 'avg2']), s3 = s2 && L.calcAll(T1), s4 = s3 && L.cdone('aam1'), s5 = s4 && L.calcAll(T2);
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Masses to 4 decimal places, counts as exact whole numbers, other results to 4 significant figures. Don’t round in the middle. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Masses to 4 decimal places, counts as exact whole numbers, other results to 4 significant figures. Keep all the digits while you work. Round only the answer in each box. <span class="pill">${n}/${KEYS.length}</span></p>
    ${g('1. Mass and number of atoms in Nature’s Mix', ['mix1', 'mix2', 'N1', 'N2'])}
    ${s1 ? g('2. Average mass per atom in Nature’s Mix', ['avg1', 'avg2']) : fb('Finish part 1 first.', 'info')}
    ${s2 ? g('3A. Trial 1 isotopes', T1) : ''}${s3 ? g('Trial 1 average atomic mass', ['aam1'], '<p class="tip">Use your Trial 1 table: Σ (fractional abundance × average mass per atom).</p>') : ''}
@@ -227,9 +236,10 @@ function detective(){ const s = S(), e = s.env, v = s.calc.v, tru = trueAAM(e);
   const sd = (c, N) => (Math.sqrt(e.a[c] * (1 - e.a[c]) / N) * 100).toFixed(1);
   const diff = k => { const x = L.typedV(k); return x == null ? '—' : ((x - tru) / tru * 100).toFixed(1).replace(/^-/, '−') + ' %'; }; /* true minus sign in print */
   const why = [];
-  why.push(`Each scoop is a random sample. With about ${Math.round((N1 + N2) / 2)} atoms, a scoop’s percent abundance of an isotope normally wanders by a few percent (about ± ${sd('r', N1)} % for red) from the bin’s value, so your two trials should differ a little.`);
+  why.push(`Each scoop is a random sample. Your scoop had about ${Math.round((N1 + N2) / 2)} atoms. With that many, the percent of each color usually changes by a few percent from scoop to scoop (about ± ${sd('r', N1)} % for red). So your two trials should be a little different.`);
   s.tr.forEach((T, i) => { if (!T.shaken) why.push(`Trial ${i + 1} was scooped from an unshaken bin. The large beads collect on top, so your scoop had extra ${NAME[C.reduce((a, c) => e.v[c] > e.v[a] ? c : a)]} (largest) atoms and the average atomic mass came out high.`);
-    const nl = sum(C.map(c => T.lost[c].length)); if (T.quick) why.push(`Trial ${i + 1}: ${nl} bead${nl === 1 ? ' was' : 's were'} lost while sorting. Lost beads were in the Nature’s Mix weighing but not in the counts or color masses, so that trial’s average mass per atom in the mix is a little higher than its weighted average.`); });
+    const nl = sum(C.map(c => T.lost[c].length)); if (T.quick) why.push(`Trial ${i + 1}: ${nl} bead${nl === 1 ? ' was' : 's were'} lost while sorting. The lost beads were weighed in the Nature’s Mix. But you never counted them or weighed them by color. So that trial’s mass per atom for the whole mix comes out a little higher than its weighted average.`);
+    if (T.mc) C.forEach(c => { if (T.mc[c] != null && T.mc[c] !== T.cnt[c]) why.push(`Trial ${i + 1}: you recorded ${T.cnt[c]} ${NAME[c]} atoms, but the tray held ${T.mc[c]}. A miscount changes that color’s percent abundance and its average mass per atom.`); }); });
   return `<div class="panel det"><h3>🕵️ Lab detective: the real bin</h3><div class="tablewrap"><table class="t">
    <tr><th>Isotope</th><th>Bin abundance</th><th>Your Trial 1</th><th>Your Trial 2</th><th>True average bead mass</th></tr>
    ${C.map(c => `<tr><td>${CAP[c]}</td><td>${pct(c)} %</td><td>${esc(v['p' + c + 1])} %</td><td>${esc(v['p' + c + 2])} %</td><td>${e.m[c].toFixed(4)} g (± ${(e.sd[c] * 100).toFixed(0)} % bead to bead)</td></tr>`).join('')}
@@ -241,21 +251,21 @@ const reEsc = x => String(x || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const numRe = x => x ? new RegExp(reEsc(String(x).trim().slice(0, 5))) : /\d\.\d{3}/;
 function QUESTIONS(){ const v = S().calc.v; const tab = t => C.map(c => `${NAME[c]} ${v['p' + c + t] || '…'} %`).join(', ');
   return [
-  {t: 'Question 1', q: 'Compare the average mass per atom in Nature’s Mix with the average atomic mass from the equation for Trial 1. Do these values match? Should they match? Include both numbers.',
+  {t: 'Question 1', q: 'Look at your Trial 1 results. Compare the average mass per atom in Nature’s Mix with the average atomic mass from the equation. Are the two numbers the same? Would you expect them to be the same? Give both numbers.',
    hint: `Your Trial 1 values: average mass per atom = ${esc(v.avg1 || '…')} g, average atomic mass = ${esc(v.aam1 || '…')} g. Think about what each calculation adds up and divides by.`,
    ideas: [['Gives both Trial 1 values', {test: a => numRe(v.avg1).test(a) && numRe(v.aam1).test(a)}], ['Says whether they match', /match|same|equal|agree|close|nearly|almost|differ/i],
      ['Explains why they should match (both are total mass ÷ total atoms)', /should|total mass|weighted|same (thing|math|calculation|idea)|all the atoms|both/i], ['Explains a small difference (rounding, lost beads, balance)', /round|lost|drop|fell|balance|sig|missing|error|exact/i]],
-   sample: `In Trial 1 my average mass per atom in Nature’s Mix was ${v.avg1 || 'X'} g and my average atomic mass from the equation was ${v.aam1 || 'Y'} g. They are very close, and they should match. The weighted average adds up each isotope’s share of the mass, which gives the total mass of all the atoms divided by the total number of atoms, which is exactly the average mass per atom of the mix. Small differences come from rounding and from any beads lost or mis-weighed between the weighings.`},
-  {t: 'Question 2', q: 'Are your results from Trial 1 similar to Trial 2? If not, why not? Use your abundance tables and include numbers.',
+   sample: `In Trial 1, my average mass per atom in Nature’s Mix was ${v.avg1 || 'X'} g. My average atomic mass from the equation was ${v.aam1 || 'Y'} g. The two numbers are very close, and they should match. Both are the total mass of the atoms divided by the total number of atoms. The equation just adds up each color’s share of that mass. Small differences come from rounding and from any beads that were lost or weighed wrong.`},
+  {t: 'Question 2', q: 'How close are your Trial 1 and Trial 2 results? If they differ, explain why. Use numbers from your abundance tables.',
    hint: `Trial 1: ${esc(tab(1))}; average atomic mass ${esc(v.aam1 || '…')} g. Trial 2: ${esc(tab(2))}; average atomic mass ${esc(v.aam2 || '…')} g.`,
    ideas: [['Gives both average atomic masses', {test: a => numRe(v.aam1).test(a) && numRe(v.aam2).test(a)}], ['Points to the percent abundances changing between trials', /abundance|percent|%|proportion|more (red|black|white)|fewer|less (red|black|white)/i],
      ['Explains random sampling (each scoop is different)', /random|scoop|sample|chance|shak|mix|different (beads|atoms)/i]],
-   sample: `My Trial 1 average atomic mass was ${v.aam1 || 'X'} g and my Trial 2 value was ${v.aam2 || 'Y'} g, which are similar but not identical. The average masses of each isotope stayed about the same, but the percent abundances changed: Trial 1 had ${tab(1)} and Trial 2 had ${tab(2)}. Each scoop is a random sample of the bin, so it does not have exactly the same mix of isotopes, and a different abundance changes the weighted average.`},
-  {t: 'Question 3', q: 'If you used a much larger sample of Fresnocitium, would it make a substantial difference to your calculated average atomic mass? Why or why not?',
+   sample: `My Trial 1 average atomic mass was ${v.aam1 || 'X'} g, and my Trial 2 value was ${v.aam2 || 'Y'} g. They are close but not the same. Each color’s average mass stayed about the same. But the percent abundances changed. Trial 1 had ${tab(1)}. Trial 2 had ${tab(2)}. Each scoop is a random sample of the bin, so it has a slightly different mix of colors. A different mix changes the weighted average.`},
+  {t: 'Question 3', q: 'Suppose you scooped a much bigger sample of Fresnocitium. Would your average atomic mass change a lot? Explain why or why not.',
    hint: 'A larger scoop still has the same average mass for each isotope. What happens to the random scoop-to-scoop differences in abundance when you count many more atoms?',
-   ideas: [['Says no big change (it gets closer to the true value)', /not (a )?(substantial|big|large|much|significant)|no (substantial|big|large|significant)|closer|more accurate|more reliable|slight|small/i],
+   ideas: [['Says no big change (it gets closer to the true value)', /not (change|make) (it )?(a lot|much)|not (a )?(substantial|big|large|much|significant)|no (substantial|big|large|significant)|closer|more accurate|more reliable|slight|small/i],
      ['Explains a larger sample averages out random differences', /average(s)? out|random|represent|more (atoms|beads)|larger sample|bigger sample|abundance/i]],
-   sample: 'A much larger sample would not change the average atomic mass very much, but it would make the value more reliable and closer to the true value for the bin. The isotope masses stay the same, and with many more atoms the random differences in how many of each color you scoop average out, so the percent abundances get closer to the natural abundances. Real samples contain an enormous number of atoms, which is why the atomic masses on the periodic table are steady.'}]; }
+   sample: 'A much bigger sample would not change the average atomic mass very much. But the value would be more reliable and closer to the true value for the bin. The mass of each color stays the same. With many more atoms, the random differences from scoop to scoop get smaller. So the percent abundances get closer to the real abundances in the bin. Real samples have a huge number of atoms. That is why the atomic masses on the periodic table do not change.'}]; }
 const qDone = () => L.discDone(QUESTIONS());
 function renderQ(el){ const Q = QUESTIONS();
   el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${qDone() ? fb('✅ All answered.', 'good') + L.nextBtn('report', 'Make my report') : ''}</div>`;
@@ -294,8 +304,10 @@ L.start({id: '2a', code: 'Exp 2a', title: 'Atomic Mass', key: 'chem3a.2a.v1', so
   refs: `<div class="ref"><b>Percent abundance</b><br>% abundance = (atoms of the isotope ÷ total atoms) × 100<br>fractional abundance = % ÷ 100</div>
    <div class="ref"><b>Average atomic mass</b><br>= Σ (fractional abundance × mass of the isotope)<br>= (f<sub>red</sub> × m<sub>red</sub>) + (f<sub>black</sub> × m<sub>black</sub>) + (f<sub>white</sub> × m<sub>white</sub>)</div>
    <div class="ref"><b>Average mass per atom</b><br>= mass of the atoms ÷ number of atoms</div>
-   <div class="ref"><b>Analytical balance</b><br>Zero it with the pan empty before every weighing. Close the doors for a steady reading. Record all 4 decimal places.</div>`,
-  sources: '<p>Procedure and report follow Exp 2a in the FCC CHEM 3A Lab Manual (department edition). Each color isotope has its own bead mass with a few percent bead-to-bead variation; each scoop is a random sample of the bin. Not shaking the bin, or sorting carelessly, changes your data the way it would at the bench.</p>',
+   <div class="ref"><b>Analytical balance</b><br>Tare (zero) it with the pan empty before every weighing. Close the doors for a steady reading. Record all 4 decimal places.</div>`,
+  sources: '<p>This lab follows Exp 2a in the FCC CHEM 3A Lab Manual (department edition). Each color of bead has its own mass, and beads of one color differ by a few percent. Each scoop is a random sample of the bin. How you shake, scoop, sort and count changes your data, just as it would at a real bench.</p>',
+  manualCredit: 'the FCC CHEM 3A Lab Manual (Department of Chemistry, Fresno City College; Gruet, Uvarov and Yates)',
+  credits: ['The bead element “Fresnocitium” and its “Nature’s Mix” come from the activity design in Exp 2a of the department manual.'],
   videos: [{id: 'Ia26SFitnIE', title: 'Isotopes: percent abundances and atomic masses (Dr. Dan)'}, {id: 'FEl475fUSqY', title: 'Percents you will see in chemistry (Dr. Dan)'}]});
 
 window.selfTest = () => { const out = [];

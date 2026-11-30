@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 4b Rolling for Compound Initiative · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 4b: roll dice for mystery ions, acids and molecular compounds, then write their formulas and names. Ends with a Final Battle of mixed compounds.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="Roll dice for mystery ions, acids and molecular compounds, then write their formulas and names, and finish with a Final Battle of mixed compounds.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 4b Rolling for Compound Initiative (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same activity).
      A naming activity with no instruments: the student's data are their dice rolls and the formulas and names they write.
      Dice: Phase 1 2d20 (die 1 cation, die 2 anion, 12 rows), Phase 2 1d20 (acid, 9 rows), Phase 3 2d10 (die 1 first element, die 2 one of
@@ -43,7 +45,7 @@ table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 /* ===== DICE CHARTS: Phase 1 and 2 follow the class Dice -> Ion Key page; Phase 3 (2d10) is this simulation's own ===== */
@@ -204,10 +206,10 @@ function diagIonicName(v, c, a){ const r = String(v ?? '').trim().replace(/\s+/g
     return bad('Ionic compounds do not use prefixes like di- or tri-. The charges set how many of each ion there are.', T.pfx);
   if (w1 !== c.name){
     if (c.f === 'NH4' && w1 === 'ammonia') out.push(['Ammonia is NH₃, a neutral molecule. The NH₄⁺ ion has a slightly different name.', T.ion]);
-    else out.push([c.f === 'NH4' ? 'Check the cation’s name: NH₄⁺ has its own name on the Green Sheet.' : 'Check the cation’s name: use the metal’s element name.', T.ion]); }
+    else out.push([c.f === 'NH4' ? 'Check the cation’s name. NH₄⁺ has its own name on the Green Sheet.' : 'Check the cation’s name. Use the metal’s element name.', T.ion]); }
   const rawNum = (/\(\s*([^)]*?)\s*\)/.exec(r) || [])[1];
   if (c.t === 'I' && num != null) out.push([`${c.name[0].toUpperCase() + c.name.slice(1)} is Type I: it has only one possible charge, so its name has no Roman numeral.`, T.rom]);
-  else if (c.t === 'II' && num == null) out.push(['This metal can form more than one ion (Type II), so its name needs its charge as a Roman numeral in parentheses right after the metal’s name.', T.rom]);
+  else if (c.t === 'II' && num == null) out.push(['This metal can form more than one ion (Type II). So its name needs its charge as a Roman numeral in parentheses, right after the metal’s name. Example: iron(III) chloride.', T.rom]);
   else if (c.t === 'II'){
     if (/^\d+$/.test(num)) out.push(['Use a Roman numeral (I, II, III, IV) in the parentheses, not a digit.', T.rom]);
     else if (ROMV[num] !== c.q) out.push(['Check the Roman numeral: it equals the metal’s charge in this compound. Work it out from the anion’s charge and the formula.', T.rom]);
@@ -381,14 +383,15 @@ function DEF(k){ const m = /^([iamb])(\d+)_(\w+)$/.exec(k), pre = m[1], r = +m[2
 const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
 const phOfK = k => PRE[k[0]];
 function failK(k, msg, tags){ const c = CK(k); c.t++; (tags || []).forEach(t => { if (t) S().rules[t] = (S().rules[t] || 0) + 1; });
-  c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
-function passK(k, note){ const c = CK(k); c.ok = true; c.fb = fb('✅ Correct.' + (note ? ' ' + note : ''), 'good'); }
-function showK(k, shown){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + shown + ' (marked as Show Answer in your report)', 'info'); }
-const SA = k => CK(k).as ? ' <i>(SA)</i>' : '';
+  c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); L.announce(c.fb); }
+/* feedback is spoken through the engine's one live region (L.announce), not a live region in each box */
+function passK(k, note){ const c = CK(k); c.ok = true; c.fb = fb('✅ Correct.' + (note ? ' ' + note : ''), 'good'); L.announce(c.fb); }
+function showK(k, shown){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + shown + ' Your report marks this “(shown)”.', 'info'); L.announce(c.fb); }
+const SA = k => CK(k).as ? ' <i>(shown)</i>' : '';
 function dispK(k){ const D = DEF(k), c = CK(k); if (D.kind === 'choice') return esc(c.v);
   if (D.fmt === 'formula') return fm(D.want); if (D.fmt === 'ion') return ionD(D.ion); return esc(String(c.v).trim().replace(/\s+/g, ' ')); }
-function footHTML(k){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
-  return `<div class="btnrow"><button class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
+function footHTML(k){ const c = CK(k); if (c.ok) return `<div id="kf_${k}">${c.fb}</div>`;
+  return `<div class="btnrow"><button class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div id="kf_${k}">${c.fb}</div>`; }
 function fieldHTML(k){ const D = DEF(k), c = CK(k);
   if (D.kind === 'choice') return `<div class="fld ${c.ok ? 'done' : ''}"><div class="lab2" id="lb_${k}">${esc(D.lab)}${SA(k)}</div><div class="chips" role="group" aria-labelledby="lb_${k}">${D.opts.map(o => { const sel = c.ok && c.v === o, no = !c.ok && c.wrong.includes(o);
       return `<button class="btn ${sel ? 'sel' : no ? 'nope' : ''}" data-cg="${k}" data-v="${esc(o)}" ${c.ok ? 'disabled' : ''} aria-pressed="${sel}">${sel ? '✓ ' : no ? '✗ ' : ''}${esc(o)}</button>`; }).join('')}</div>${footHTML(k)}</div>`;
@@ -413,7 +416,7 @@ function wireFields(root){
     el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); doCheck(k, true); } }; });
   root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => doCheck(b.dataset.kc));
   root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = DEF(k).hints(); c.h = Math.min(H.length, (c.h || 0) + 1); const ph = S().help[phOfK(k)]; ph.h++;
-    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); const hb = document.querySelector(`[data-kh="${k}"]`); if (hb) hb.focus({preventScroll: true}); });
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); const hb = document.querySelector(`[data-kh="${k}"]`); if (hb) hb.focus({preventScroll: true}); L.announce(c.fb); });
   root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { const k = b.dataset.ks, D = DEF(k), c = CK(k), was = c.ok; c.v = D.want;
     showK(k, D.kind === 'choice' ? esc(D.want) : D.fmt === 'formula' ? fm(D.want) : D.fmt === 'ion' ? ionD(D.ion) : esc(D.want)); afterAnswer(k, was); });
   root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, D = DEF(k), c = CK(k), was = c.ok; c.v = v;
@@ -468,6 +471,7 @@ const REFS = `<div class="ref"><b>Type I cations</b> (one possible charge)<br>Gr
   <div class="ref"><b>How to type</b><br>Formulas: Mg(ClO4)2 (subscripts as plain numbers). Ions: Sr2+, Se2- (number, then sign). Roman numerals: capitals, no space: manganese(II).</div>`;
 function renderIntro(el){
   el.innerHTML = `<h2>🎲 The quest</h2>
+  <p>This lab is set up like a dice game. You roll dice to get ions, then name the compound.</p>
   <p>Your party of alchemists has found a storeroom of unlabeled bottles. Roll the dice to learn what is in each one, then write its formula and name it correctly. Correct names are your spells: the more you get right, the stronger your party. Both editions of the FCC CHEM 3A lab manual (the department edition and Dr. Dan’s) have the same activity.</p>
   <p class="tip">Phases 1 and 2 use the class Dice → Ion Key page (Phase 2 pairs H⁺ with the anion die). Phase 3’s 2d10 chart is this simulation’s own. Some rolls make compounds you would not find on a shelf. The naming rules still work, so name them anyway.</p>
   <h3>Your three steps for every compound</h3><ol class="steps"><li class="now">Identify the type of compound: ionic, molecular or acid.</li><li>Apply that type’s naming rules.</li><li>Check that the formula and name match: charges add to zero, prefixes match the atoms.</li></ol>
@@ -488,7 +492,7 @@ function renderPhase(el, p){ const P = PH[p], R = rows(p), i = curIdx(p), jd = S
     card = `<div class="rowcard"><h3>Row ${n} <span class="pill">${nDone(p)}/${P.n} rows done</span></h3><ol class="steps">${st.map(([t, ok], j) => `<li class="${ok ? 'ok' : j === st.findIndex(x => !x[1]) ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
     if (jd && jd.p === p && jd.i === i - 1) card += fb(`✅ Row ${n - 1} is complete.`, 'good');
     if (!r) card += `<div class="dice tapdice" id="dtap" aria-hidden="true" title="Tap the dice to roll">${diceHTML(p, Array(P.nd).fill(P.sides)).replace(/>\d+</g, '>?<')}</div><div class="btnrow"><button class="btn primary go" id="roll">🎲 Roll ${P.dice} for row ${n}</button></div>`;
-    else if (roll) card += `<div class="dice" id="dice" aria-hidden="true">${diceHTML(p, ROLLING.show, true)}</div><p class="tip" role="status">Rolling…</p>`;
+    else if (roll) card += `<div class="dice" id="dice" aria-hidden="true">${diceHTML(p, ROLLING.show, true)}</div><p class="tip">Rolling…</p>`;
     else card += `<div class="dice">${diceHTML(p, r.d)}</div>${r.re.length ? `<p class="tip">🔁 ${r.re.join(' ')}</p>` : ''}<p class="rollres">${rollResult(p, r.d)}</p>
       <div class="fgrid">${rowKeys(p, i).map(fieldHTML).join('')}</div>`;
     card += '</div>'; }
@@ -542,7 +546,7 @@ function calcHTML(){ const F = S().fin ? finItems() : [];
     return `<tr><td>${r + 1}</td><td>${fC}</td><td>${cell(t)}</td><td>${nC}</td></tr>`; }).join('') : '<tr><td colspan="4">Not started.</td></tr>';
   return L.reportHeader('Final Battle and Summary') + `<section><h2>Final Battle</h2><table><tr><th>Row</th><th>Chemical Formula</th><th>Type of Compound</th><th>Name</th></tr>${fin}</table></section>
    <section><h2>Final Battle Scratch Work</h2>${[0, 1, 2, 3].map(r => `<p><b>Row ${r + 1}:</b> ${esc(S().scratch[r] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>
-   <section><h2>Help used</h2><table><tr><th>Part</th><th>Done</th><th>Wrong tries</th><th>Hints viewed</th><th>Show Answers (SA)</th></tr>${helpRows()}</table></section>
+   <section><h2>Help used</h2><table><tr><th>Part</th><th>Done</th><th>Wrong tries</th><th>Hints viewed</th><th>Answers shown</th></tr>${helpRows()}</table></section>
    <section><h2>Rules that caused the most retries</h2>${rulesList()}</section>`; }
 
 /* ======================= state + start ======================= */
@@ -550,7 +554,7 @@ const fresh = () => ({introSeen: false, ph: {ionic: [], acid: [], mol: []}, ck: 
 const phSt = (p, title) => ({id: p, title, get short(){ return `${nDone(p)}/${PH[p].n} rows`; }, done: () => phaseDone(p), open: () => !!S().introSeen, render: el => renderPhase(el, p)});
 L.start({id: '4b', code: 'Exp 4b', title: 'Rolling for Compound Initiative', key: 'chem3a.4b.v1', source: 'CHEM 3A Lab Manual',
   blurb: 'Roll dice for mystery ions, acids and molecular compounds, then write their formulas and names. Finish with a Final Battle of mixed compounds.', fresh,
-  howto: '<li>Read the quest, then do the three phases in any order. The Final Battle opens when all three are done.</li><li>Tap Roll, then fill in every box of the row. Each box has its own ✓ Check.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Read the quest, then do the three phases in any order. The Final Battle opens when all three are done.</li><li>Tap Roll, then fill in every box of the row. Each box has its own ✓ Check.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   stations: [
     {id: 'intro', title: 'The quest', short: 'Rules and dice', done: () => !!S().introSeen, open: () => true, render: renderIntro},
     phSt('ionic', 'Phase 1: Ionic'), phSt('acid', 'Phase 2: Acids'), phSt('mol', 'Phase 3: Molecular'),
@@ -560,7 +564,9 @@ L.start({id: '4b', code: 'Exp 4b', title: 'Rolling for Compound Initiative', key
     summary: () => `Ionic ${nDone('ionic')}/12, acids ${nDone('acid')}/9, molecular ${nDone('mol')}/8, Final Battle ${finHits()}/8; SA ${Object.keys(S().calc.as).length}`,
     payload: () => ({rolls: Object.fromEntries(['ionic', 'acid', 'mol'].map(p => [p, rows(p).map(r => r.d)])), rules: S().rules, as: S().calc.as, fin: S().fin, scratch: S().scratch})},
   refs: REFS,
-  sources: '<p>Activity, phases and table columns follow Exp 4b in the FCC CHEM 3A Lab Manual (Fall 2026); the department and Dr. Dan editions have the same activity. Phases 1 and 2 use the cation and anion dice from the class Dice → Ion Key page; Phase 2 pairs H⁺ with the anion die and rolls again for water, ammonia or an anion that already holds hydrogen. The Phase 3 (2d10) chart is this simulation’s own. Every Phase 3 roll gives a real binary molecular compound.</p>',
+  sources: '<p>This lab follows Exp 4b in the FCC CHEM 3A Lab Manual (Fall 2026). The department and Dr. Dan editions have the same activity. Phases 1 and 2 use the cation and anion dice from the class Dice → Ion Key page. In Phase 2, H⁺ pairs with the anion die. The dice roll again if they give water, ammonia or an anion that already has hydrogen. The Phase 3 (2d10) chart was made for this lab. Every Phase 3 roll gives a real binary molecular compound.</p>',
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Phases 1 and 2 dice order: the class Dice → Ion Key page (only the order of the ions is used).'],
   videos: [{id: 'CTvvJRGMdxY', title: 'How to name ionic compounds (Dr. Dan)'}, {id: 'hLxGdWoM7Fk', title: 'Naming acids and bases (Dr. Dan)'}, {id: 'VjF8XYfvkLI', title: 'Naming covalent molecules (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */

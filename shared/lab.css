@@ -123,7 +123,7 @@ table.t td.x{text-decoration:line-through;color:#8a97a3}
 .qbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
 textarea{width:100%;min-height:120px;border:1px solid #9fb2c2;border-radius:10px;padding:10px;font-size:16px;resize:vertical;background:#fff}
 .ideas{list-style:none;padding:0;margin:8px 0;font-size:14.5px}.ideas li{padding:2px 0}
-.nocopy,.nocopy *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nocopy,.nocopy *{-webkit-user-select:text;user-select:text}/* selectable so select-to-speak works; the copy event is still blocked */
 /* ---------- dialog + toast ---------- */
 dialog{border:0;border-radius:16px;padding:16px 18px;width:min(560px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0005;color:var(--ink)}
 dialog::backdrop{background:#0b1a2a88}
@@ -202,3 +202,28 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .resume .btn{flex:0 1 auto;white-space:nowrap}
 .hot.lft .hotlab{left:0;transform:none}.hot.rgt .hotlab{left:auto;right:0;transform:none}
 .hotlab{white-space:normal;width:max-content;max-width:min(260px,80vw);text-align:center}
+/* ==== 2026-11-30 accessibility + phone pass (lab.js v20) ==== */
+.sr{clip-path:inset(50%);padding:0;margin:-1px;border:0}
+[tabindex="-1"]:focus{outline:none}[tabindex="-1"]:focus-visible{outline:3px solid #2f7fc1;outline-offset:2px}
+/* the step that is now: a ▶ shape, not only a color (aria-current="step" is set by lab.js) */
+.steps li.now:before{content:'▶';content:'▶' / '';font-size:10px}
+/* a suggested next button: a › mark, not only a colored edge (lab.js adds a hidden "(suggested)") */
+.btn.go:after{content:' ›';content:' ›' / '';font-weight:900}
+/* 🗣 Describe it in words */
+.btn.desc{background:#f3f7fb;border-color:#b9cbdb}
+label.motion{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px;margin:4px 0 0}label.motion input{width:20px;height:20px}
+/* the "Stop moving pictures" switch does what the device reduced-motion setting does */
+html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
+#report .lic{font-size:9.5px;color:#555;margin:10px 0 0;border-top:1px solid #bbb;padding-top:3px;break-before:avoid;page-break-before:avoid}
+/* phones and narrow windows: controls first, the picture stays on screen at the bottom while you tap (his rule: controls above the picture) */
+@media(max-width:900px){
+ .bench{display:flex;flex-direction:column;gap:10px}
+ .bench>.ctl{order:-1}
+ .bench>.scene,.bench>.scenecol{position:sticky;bottom:0;z-index:4;align-self:stretch;box-shadow:0 -10px 16px -8px #0005;border-radius:14px 14px 10px 10px}
+ .bench>.scene svg,.bench>.scenecol>.scene svg{max-height:30vh}
+ .bench>.scenecol{background:var(--card);padding-top:6px}.bench>.scenecol>.scene{box-shadow:none}
+ .bench>.scenecol>.obs{margin:6px 0 0;padding:7px 12px;font-size:14.5px;line-height:1.35}
+ #station{overflow:clip;min-width:0}
+}
+/* forced colors (Windows High Contrast): keep the current tab and step visible */
+@media(forced-colors:active){.st[aria-current="true"],.steps li.now{outline:3px solid CanvasText;outline-offset:-3px}.btn.go{outline:2px solid Highlight}}

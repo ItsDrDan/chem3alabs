@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 8a Determination of the Gas Constant R · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 8a: react a weighed magnesium ribbon with hydrochloric acid in an inverted eudiometer, collect hydrogen over water, and find the gas constant R.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="You react a weighed piece of magnesium ribbon with hydrochloric acid in an upside-down gas tube, collect the hydrogen over water, and find the gas constant R.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 8a Determination of the Gas Constant R (FCC CHEM 3A Lab Manual, Fall 2026).
      Mg(s) + 2 H+(aq) -> Mg2+(aq) + H2(g), 24.31 g/mol, R accepted 0.082058 L·atm/(mol·K), 760 mmHg = 1 atm.
      Physics: the ribbon (0.022-0.027 g/cm) carries an oxide coat unless it is cleaned (MgO uses acid but makes no H2). The H2 is
@@ -29,7 +31,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -42,10 +44,13 @@ const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
 
 const freshMg = () => ({ph: 'cut', len: 0, clean: null, oxf: 0, mass: 0, onPaper: false, recs: [], rec: '', doors: '', tared: true, tied: false});
 const freshRx = () => ({ph: 'beaker', acid: 0, fast: false, gap: 0, air: 0, t0: 0, bonus: 0, D: 0, covered: true});
+/* per-bench scatter that careful work cannot remove (calibrated 2026-11-30 to the MOM class data, FA26/SU26, 49 reports: R p10/median/p90 =
+   0.0730/0.0795/0.0827): hydrogen that never collects (dissolves, clings as tiny bubbles) N(2.4 %, 0.9 %), cut at 0.6 % and 4.8 %;
+   the tube's own graduation error N(0, 0.07 mL), cut at ±0.18 mL. */
 const fresh = () => ({
-  env: {T: +rnd(20.3, 23.2).toFixed(2), P: +rnd(744.5, 747.2).toFixed(1), lin: +rnd(0.018, 0.023).toFixed(4), loss: +rnd(0.008, 0.030).toFixed(4), cal: +rnd(-0.03, 0.03).toFixed(3),
+  env: {T: +rnd(20.3, 23.2).toFixed(2), P: +rnd(744.5, 747.2).toFixed(1), lin: +rnd(0.018, 0.023).toFixed(4), loss: +clamp(0.024 + 0.009 * gauss(), 0.006, 0.048).toFixed(4), cal: +clamp(0.07 * gauss(), -0.18, 0.18).toFixed(3),
         res: +rnd(0, 0.003).toFixed(4), oxD: +rnd(0.03, 0.06).toFixed(3), paper: +rnd(0.21, 0.34).toFixed(4), Ls: Math.round(rnd(45, 90)), Lf: Math.round(rnd(6, 15))},
-  mg: freshMg(), rx: freshRx(), ms: {T: '', P: '', Pw: '', cite: '', V: '', at: null, early: false, Tpar: false, Vpar: false}, runs: 0, detSeen: false});
+  mg: freshMg(), rx: freshRx(), ms: {T: '', P: '', Pw: '', cite: '', V: '', at: null, early: false, Tpar: false, Vpar: false}, runs: 0, detSeen: false, clean: {}, cleanFb: {}});
 
 /* ---------------- physics ---------------- */
 /* gas in the tube when a fraction f of the Mg metal has reacted */
@@ -137,7 +142,6 @@ let lastDesc = '';
 function tick(){ const st = S() && S().station; if (st !== 'rx' && st !== 'meas') return; const sv = $('bsv'); if (!sv || !rx().t0) return;
   sv.innerHTML = benchInner(); const d = benchDesc(); if (d !== lastDesc){ sv.setAttribute('aria-label', d); lastDesc = d; }
   const s = rxStatus(); [['gR', s.rib], ['gB', s.bub], ['gG', s.gas]].forEach(([id, v]) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; });
-  const w = $('wait'), r = $('rdV'); if (w) w.classList.toggle('go', !s.done && !s.over); if (r) r.classList.toggle('go', s.done && !s.over);
   const ov = $('ovBox'); if (ov && s.over && !ov.innerHTML) rerSoon(); }
 let rsT = 0; const rerSoon = () => { clearTimeout(rsT); rsT = setTimeout(rer, 50); };
 setInterval(tick, 200);
@@ -159,44 +163,43 @@ function notebook(){ const M = mg(), D = ms(), c = v => v ? esc(v) : '<i>—</i>
 let PAN = false;
 function offPan(){ PAN = false; const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; b.tare = 0; b.doors = 'open'; } mg().onPaper = false; }
 const tared = () => (L.balanceState('ana') || {}).tare > 0.1;
-const BAL = {id: 'ana', type: 'ana', label: 'Mass of the magnesium ribbon', tareWarn: false, onLabel: 'Weigh paper on the pan', putLabel: 'Put weigh paper on the pan',
+const BAL = {id: 'ana', type: 'ana', label: 'Mass of the magnesium ribbon', tareWarn: false, onLabel: 'Weighing paper on the pan', putLabel: 'Put weighing paper on the pan',
   item: () => env().paper + (mg().onPaper ? mg().mass : 0), onRecord: null};
+/* weighing order (tare, ribbon on, doors, record) is the student's choice: no highlights; only the ribbon button follows the pan */
 function weighHi(){ const B = L.balanceState('ana'), M = mg(); if (!B) return; if (!B.on) M.onPaper = false;
-  const hi = (sel, v) => { const b = document.querySelector(sel); if (b) b.classList.toggle('go', !!v); };
-  hi('[data-bp="ana"]', !B.on); hi('[data-bz="ana"]', B.on && !tared() && !M.onPaper); hi('#putMg', B.on && tared() && !M.onPaper);
-  hi('[data-bd="ana"]', M.onPaper && B.doors === 'open'); const pm = $('putMg'); if (pm){ pm.disabled = !B.on; pm.textContent = M.onPaper ? 'Take the ribbon off the paper' : 'Put the Mg ribbon on the paper'; } }
+  const pm = $('putMg'); if (pm){ pm.disabled = !B.on; pm.textContent = M.onPaper ? 'Take the ribbon off the paper' : 'Put the Mg ribbon on the paper'; } }
 const mgDone = () => mg().ph === 'done';
 function renderMg(el){ const M = mg(), E = env(), locked = rx().t0 > 0;
-  const steps = [[M.len > 0, 'Cut a piece of magnesium ribbon 1.4–1.8 cm long.'], [M.clean != null, 'Clean it with steel wool.'],
-    [!!M.rec && M.ph !== 'weigh', 'Weigh it on the analytical balance (tare the weigh paper first). Record the mass.'],
-    [['tie', 'done'].includes(M.ph), 'If it is more than 0.040 g, trim some off and weigh it again.'], [M.tied, 'Tie the ribbon to one end of the fishing line (~15 cm).']];
+  const steps = [[M.len > 0, 'Cut 1.4–1.8 cm of magnesium ribbon.'], [M.clean != null, 'Clean it with steel wool.'],
+    [!!M.rec && M.ph !== 'weigh', 'Tare (zero) a weighing paper on the analytical balance. Weigh the ribbon and record the mass.'],
+    [['tie', 'done'].includes(M.ph), 'If it is more than 0.040 g, trim some off and weigh it again.'], [M.tied, 'Tie the ribbon to one end of the fishing line (about 15 cm).']];
   let ctl = '', kb = false;
-  if (M.ph === 'cut') ctl = `<div class="btnrow"><button class="btn go" id="c16">Cut a 1.6 cm piece (on the ruler)</button><button class="btn" id="c14">Cut a 1.4 cm piece</button></div>
+  if (M.ph === 'cut') ctl = `<div class="btnrow"><button class="btn" id="c16">Cut a 1.6 cm piece (on the ruler)</button><button class="btn" id="c14">Cut a 1.4 cm piece</button></div>
     <div class="btnrow"><button class="btn" id="c18">Cut a 1.8 cm piece</button><button class="btn" id="c24">Cut a longer piece by eye (about 3 cm)</button></div>`;
-  else if (M.ph === 'clean') ctl = `<p class="tip">Magnesium slowly reacts with air. The dull gray film on old ribbon is magnesium oxide.</p><div class="btnrow"><button class="btn go" id="sw">Rub both sides with steel wool until shiny</button><button class="btn" id="noSw">Skip it: the ribbon looks fine</button></div>`;
+  else if (M.ph === 'clean') ctl = `<p class="tip">Magnesium slowly reacts with air. The dull gray film on old ribbon is magnesium oxide.</p><div class="btnrow"><button class="btn" id="sw">Rub both sides with steel wool</button><button class="btn" id="noSw">Weigh it as it is</button></div>`;
   else if (M.ph === 'weigh'){ PAN = true; kb = true; BAL.onRecord = (raw, v, info) => {
-      if (!M.onPaper) return say2('Put the ribbon on the weigh paper first.', 'bad');
-      if (v > 0.1) return say2('That is much more than a short piece of ribbon. Is the weigh paper tared? The display includes the paper until you tare it.', 'bad');
-      if (v < 0.005) return say2('The display reads about zero: you tared with the ribbon already on the paper. Take the ribbon off, tare with only the paper, then put the ribbon back.', 'bad');
+      if (!M.onPaper) return say2('Put the ribbon on the weighing paper first.', 'bad');
+      if (v > 0.1) return say2('That is much more than a short piece of ribbon. Is the weighing paper tared? The display includes the paper until you tare (zero) it.', 'bad');
+      if (v < 0.005) return say2('The display reads about zero. The balance was tared with the ribbon already on the paper. Take the ribbon off, tare (zero) with only the paper, then put the ribbon back.', 'bad');
       M.rec = raw; M.recs.push(raw); M.doors = info.doors; if (info.doors !== 'closed') note('Weighed the ribbon with the balance doors open.');
-      offPan(); M.ph = v > LIMIT + 1e-9 ? 'trim' : 'tie';
-      L.say(v > LIMIT + 1e-9 ? `Recorded <b>${esc(raw)} g</b>. That is more than 0.040 g.` : `Recorded <b>${esc(raw)} g</b>. That is 0.040 g or less, so it is the right size.`, v > LIMIT + 1e-9 ? 'warn' : 'ok'); save(); L.render(); };
+      offPan(); M.ph = 'trim';   /* the student compares the mass with the 0.040 g limit */
+      L.say(`Recorded <b>${esc(raw)} g</b>.`, ''); save(); L.render(); };
     ctl = L.balanceHTML(BAL) + `<div class="btnrow"><button class="btn" id="putMg">Put the Mg ribbon on the paper</button></div>`; }
-  else if (M.ph === 'trim') ctl = `<p class="tip">More than 0.040 g of magnesium makes more hydrogen than the 50-mL tube can hold.</p><div class="btnrow"><button class="btn go" id="trim">Trim about 2 mm off, then weigh it again</button><button class="btn" id="keep">Keep this ribbon</button></div>`;
+  else if (M.ph === 'trim') ctl = `<p class="tip">More than 0.040 g of magnesium makes more hydrogen than the 50-mL tube can hold. Your ribbon: <b>${esc(M.rec)} g</b>.</p><div class="btnrow"><button class="btn" id="trim">Trim about 2 mm off, then weigh it again</button><button class="btn" id="keep">Keep this ribbon</button></div>`;
   else if (M.ph === 'tie') ctl = `<div class="btnrow"><button class="btn go" id="tie">Tie the ribbon to the fishing line</button></div>`;
-  el.innerHTML = `<h2>🔪 Magnesium ribbon</h2><p class="tip">Your piece of magnesium sets how much hydrogen you make. Its mass is the first number in your data.</p>
-   <div class="bench${kb ? ' kb' : ''}"><div class="scene mg">${mgSVG()}</div><div class="ctl">${stepsHTML(steps)}${locked ? fb('This ribbon is already reacting in the tube.', 'info') : ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+  el.innerHTML = `<h2>🔪 Magnesium ribbon</h2><p class="tip"><b>Safety:</b> wear goggles, a lab coat and gloves for the whole lab. You will use 6 M hydrochloric acid, which burns skin and eyes.</p><p class="tip">Your piece of magnesium sets how much hydrogen you make. Its mass is the first number in your data.</p>
+   <div class="bench"><div class="scene mg">${mgSVG()}</div><div class="ctl" id="mgCtl">${stepsHTML(steps)}${locked ? fb('This ribbon is already reacting in the tube.', 'info') : ctl}${L.obsHTML('Do the step marked ▶.')}</div></div>
    ${notebook()}${mgDone() ? fb('✅ The ribbon is ready.', 'good') + L.nextBtn('rx', 'Set up the gas collection tube') : ''}`;
   if (locked) return;
   const cut = n => { M.len = +(n + gauss() * 0.03).toFixed(3); M.mass = +(M.len * E.lin).toFixed(5); M.ph = 'clean';
-    if (n > 1.8) note(`Cut a ribbon about ${n} cm long by eye (the procedure asks for 1.4–1.8 cm).`); L.say(`You cut a piece about ${n.toFixed(1)} cm long.`, n > 1.8 ? 'warn' : ''); save(); L.render(); };
+    if (n > 1.8) note(`Cut a ribbon about ${n} cm long by eye (the procedure asks for 1.4–1.8 cm).`); L.say(`You cut a piece about ${n.toFixed(1)} cm long.`, ''); save(); L.render(); };
   on('c16', () => cut(1.6)); on('c14', () => cut(1.4)); on('c18', () => cut(1.8)); on('c24', () => cut(3.0));
-  on('sw', () => { M.clean = true; M.oxf = E.res; M.mass = +(M.mass * (1 - 0.02)).toFixed(5); M.ph = 'weigh'; L.say('The ribbon is bright and shiny now. The gray oxide film is gone.', 'ok'); save(); L.render(); });
-  on('noSw', () => { M.clean = false; M.oxf = E.oxD; M.ph = 'weigh'; note('Did not clean the ribbon with steel wool (the dull gray oxide coat stayed on).'); L.say('You skipped the steel wool. The ribbon is still dull gray.', 'warn'); save(); L.render(); });
+  on('sw', () => { M.clean = true; M.oxf = E.res; M.mass = +(M.mass * (1 - 0.02)).toFixed(5); M.ph = 'weigh'; L.say('You rubbed both sides with steel wool. The ribbon is shiny now.', ''); save(); L.render(); });
+  on('noSw', () => { M.clean = false; M.oxf = E.oxD; M.ph = 'weigh'; note('Did not clean the ribbon with steel wool (the dull gray oxide coat stayed on).'); L.say('The ribbon is still dull gray.', ''); save(); L.render(); });
   if (PAN && M.ph === 'weigh'){ L.wireBalance(BAL, () => { rer(); }); weighHi();
-    on('putMg', () => { const B = L.balanceState('ana'); if (!B.on){ L.say('Put a weigh paper on the pan first.', 'warn'); return; } M.onPaper = !M.onPaper; B.recent = []; weighHi(); save(); }); }
+    on('putMg', () => { const B = L.balanceState('ana'); if (!B.on){ L.say('Put a weighing paper on the pan first.', 'warn'); return; } M.onPaper = !M.onPaper; B.recent = []; weighHi(); save(); }); }
   on('trim', () => { M.len = +(M.len - rnd(0.15, 0.35)).toFixed(3); M.mass = +(M.len * E.lin * (M.clean ? 0.98 : 1)).toFixed(5); M.ph = 'weigh'; L.say('You snipped a little off the end. Weigh it again.', ''); save(); L.render(); });
-  on('keep', () => { note(`Kept a ribbon heavier than 0.040 g (${M.rec} g).`); M.ph = 'tie'; L.say('You kept the heavier ribbon.', 'warn'); save(); L.render(); });
+  on('keep', () => { if (+M.rec > LIMIT + 1e-9) note(`Kept a ribbon heavier than 0.040 g (${M.rec} g).`); M.ph = 'tie'; L.say(`You kept the ${esc(M.rec)} g ribbon.`, ''); save(); L.render(); });
   on('tie', () => { M.tied = true; M.ph = 'done'; L.say('The ribbon is tied to one end of the fishing line.', 'ok'); save(); L.render(); }); }
 function say2(m, k){ const el = $('bf_ana'); if (el) el.innerHTML = fb(m, k); }
 
@@ -205,39 +208,39 @@ const RXO = ['beaker', 'acid', 'water', 'brim', 'insert', 'invert', 'clamp', 'ru
 const past = x => RXO.indexOf(rx().ph) > RXO.indexOf(x);
 const rxDone = () => rx().ph === 'run';
 function renderRx(el){ const X = rx(), M = mg(), E = env();
-  const steps = [[past('beaker'), 'Fill the large beaker about halfway with DI water.'], [past('acid'), 'Get 8–10 mL of 6 M HCl into the gas collection tube: one slow, complete pump.'],
+  const steps = [[past('beaker'), 'Fill the large beaker about halfway with DI water (deionized water: very pure water with the ions taken out).'], [past('acid'), 'Put 8–10 mL of 6 M HCl into the gas collection tube. Use one slow, full pump of the dispenser.'],
     [past('brim'), 'Fill the rest of the tube slowly with DI water, all the way to the brim.'], [past('insert'), 'Put the Mg ribbon in, line over the rim, and push in the stopper.'],
     [past('invert'), 'Finger over the stopper hole, turn the tube over into the beaker, then remove your finger under water.'], [past('clamp'), 'Clamp the tube upright.']];
   let ctl = '';
   if (X.ph === 'beaker') ctl = `<div class="btnrow"><button class="btn go" id="bk">Fill the beaker about halfway with DI water</button></div>`;
   else if (X.ph === 'acid') ctl = `<div class="btnrow"><button class="btn go" id="ac">Set the tube under the dispenser and do one slow, full pump</button></div><p class="tip">Caution: 6 M HCl is corrosive. If acid touches your glove, change gloves and wash your hands.</p>`;
-  else if (X.ph === 'water') ctl = `<p class="tip">The acid is denser than water. Try not to mix the two.</p><div class="btnrow"><button class="btn go" id="wS">Pour DI water in slowly, down the side of the tube</button><button class="btn" id="wF">Pour the water in fast</button></div>`;
-  else if (X.ph === 'brim') ctl = `<p class="tip">The water is a little below the rim.</p><div class="btnrow"><button class="btn go" id="tp">Top it off with the wash bottle until it is full to the brim</button><button class="btn" id="cl">That is close enough</button></div>`;
+  else if (X.ph === 'water') ctl = `<p class="tip">The acid is denser than water. Try not to mix the two.</p><div class="btnrow"><button class="btn" id="wS">Pour DI water down the side of the tube</button><button class="btn" id="wF">Pour DI water straight in</button></div>`;
+  else if (X.ph === 'brim') ctl = `<p class="tip">The water is a little below the rim.</p><div class="btnrow"><button class="btn" id="tp">Top it off with the wash bottle</button><button class="btn" id="cl">Leave it as it is</button></div>`;
   else if (X.ph === 'insert') ctl = `<div class="btnrow"><button class="btn go" id="ins">Lower the ribbon in, hold the line over the rim, and push in the stopper</button></div>`;
-  else if (X.ph === 'invert') ctl = `<div class="btnrow"><button class="btn go" id="iv">Cover the hole with a finger, turn it over into the beaker, remove your finger under water</button><button class="btn" id="ivN">Turn it over without covering the hole</button></div>`;
+  else if (X.ph === 'invert') ctl = `<div class="btnrow"><button class="btn" id="iv">Finger over the hole, turn it over into the beaker, finger off under water</button><button class="btn" id="ivN">Turn it over into the beaker</button></div>`;
   else if (X.ph === 'clamp') ctl = `<div class="btnrow"><button class="btn go" id="clp">Clamp the tube upright to the bench post</button></div>`;
   else ctl = rxGauges();
   el.innerHTML = `<h2>🧪 Set up and react</h2><p class="tip">The hydrogen pushes water out of the upside-down tube, so the gas volume can be read on the tube's scale.</p>
-   <div class="bench"><div class="scene" id="scn">${benchSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   <div class="bench"><div class="scene" id="scn">${benchSVG()}</div><div class="ctl" id="rxCtl">${stepsHTML(steps)}${ctl}${L.obsHTML('Do the step marked ▶.')}</div></div>
    ${rxDone() ? fb('✅ The reaction is running. Take your measurements while it reacts.', 'good') + L.nextBtn('meas', 'Take the measurements') : ''}`;
   lastDesc = benchDesc();
   on('bk', () => { X.ph = 'acid'; L.say('The 600-mL beaker is about half full of DI water.', ''); save(); L.render(); });
   on('ac', () => { X.acid = +rnd(8.2, 9.8).toFixed(1); X.ph = 'water'; L.say('One full pump: 8–10 mL of 6 M HCl is in the bottom of the tube.', ''); save(); L.render(); });
-  on('wS', () => { X.ph = 'brim'; X.gap = +rnd(0.8, 1.8).toFixed(2); L.say('You tilted the tube and let the water run slowly down the side. The acid stayed in a layer at the bottom.', 'ok'); save(); L.render(); });
-  on('wF', () => { X.fast = true; X.ph = 'brim'; X.gap = +rnd(0.8, 1.8).toFixed(2); note('Poured the DI water in fast, so the acid mixed up into the water.'); L.say('The water splashed in and swirled the acid up through the tube.', 'warn'); save(); L.render(); });
-  on('tp', () => { X.gap = 0; X.ph = 'insert'; L.say('Full to the brim, with a little dome of water on top.', 'ok'); save(); L.render(); });
-  on('cl', () => { X.air = X.gap; X.ph = 'insert'; note(`Did not fill the tube to the brim (about ${X.gap.toFixed(1)} mL of air was left in it).`); L.say('You left a small space at the top of the tube.', 'warn'); save(); L.render(); });
-  on('ins', () => { X.ph = 'invert'; L.say(X.air > 0 ? 'The stopper is in. Some air is trapped under it.' : 'The stopper pushed a little water out through its hole. No air is trapped inside.', X.air > 0 ? 'warn' : ''); save(); L.render(); });
+  on('wS', () => { X.ph = 'brim'; X.gap = +rnd(0.8, 1.8).toFixed(2); L.say('You tilted the tube and let the water run down the side. The acid stayed in a layer at the bottom.', ''); save(); L.render(); });
+  on('wF', () => { X.fast = true; X.ph = 'brim'; X.gap = +rnd(0.8, 1.8).toFixed(2); note('Poured the DI water in fast, so the acid mixed up into the water.'); L.say('The water splashed in and swirled the acid up through the tube.', ''); save(); L.render(); });
+  on('tp', () => { X.gap = 0; X.ph = 'insert'; L.say('You topped it off with the wash bottle. A little dome of water sits on top.', ''); save(); L.render(); });
+  on('cl', () => { X.air = X.gap; X.ph = 'insert'; note(`Did not fill the tube to the brim (about ${X.gap.toFixed(1)} mL of air was left in it).`); L.say('You left the tube as it was.', ''); save(); L.render(); });
+  on('ins', () => { X.ph = 'invert'; L.say(X.air > 0 ? 'The stopper is in. Some air is trapped under it.' : 'The stopper pushed a little water out through its hole.', ''); save(); L.render(); });
   const invert = cover => { X.covered = cover; if (!cover){ X.air = +(X.air + rnd(1.2, 2.5)).toFixed(2); note('Turned the tube over without covering the stopper hole (some liquid ran out and air got in).'); }
     X.ph = 'clamp'; X.D = Math.round(110 + 2600 * M.mass); X.t0 = Date.now(); X.bonus = 0;
-    L.say(cover ? 'The tube is upside down in the beaker. The acid is on top now and starts to sink.' : 'Some liquid ran out of the hole as you turned it, and a bubble of air rose to the top.', cover ? '' : 'warn'); save(); L.render(); };
+    L.say(cover ? 'The tube is upside down in the beaker. The acid is on top now and starts to sink.' : 'Some liquid ran out of the hole as you turned it, and a bubble of air rose to the top.', ''); save(); L.render(); };
   /* turning the tube over: the stoppered tube swings into the beaker before the clamp step (still frame under reduced motion) */
   const flipThen = f => { const g = document.getElementById('tubeU'); if (!g || (L.reduceMotion && L.reduceMotion())) return f(); g.classList.add('fx-inv'); setTimeout(f, 760); };
   on('iv', () => flipThen(() => invert(true))); on('ivN', () => flipThen(() => invert(false)));
   L.scene($('scn'), [
     {box: [40, 56, 42, 360], label: 'Gas tube', below: true, tap: ['#ac', '#wS', '#tp', '#ins', '#clp'], drag: [{to: [110, 240, 160, 176], btn: '#iv', label: 'the beaker (finger over the hole)'}]},
     {box: [108, 244, 164, 172], label: 'Beaker', tap: '#bk'}]);
-  on('clp', () => { X.ph = 'run'; L.say('The tube is clamped upright. Watch the ribbon.', 'ok'); save(); L.render(); });
+  on('clp', () => { X.ph = 'run'; L.say('The tube is clamped upright. Watch the ribbon.', ''); save(); L.render(); });
   wireWait(); }
 function rxGauges(){ const s = rxStatus(); return `<div class="gauges" aria-live="off"><div class="g"><small>Ribbon</small><b id="gR">${s.rib}</b></div><div class="g"><small>Bubbles</small><b id="gB">${s.bub}</b></div><div class="g"><small>Gas level</small><b id="gG">${s.gas}</b></div></div>`; }
 function wireWait(){ on('wait', () => { rx().bonus += 60; EARLY = false; L.say('You waited a minute and watched the tube.', ''); save(); rer(); }); }
@@ -249,7 +252,7 @@ function pwCheck(v){ const T = +ms().T, a = Math.floor(T), b = Math.ceil(T), nea
   if (Math.abs(v - near) <= 0.1 || Math.abs(v - ip) <= 0.1 || (v >= Math.min(VP[a], VP[b]) - 0.05 && v <= Math.max(VP[a], VP[b]) + 0.05)) return null;
   if (Math.abs(v - T) < 0.6) return 'That is your temperature. Find your temperature in the left column, then read the pressure next to it.';
   const row = Object.keys(VP).find(k => Math.abs(VP[k] - v) < 0.06); if (row) return `That is the vapor pressure at ${row} °C. Use the row for your temperature, ${esc(ms().T)} °C.`;
-  return 'Look again: find your temperature in the left column and read the mmHg value next to it.'; }
+  return 'Find your temperature in the left column. Then read the mmHg value next to it.'; }
 function renderMeas(el){ const D = ms(), E = env(), s = rxStatus(), locked = anyCalc();
   const steps = [[!!D.T, 'Read the temperature of the water.'], [!!D.P, 'Read the room pressure on the classroom barometer.'], [!!D.Pw, 'Look up the vapor pressure of water at your temperature.'],
     [!!D.cite, 'Record a citation for where you found the vapor pressure.'], [!!D.V, 'When the reaction is finished, read the volume of gas.']];
@@ -264,18 +267,17 @@ function renderMeas(el){ const D = ms(), E = env(), s = rxStatus(), locked = any
      <div class="panel"><h3>Vapor pressure of water</h3><p class="tip" style="margin-top:0">From the table “Vapor Pressure of Water from 0 to 370 °C” in the <i>CRC Handbook of Chemistry and Physics</i> (CRC Press). Your temperature is between two rows: use the nearer row, or estimate between them.</p><div class="vpcols">${tb(ks.slice(0, half))}${tb(ks.slice(half))}</div></div>`; }
   else if (!D.cite) ctl = `<div class="inline"><div><label class="f" for="inC">📝 Citation for the vapor pressure table</label><input class="num" id="inC" autocomplete="off" style="font-weight:500"></div><button class="btn primary go" id="recC">Save</button></div><div id="fbC" aria-live="polite"></div>
     <p class="tip">Write where the table came from: the book's title, edition, publisher and year, or the website.</p>`;
-  else if (!D.V || EARLY) ctl = rxGauges() + (EARLY ? fb('Bubbles are still rising and some of the ribbon is still there, so the volume is still changing.', 'warn') + `<div class="btnrow"><button class="btn go" id="wait">Wait 1 minute</button><button class="btn" id="rdNow">Read it now anyway</button></div>`
-    : `<div class="btnrow"><button class="btn ${s.done || s.over ? '' : 'go'}" id="wait">Wait 1 minute</button><button class="btn ${s.done && !s.over ? 'go' : ''}" id="rdV" ${s.over ? 'disabled' : ''}>🔍 Read the volume of gas</button></div>
-     <p class="tip">The reaction is finished when the ribbon is gone, bubbles stop forming, and the gas level stops changing. Hold the black card behind the tube just below the meniscus.</p>`);
+  else if (!D.V) ctl = rxGauges() + `<div class="btnrow"><button class="btn" id="wait">Wait 1 minute</button><button class="btn" id="rdV" ${s.over ? 'disabled' : ''}>🔍 Read the volume of gas</button></div>
+     <p class="tip">The reaction is finished when the ribbon is gone, no new bubbles form, and the gas level stops moving. In the reading window, the black card behind the tube makes the meniscus stand out.</p>`;
   else ctl = rxGauges() + (locked ? '' : `<div class="btnrow"><button class="btn" id="rdV2">Read the volume again</button></div>`);
   if (s.over && !D.V) ctl = rxGauges();
   el.innerHTML = `<h2>🌡️ Measurements</h2><p class="tip">Take these while the magnesium reacts. Then read the gas volume when the reaction is done.</p>
-   <div class="bench kb"><div class="scene" id="scn">${benchSVG()}</div><div class="ctl">${stepsHTML(steps)}${over}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
-   ${notebook()}${measDone() ? fb('✅ All of your data is recorded.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
+   <div class="bench kb"><div class="scene" id="scn">${benchSVG()}</div><div class="ctl" id="measCtl">${stepsHTML(steps)}${over}${ctl}${L.obsHTML('Do the step marked ▶.')}</div></div>
+   ${notebook()}${measDone() ? fb('✅ All of your data is recorded.', 'good') + L.nextBtn('clean', 'Clean up the acid') : ''}`;
   lastDesc = benchDesc();
   on('rdT', () => L.readScale({title: 'Thermometer in the beaker', value: E.T, unit: '°C', minor: 1, every: 5, dec: 1, flat: true, tint: '#dc2626'}, (raw, v, info) => {
-    D.T = raw; D.Tpar = !!info.parallax; if (info.parallax) note('Read the thermometer with the eye not level with the top of the red liquid.'); rx().bonus += 20;
-    L.say(`Water temperature recorded: <b>${esc(raw)} °C</b>.`, 'ok'); save(); L.render(); }));
+    D.T = raw; D.Tpar = !!info.parallax; D.Tmis = !!info.misread; if (info.parallax) note('Read the thermometer with the eye not level with the top of the red liquid.'); rx().bonus += 20;
+    L.say(`Water temperature recorded: <b>${esc(raw)} °C</b>.`, ''); save(); L.render(); }));
   const rec = (inp, btn, f) => { const i = $(inp); if (i) i.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $(btn).click(); } }; on(btn, f); };
   rec('inP', 'recP', () => { const raw = $('inP').value.trim(), r = L.readNum(raw), m = t => $('fbP').innerHTML = fb(t, 'bad');
     if (isNaN(r.v)) return m(r.msg); if (L.decs(r) !== 1) return m('Copy every digit the display shows: <b>1 decimal place</b>.'); if (Math.abs(r.v - E.P) > 0.05) return m('That is not what the barometer shows. Copy the display exactly.');
@@ -287,18 +289,37 @@ function renderMeas(el){ const D = ms(), E = env(), s = rxStatus(), locked = any
     D.cite = raw; rx().bonus += 20; L.say('Citation saved.', 'ok'); save(); L.render(); });
   const readV = () => { const g = gasNow(), f = fNow(); if (g.over){ L.say('The water level is below the last line. There is nothing to read.', 'bad'); return; }
     L.readScale({title: 'Gas collection tube (eudiometer)', value: +Math.max(0, g.V).toFixed(3), unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, barOption: true, tint: '#dbeafe'}, (raw, v, info) => {
-      const was = !!D.V; D.V = raw; D.Vpar = !!info.parallax; D.at = {f, V: g.V, VH2: g.VH2, Vair: g.Vair, Pg: g.Pg, h: g.h}; D.early = f < 1; EARLY = false;
+      const was = !!D.V; D.V = raw; D.Vpar = !!info.parallax; D.Vmis = !!info.misread; D.at = {f, V: g.V, VH2: g.VH2, Vair: g.Vair, Pg: g.Pg, h: g.h}; D.early = f < 1; EARLY = false;
       if (info.parallax) note('Read the gas volume with the eye not level with the meniscus.');
       if (f < 1) note(`Read the gas volume (${raw} mL) before the reaction was finished.`); else if (was) note(`Read the gas volume again after the reaction finished (${raw} mL).`);
-      L.say(f < 1 ? `Volume recorded: <b>${esc(raw)} mL</b>. The ribbon was still reacting.` : `Volume recorded: <b>${esc(raw)} mL</b>.`, f < 1 ? 'warn' : 'ok'); save(); L.render(); }); };
-  on('rdV', () => { if (!rxStatus().done){ EARLY = true; rer(); return; } readV(); });
-  on('rdNow', readV); on('rdV2', () => { if (!rxStatus().done){ EARLY = true; rer(); return; } readV(); });
+      L.say(`Volume recorded: <b>${esc(raw)} mL</b>.`, ''); save(); L.render(); }); };
+  on('rdV', readV); on('rdV2', readV);
   wireWait();
   on('restart', () => { const M = mg(); S().runs++; S().notes = S().notes.map(n => /^Run \d/.test(n) ? n : `Run ${S().runs}: ${n}`); note(`Run ${S().runs}: the ${M.rec} g ribbon made more gas than the 50-mL tube holds; gas bubbled out of the bottom. Started over with a new ribbon.`);
     S().mg = freshMg(); S().rx = freshRx(); D.V = ''; D.at = null; D.early = false; EARLY = false; offPan(); L.say('New ribbon: cut, clean, weigh (0.040 g or less), and tie it.', ''); save(); L.go('mg'); }); }
 
+/* ================= clean-up: neutralize the acid, then the waste rule ================= */
+/* Both manuals: drain the tube into the beaker and neutralize the HCl with sodium bicarbonate until the fizzing stops.
+   His waste rule: dissolved material, metals included (here Mg²⁺), goes in the aqueous waste container, not the sink. */
+const CLEAN = [
+  {k: 'neut', q: 'The acid solution in the tube and the beaker', o: [['Pour the tube into the beaker. Add sodium bicarbonate a little at a time until the fizzing stops', 1, 'Sodium bicarbonate reacts with the leftover HCl. The fizzing is carbon dioxide gas. When no more fizzing happens, the acid is used up.'],
+    ['Pour it out as it is', 0, 'It still holds a lot of 6 M HCl. Neutralize it with sodium bicarbonate first. Safety: acid burns skin and eyes.']]},
+  {k: 'waste', q: 'The neutralized solution (it holds dissolved magnesium chloride)', o: [['The aqueous waste container', 1, 'Dissolved metal ions, such as Mg²⁺, go in the aqueous waste.'],
+    ['Down the sink', 0, 'It still holds dissolved magnesium ions. Dissolved metals go in the aqueous waste container.'], ['The trash can', 0, 'Liquids never go in the trash. Use the aqueous waste container.']]},
+  {k: 'glass', q: 'The gas tube, the stopper and the beaker', o: [['Rinse them with tap water, then with DI water, and set them out to dry', 1], ['Put them away without rinsing', 0, 'Acid and salt are still on the glass. Rinse it with tap water, then DI water.']]}];
+const cl = () => S().clean || (S().clean = {}), clFb = () => S().cleanFb || (S().cleanFb = {});
+const cleanDone = () => CLEAN.every(c => cl()[c.k]);
+function renderClean(el){ const C = cl(), nxt = CLEAN.findIndex(c => !C[c.k]);
+  el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Keep your goggles and gloves on. Do these in order.</p>
+   ${CLEAN.map((c, i) => i > nxt && nxt >= 0 ? '' : `<div class="qbox" id="cl_${c.k}"><b>${i + 1}. ${esc(c.q)}</b><div class="btnrow">${c.o.map(([l, ok], j) => `<button class="btn ${C[c.k] && ok ? 'sel' : ''}" data-cl="${i}_${j}" ${C[c.k] ? 'disabled' : ''}>${C[c.k] && ok ? '✓ ' : ''}${esc(l)}</button>`).join('')}</div>${clFb()[c.k] || ''}</div>`).join('')}
+   ${cleanDone() ? fb('✅ Your bench is clean.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
+  el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.cl.split('_').map(Number), c = CLEAN[i], [l, ok, why] = c.o[j];
+    if (ok){ C[c.k] = 1; clFb()[c.k] = fb('✅ ' + esc(l) + '.' + (why ? ' ' + why : ''), 'good'); L.say('Done: ' + esc(l) + '.', ''); }
+    else { note(`Clean-up: first chose “${l}” for ${c.q.toLowerCase()}.`); clFb()[c.k] = fb(why, 'warn'); L.say(why, 'warn'); }
+    save(); rer(); }); }
+
 /* ================= calculations ================= */
-const sfStr = x => L.sigFigs(L.readNum(String(x)));
+const sfStr = x => { const n = L.sigFigs(L.readNum(String(x))); return n >= 1 && n <= 20 ? n : 4; };   /* never 0 or NaN (empty data): toPrecision needs 1-100 */
 const dv = () => ({m: +mg().rec, T: +ms().T, P: +ms().P, Pw: +ms().Pw, V: +ms().V});
 const near = (a, b, t = 0.004) => Math.abs(a - b) <= Math.abs(b) * t;
 const cvv = k => esc(S().calc.v[k] || '…');
@@ -313,26 +334,26 @@ const pctW = () => Math.abs(L.use('R', RW()) - RACC) / RACC * 100;
 const CALC = {
   nH2: {lab: 'Moles of hydrogen gas (mol)', want: nW, sf: () => [nSf()],
     hints: () => ['mol Mg = g Mg ÷ 24.31 g/mol. The equation is 1 Mg → 1 H₂, so mol H₂ = mol Mg.', `${esc(mg().rec)} g Mg × (1 mol Mg ÷ 24.31 g) × (1 mol H₂ ÷ 1 mol Mg). Keep ${nSf()} significant figures.`],
-    wrong: v => { const m = dv().m; return near(v, m * MG, 0.012) ? 'Divide by the molar mass; don’t multiply.' : near(v, m / MG / 2, 0.012) || near(v, 2 * m / MG, 0.012) ? 'One mole of Mg makes one mole of H₂ (1 : 1).' : near(v, m / 2.016, 0.012) ? 'Use the molar mass of magnesium (24.31 g/mol): you weighed Mg, not H₂.' : null; }},
+    wrong: v => { const m = dv().m; return near(v, m * MG, 0.012) ? 'Divide by the molar mass. Do not multiply.' : near(v, m / MG / 2, 0.012) || near(v, 2 * m / MG, 0.012) ? 'One mole of Mg makes one mole of H₂ (1 : 1).' : near(v, m / 2.016, 0.012) ? 'Use the molar mass of magnesium (24.31 g/mol). You weighed Mg, not H₂.' : null; }},
   PH2mm: {lab: 'Pressure of hydrogen gas (mmHg)', want: pmmW, get dec(){ return Math.min(L.decs(L.readNum(ms().P)), L.decs(L.readNum(ms().Pw))); }, sci: false,
     hints: () => ['Dalton’s law: P(room) = P(H₂) + P(water vapor). The gas in the tube is a mixture of hydrogen and water vapor.', `P(H₂) = ${esc(ms().P)} mmHg − ${esc(ms().Pw)} mmHg. When you subtract, keep the fewest decimal places.`],
-    wrong: v => { const D = dv(); return Math.abs(v - D.P) < 0.06 ? 'That is the total pressure. The tube also holds water vapor: subtract the vapor pressure of water.' : Math.abs(v - (D.P + D.Pw)) < 0.6 ? 'Subtract the water vapor pressure; don’t add it.' : null; }},
+    wrong: v => { const D = dv(); return Math.abs(v - D.P) < 0.06 ? 'That is the total pressure. The tube also holds water vapor, so subtract the vapor pressure of water.' : Math.abs(v - (D.P + D.Pw)) < 0.6 ? 'Subtract the water vapor pressure. Do not add it.' : null; }},
   PH2atm: {lab: 'Pressure of hydrogen gas (atm)', want: patmW, sf: () => [sfStr(vStr('PH2mm'))], sci: false,
     hints: () => ['1 atm = 760 mmHg (exact).', `${cvv('PH2mm')} mmHg × (1 atm ÷ 760 mmHg)`],
-    wrong: v => { const p = L.use('PH2mm', pmmW()); return near(v, p * MMHG, 0.012) ? 'Divide by 760; don’t multiply.' : near(v, dv().P / MMHG, 0.0015) ? 'That is the room pressure in atm. Use the pressure of the hydrogen alone.' : null; }},
+    wrong: v => { const p = L.use('PH2mm', pmmW()); return near(v, p * MMHG, 0.012) ? 'Divide by 760. Do not multiply.' : near(v, dv().P / MMHG, 0.0015) ? 'That is the room pressure in atm. Use the pressure of the hydrogen alone.' : null; }},
   R: {lab: 'Experimental R (L·atm/(mol·K))', want: RW, sf: () => [Math.min(nSf(), sfStr(vStr('PH2atm')), sfStr(ms().V), sfStr(TKstr()))], sci: false,
     hints: () => ['PV = nRT, so R = PV ÷ (nT). Use P in atm, V in liters, n in moles and T in kelvin.', `V = ${esc(ms().V)} mL ÷ 1000 mL/L. T = ${esc(ms().T)} °C + 273.15.`, `R = (${cvv('PH2atm')} atm × V in L) ÷ (${cvv('nH2')} mol × T in K)`],
     wrong: v => { const w = RW(), D = dv(), nr = (a, b) => near(a, b, 0.012); return nr(v, w * 1000) ? 'Convert the volume to liters (÷ 1000).' : nr(v, w * (D.T + 273.15) / D.T) ? 'Use kelvin: K = °C + 273.15.' : nr(v, w * MMHG) ? 'Use the pressure in atm, not mmHg.'
-      : near(v, w * D.P / (D.P - D.Pw), 0.006) ? 'That R uses the room pressure. The hydrogen’s pressure is the room pressure minus the water vapor pressure.' : nr(v, 1 / w) ? 'R = PV ÷ (nT): P and V on top, n and T on the bottom.' : null; }},
+      : near(v, w * D.P / (D.P - D.Pw), 0.006) ? 'That R uses the room pressure. The hydrogen’s pressure is the room pressure minus the water vapor pressure.' : nr(v, 1 / w) ? 'R = PV ÷ (nT). P and V go on top. n and T go on the bottom.' : null; }},
   pct: {lab: 'Percent error (%)', want: pctW, sf: [1, 2, 3], tol: 0.01, sci: false,
     hints: () => ['% error = |experimental − accepted| ÷ accepted × 100. Accepted R = 0.082058 L·atm/(mol·K).', `|${cvv('R')} − 0.082058| ÷ 0.082058 × 100`],
-    wrong: v => { const w = pctW(); return near(v, -w, 0.02) ? 'Percent error is the size of the difference: use the absolute value (a positive number).' : near(v, w / 100, 0.02) ? 'Multiply by 100 to get a percent.' : near(v, Math.abs(L.use('R', RW()) - RACC) / L.use('R', RW()) * 100, 0.005) && Math.abs(L.use('R', RW()) - RACC) > 1e-6 ? 'Divide by the accepted value (0.082058), not by your value.' : null; }}};
+    wrong: v => { const w = pctW(); return near(v, -w, 0.02) ? 'Percent error is the size of the difference. Use the absolute value (a positive number).' : near(v, w / 100, 0.02) ? 'Multiply by 100 to get a percent.' : near(v, Math.abs(L.use('R', RW()) - RACC) / L.use('R', RW()) * 100, 0.005) && Math.abs(L.use('R', RW()) - RACC) > 1e-6 ? 'Divide by the accepted value (0.082058), not by your value.' : null; }}};
 const KEYS = ['nH2', 'PH2mm', 'PH2atm', 'R', 'pct'];
 const calcOpen = () => measDone();
 const calcDone = () => calcOpen() && L.calcAll(KEYS);
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length, D = ms();
   const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded data: ${esc(mg().rec)} g Mg, ${esc(D.T)} °C, ${esc(D.P)} mmHg room pressure, ${esc(D.Pw)} mmHg water vapor, ${esc(D.V)} mL of gas. Don’t round in the middle; round each answer to the right number of significant figures. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded data: ${esc(mg().rec)} g Mg, ${esc(D.T)} °C, ${esc(D.P)} mmHg room pressure, ${esc(D.Pw)} mmHg water vapor, ${esc(D.V)} mL of gas. Keep all the digits while you work. Round only the answer in each box, to the right number of significant figures. <span class="pill">${n}/${KEYS.length}</span></p>
    ${g('1. Moles of H₂ from the mass of Mg', ['nH2'])}${g('2. Pressure of H₂ (Dalton’s law)', ['PH2mm'].concat(L.cdone('PH2mm') ? ['PH2atm'] : []))}
    ${L.cdone('nH2') && L.cdone('PH2atm') ? g('3. Experimental R', ['R']) : fb('Finish the moles and the pressure in atm to unlock R.', 'info')}
    ${L.cdone('R') ? g('4. Percent error', ['pct']) : ''}
@@ -344,13 +365,17 @@ const VALS = ['mass of the Mg ribbon', 'water temperature', 'room pressure', 'wa
 const DIRS = ['too high', 'too low', 'unchanged'], EFF = ['higher', 'lower', 'no change'];
 const qc = (k, lab, choice, want, msgs) => { CALC[k] = {lab, choice, want: () => want, sci: false, hints: () => msgs.hint, get choiceHint(){ return (msgs[S().calc.v[k]] || 'Not quite. Tap 💡 for a hint.'); }}; };
 qc('q1v', 'Measured value directly affected', VALS, VALS[0], {hint: ['The oxide coat sits on the ribbon. Which measurement includes everything on the ribbon?'],
-  'volume of gas': 'The gas volume changes as a result, but it is not the measurement the coat goes into directly. Where does the ribbon go before the tube?', 'water temperature': 'The coat does not change the water temperature.', 'room pressure': 'The coat does not change the room pressure.', 'water vapor pressure': 'Vapor pressure depends only on temperature.'});
+  'volume of gas': 'The gas volume changes later, as a result. Where does the ribbon go before it goes into the tube?', 'water temperature': 'The coat does not change the water temperature.', 'room pressure': 'The coat does not change the room pressure.', 'water vapor pressure': 'Vapor pressure depends only on temperature.'});
 qc('q1d', 'This measured value would be', DIRS, 'too high', {hint: ['The balance weighs the Mg and the MgO coat together, but only the Mg metal makes H₂. Is the mass “of magnesium” more or less than the real Mg?'], unchanged: 'The balance weighs the oxide coat too.', 'too low': 'The oxide adds to what the balance reads.'});
-qc('q1r', 'The experimental R would be', EFF, 'lower', {hint: ['A mass that is too high gives moles of H₂ that are too high. n is on the bottom of R = PV ÷ (nT).'], higher: 'n is on the bottom of R = PV ÷ (nT). A bigger n makes R…', 'no change': 'The moles of H₂ you calculate change, so R does too.'});
+qc('q1r', 'The experimental R would be', EFF, 'lower', {hint: ['A mass that is too high gives moles of H₂ that are too high. And n is on the bottom of R = PV ÷ (nT).'], higher: 'n is on the bottom of R = PV ÷ (nT). A bigger n makes R…', 'no change': 'The moles of H₂ you calculate change, so R does too.'});
 qc('q2v', 'Measured value directly affected', VALS, 'volume of gas', {hint: ['Trapped air ends up at the top of the tube with the hydrogen.'], 'mass of the Mg ribbon': 'The ribbon was weighed before the tube was filled.', 'room pressure': 'The barometer does not see the air in the tube.', 'water temperature': 'Air in the tube does not change the water temperature.', 'water vapor pressure': 'Vapor pressure depends only on temperature.'});
-qc('q2d', 'This measured value would be', DIRS, 'too high', {hint: ['The scale reads all the gas at the top: hydrogen plus the trapped air.'], 'too low': 'The air adds to the gas you read on the scale.', unchanged: 'The air takes up space at the top of the tube too.'});
+qc('q2d', 'This measured value would be', DIRS, 'too high', {hint: ['The scale reads all the gas at the top of the tube. That is the hydrogen plus the trapped air.'], 'too low': 'The air adds to the gas you read on the scale.', unchanged: 'The air takes up space at the top of the tube too.'});
 qc('q2r', 'The experimental R would be', EFF, 'higher', {hint: ['V is on the top of R = PV ÷ (nT).'], lower: 'V is on the top of R = PV ÷ (nT). A bigger V makes R…', 'no change': 'The volume you read changes, so R does too.'});
 const QK = ['q1v', 'q1d', 'q1r', 'q2v', 'q2d', 'q2r'];
+/* the two cause-and-effect questions, in plain words (same answer choices as the manual and MOM) */
+const QTXT = ['Suppose the magnesium ribbon was not cleaned well. Which measured value does that change directly?',
+  'Suppose the gas tube was not filled all the way with water, so some air stayed inside when you turned it over. Which measured value does that change directly?'];
+const FRAME = 'Then fill in: “This value would be (too high, too low, unchanged). So the experimental R would be (higher, lower, no change).”';
 const pctTyped = () => S().calc.v.pct || '';
 function numRe(){ const t = String(pctTyped()).trim(), v = +t, alts = new Set([t]); if (isFinite(v)){ [0, 1, 2, 3].forEach(d => alts.add(v.toFixed(d))); alts.add(String(+v.toPrecision(2))); alts.add(String(+v.toPrecision(1))); }
   const list = [...alts].filter(a => a !== '' && isFinite(+a) && Math.abs(+a - v) <= 0.1 * Math.abs(v) + 0.006).map(a => a.replace(/[.]/g, '\\.')); return new RegExp('(^|[^0-9.])(' + list.join('|') + ')(?![0-9])'); }
@@ -359,17 +384,17 @@ function QUESTIONS(){ const R = S().calc.v.R || '?', hi = (+R) > RACC, N = S().n
     : /steel wool/.test(N) ? 'I did not clean the ribbon with steel wool, so the mass I weighed included magnesium oxide. That made my moles of H₂ too high and my R lower.'
     : rx().air > 0.01 ? 'air was left in the tube when I turned it over, so the gas volume I read included that air. That made my volume too high and my R higher.'
     : 'the water inside the tube stood higher than the water in the beaker, so the hydrogen was at a little less than room pressure. Using room pressure made my pressure, and so my R, a little high.';
-  return [{t: 'Question 3', q: `Discuss your percent error. Based on your observations, what is at least one source of error specific to your experiment? Mention the number for your percent error (${esc(pctTyped())} %).`,
+  return [{t: 'Question 3', q: `Write about your percent error (${esc(pctTyped())} %). Put that number in your answer. Then name at least one thing that happened at your own bench that could explain it.`,
     hint: 'Start with your percent error and whether your R was higher or lower than 0.082058. Then look at your notebook notes: what happened at your bench that would push R that way?',
     ideas: [[`Gives your percent error (${esc(pctTyped())} %)`, numRe()], ['Names a specific source of error from your bench', /oxide|steel wool|clean|bubble|air|early|still react|finish|water level|level|vapor|thermometer|temperature|barometer|parallax|meniscus|trim|mass|pressure/i], ['Says whether it made R higher or lower', /high|low|bigger|smaller|larger/i]],
     sample: `My percent error was ${pctTyped()} %, and my R (${R}) was ${hi ? 'higher' : 'lower'} than the accepted 0.082058 L·atm/(mol·K). One source of error specific to my experiment is that ${src}`}]; }
 const discOK = () => (S().ans[0] || '').trim().length >= 15 && numRe().test(S().ans[0] || '');
 const qDone = () => calcDone() && L.calcAll(QK) && discOK();
 function renderQ(el){ const Q = QUESTIONS();
-  const blk = (n, q, ks) => `<div class="qbox"><p style="margin-top:0"><b>Question ${n}.</b> ${q}</p><p class="tip" style="margin:0 0 6px">Fill in: “This measured value would be (too high, too low, unchanged), which will cause the experimental R value to be (higher, lower, no change).”</p><div class="qsel">${ks.map(k => L.cInput(k)).join('')}</div></div>`;
+  const blk = (n, q, ks) => `<div class="qbox" id="qb${n}"><p style="margin-top:0"><b>Question ${n}.</b> ${q}</p><p class="tip" style="margin:0 0 6px">${FRAME}</p><div class="qsel">${ks.map(k => L.cInput(k)).join('')}</div></div>`;
   el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Choose from each list, then check it with ✓.</p>
-   ${blk(1, 'What measured value would be directly affected if the magnesium ribbon was not cleaned well?', ['q1v', 'q1d', 'q1r'])}
-   ${blk(2, 'What measured value would be directly affected if the gas collection tube was not fully filled with water and air remained inside the tube as the tube was inverted?', ['q2v', 'q2d', 'q2r'])}
+   ${blk(1, QTXT[0], ['q1v', 'q1d', 'q1r'])}
+   ${blk(2, QTXT[1], ['q2v', 'q2d', 'q2r'])}
    ${L.discHTML(Q)}<div id="qNext">${qNext()}</div>`;
   L.wireCalc(el); L.wireDisc(el, Q, () => { $('qNext').innerHTML = qNext(); L.wireGo($('qNext')); }); }
 function qNext(){ if (qDone()) return fb('✅ All three questions answered.', 'good') + L.nextBtn('det', 'See what really happened');
@@ -380,12 +405,12 @@ function factors(){ const E = env(), M = mg(), D = dv(), at = ms().at || {f: 1, 
   const Pw = vpAt(E.T), nS = D.m / MG, nMetal = M.mass * (1 - M.oxf) / MG, nTrue = M.mass / MG;
   const F = [];
   F.push(['Oxide on the ribbon', nMetal / nTrue, M.oxf > 0.01 ? 'The balance weighed MgO along with the Mg, but MgO makes no hydrogen.' : 'A trace of oxide is always left after the steel wool.']);
-  F.push(['Hydrogen that never collected', 1 - (E.loss || 0), 'A little H₂ always dissolves in the water or clings to the glass as tiny bubbles, so it never reaches the gas space. This is why careful results usually come out 1–3 % low.']);
+  F.push(['Hydrogen that never collected', 1 - (E.loss || 0), 'A little H₂ always dissolves in the water or sticks to the glass as tiny bubbles. It never reaches the gas space. This is why careful results usually come out 1–4 % low.']);
   F.push(['Balance reading', nTrue / nS, `Your recorded mass vs. what was really on the pan${M.doors !== 'closed' ? ' (the doors were open, so the last digits jumped around)' : ''}.`]);
   F.push(['Reaction not finished', at.f, at.f < 1 ? `Only ${(at.f * 100).toFixed(1)} % of the Mg had reacted when you read the volume.` : 'You waited until the ribbon was gone.']);
   const H = Math.max(at.VH2, 1e-6);
   F.push(['Air in the tube', (H + at.Vair + E.cal) / (H + E.cal), at.Vair > 0.01 ? `About ${at.Vair.toFixed(2)} mL of the gas was air, not hydrogen.` : 'No air was trapped.']);
-  F.push(['Reading the tube', D.V / Math.max(at.V, 1e-6) * (H + E.cal) / H, 'Your volume reading vs. where the meniscus really was, plus the tube’s own calibration.']);
+  F.push(['Reading the tube', D.V / Math.max(at.V, 1e-6) * (H + E.cal) / H, `Your volume reading compared with where the meniscus really was. It also includes the tube’s own small scale error (${E.cal >= 0 ? '+' : '−'}${Math.abs(E.cal || 0).toFixed(2)} mL).`]);
   F.push(['Water level inside the tube', (E.P - Pw) / (at.Pg - Pw), `The water inside the tube stood ${(Math.abs(E.P - at.Pg) * 13.6 / 10).toFixed(1)} cm ${at.Pg < E.P ? 'above' : 'below'} the water in the beaker, so the gas was at ${at.Pg.toFixed(1)} mmHg, not ${E.P.toFixed(1)} mmHg. The manual ignores this.`]);
   F.push(['Vapor pressure from the table', (D.P - D.Pw) / (E.P - Pw), `Your value ${esc(ms().Pw)} mmHg vs. ${Pw.toFixed(2)} mmHg at the true temperature.`]);
   F.push(['Thermometer reading', (E.T + 273.15) / (D.T + 273.15), `True water temperature ${E.T.toFixed(2)} °C.`]);
@@ -395,13 +420,14 @@ function detHTML(){ const E = env(), M = mg(), D = dv(), at = ms().at || {}, F =
   const prod = F.reduce((a, f) => a * f[1], 1);
   const rows = F.map(([l, k, why]) => `<tr><td>${l}</td><td>${Math.abs(k - 1) < 0.00005 ? 'none' : sgn((k - 1) * 100)}</td><td>${why}</td></tr>`).join('');
   const C = [];
-  if (M.oxf > 0.01) C.push(`<b>Ribbon not cleaned:</b> about ${(M.oxf * 100).toFixed(1)} % of what you weighed was magnesium oxide. Your moles of H₂ came out too high, so R came out low.`);
-  if (rx().air > 0.01) C.push(`<b>Air in the tube:</b> about ${rx().air.toFixed(1)} mL of air was trapped (${!rx().covered ? 'the tube was turned over without a finger on the hole' : 'the tube was not filled to the brim'}). The volume read high, so R came out high.`);
-  if (at.f < 1) C.push(`<b>Read too early:</b> the ribbon was still reacting, so the volume was low and R came out low.`);
+  if (M.oxf > 0.01) C.push(`<b>Ribbon not cleaned.</b> About ${(M.oxf * 100).toFixed(1)} % of what you weighed was magnesium oxide. Your moles of H₂ came out too high, so R came out low.`);
+  if (rx().air > 0.01) C.push(`<b>Air in the tube.</b> About ${rx().air.toFixed(1)} mL of air was trapped (${!rx().covered ? 'the tube was turned over without a finger on the hole' : 'the tube was not filled to the brim'}). The volume read high, so R came out high.`);
+  if (at.f < 1) C.push(`<b>Read too early.</b> The ribbon was still reacting, so the volume was low and R came out low.`);
   if (rx().fast) C.push('<b>Fast pouring</b> mixed the acid into the water. The reaction started sooner but still finished, so it did not change R.');
-  if (+M.rec > LIMIT) C.push(`<b>Ribbon over 0.040 g:</b> ${esc(M.rec)} g made a lot of gas. It still fit on the scale this time.`);
+  if (+M.rec > LIMIT) C.push(`<b>Ribbon over 0.040 g.</b> ${esc(M.rec)} g made a lot of gas. It still fit on the scale this time.`);
   if (S().runs) C.push(`<b>Started over ${S().runs} time${S().runs > 1 ? 's' : ''}</b> after a heavy ribbon made more gas than the tube holds.`);
-  if (ms().Tpar || ms().Vpar) C.push('<b>Parallax:</b> a reading was taken with the eye not level with the liquid.');
+  if (ms().Tpar || ms().Vpar) C.push('<b>Parallax.</b> A reading was taken with the eye not level with the liquid.');
+  if (ms().Tmis || ms().Vmis) C.push('<b>Misread scale.</b> A recorded reading did not match the scale. Your notes list it.');
   return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>What was really there</th></tr>
     <tr><td>On the balance pan</td><td>${esc(M.rec)} g</td><td>${(M.mass * (1 - M.oxf)).toFixed(4)} g of Mg${M.mass * M.oxf >= 0.00005 ? ` + ${(M.mass * M.oxf).toFixed(4)} g of MgO` : M.oxf > 0 ? ' + a trace of MgO (under 0.0001 g)' : ''}</td></tr>
     <tr><td>Hydrogen made when you read the volume</td><td>${S().calc.v.nH2 ? L.cv('nH2') : '—'} mol (calculated)</td><td>${sfmt(M.mass * (1 - M.oxf) / MG * (at.f ?? 1), 4)} mol</td></tr>
@@ -422,6 +448,8 @@ function techList(){ const M = mg(), X = rx(), N = S().notes.join(' '), out = []
   chk(X.air < 0.01, 'No air in the tube', 'Air trapped in the tube');
   chk(!ms().early, 'Waited for the reaction to finish', 'Read the volume before the reaction finished');
   chk(!ms().Tpar && !ms().Vpar, 'Read the scales at eye level', 'Parallax in a reading');
+  chk(!ms().Tmis && !ms().Vmis, 'Readings match the scales', 'A reading did not match the scale (see the notes)');
+  chk(!S().notes.some(n => /^Clean-up:/.test(n)), 'Neutralized the acid and used the aqueous waste', 'A clean-up or waste choice had to be redone (see the notes)');
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
@@ -447,8 +475,8 @@ function calcHTML(){ const M = mg(), D = ms();
    % Error: |${cv('R')} − 0.082058| ÷ 0.082058 × 100 = <b>${cv('pct')} %</b>${SA('pct')}</p>
    <table><tr><th>Result</th><th>Value</th></tr><tr><td>Moles of hydrogen gas</td><td>${cv('nH2')} mol${SA('nH2')}</td></tr><tr><td>Pressure of hydrogen gas (mmHg)</td><td>${cv('PH2mm')} mmHg${SA('PH2mm')}</td></tr>
    <tr><td>Pressure of hydrogen gas (atm)</td><td>${cv('PH2atm')} atm${SA('PH2atm')}</td></tr><tr><td>Experimentally determined R value</td><td>${cv('R')} L·atm/(mol·K)${SA('R')}</td></tr><tr><td>% Error</td><td>${cv('pct')} %${SA('pct')}</td></tr></table></section>
-   <section><h2>Questions 1–2</h2><p><b>Question 1.</b> What measured value would be directly affected if the magnesium ribbon was not cleaned well?<br>The ${ch('q1v')}. This measured value would be ${ch('q1d')}, which will cause the experimental R value to be ${ch('q1r')}.</p>
-   <p><b>Question 2.</b> What measured value would be directly affected if the gas collection tube was not fully filled with water and air remained inside the tube as the tube was inverted?<br>The ${ch('q2v')}. This measured value would be ${ch('q2d')}, which will cause the experimental R value to be ${ch('q2r')}.</p></section>
+   <section><h2>Questions 1–2</h2><p><b>Question 1.</b> ${QTXT[0]}<br>The ${ch('q1v')}. This value would be ${ch('q1d')}. So the experimental R would be ${ch('q1r')}.</p>
+   <p><b>Question 2.</b> ${QTXT[1]}<br>The ${ch('q2v')}. This value would be ${ch('q2d')}. So the experimental R would be ${ch('q2r')}.</p></section>
    ${L.answersHTML(QUESTIONS(), 'Percent error discussion')}
    <section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>`; }
 
@@ -459,10 +487,11 @@ L.start({id: '8a', code: 'Exp 8a', title: 'Determination of the Gas Constant R',
     {id: 'mg', title: 'Magnesium', short: 'Cut, clean, weigh, tie', done: mgDone, open: () => true, render: renderMg},
     {id: 'rx', title: 'Set up and react', short: 'Acid, water, invert', done: rxDone, open: mgDone, render: renderRx},
     {id: 'meas', title: 'Measurements', short: 'T, P, vapor pressure, V', done: measDone, open: rxDone, render: renderMeas},
+    {id: 'clean', title: 'Clean-up', short: 'Neutralize, waste', done: cleanDone, open: measDone, render: renderClean},
     {id: 'calc', title: 'Calculations', short: 'n, P(H₂), R, % error', done: calcDone, open: calcOpen, render: renderCalc},
     {id: 'q', title: 'Questions', short: 'Errors and R', done: qDone, open: calcDone, render: renderQ},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qDone() && !!S().detSeen, open: qDone, render: renderDet},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: qDone, render: el => L.reportStation(el)}],
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => qDone() && cleanDone(), render: el => L.reportStation(el)}],
   report: {data: dataHTML, calc: calcHTML, summary: () => `R ${S().calc.v.R} L·atm/(mol·K); ${S().calc.v.pct} % error`,
     payload: () => ({env: S().env, mg: S().mg, rx: S().rx, ms: S().ms, calc: S().calc.v, as: S().calc.as, notes: S().notes, technique: techList()})},
   refs: `<div class="ref"><b>Reaction</b><br>Mg(s) + 2 H⁺(aq) → Mg²⁺(aq) + H₂(g)<br>1 mol Mg makes 1 mol H₂. Mg: 24.31 g/mol.</div>
@@ -471,7 +500,9 @@ L.start({id: '8a', code: 'Exp 8a', title: 'Determination of the Gas Constant R',
    <div class="ref"><b>Units</b><br>760 mmHg = 1 atm · 1000 mL = 1 L · K = °C + 273.15</div>
    <div class="ref"><b>Percent error</b><br>% error = |experimental − accepted| ÷ accepted × 100</div>
    <div class="ref"><b>Reading the tube</b><br>Upside down, 0 mL is near the closed top and the numbers increase downward. Small lines are 0.1 mL: record 2 decimal places.</div>`,
-  sources: '<p>Procedure and report follow Exp 8a in the FCC CHEM 3A Lab Manual (Fall 2026). Each bench gets its own ribbon thickness, water temperature (20–25 °C) and room pressure (748–760 mmHg). The hydrogen volume comes from the ideal gas law at the real pressure inside the tube, including the small water-column difference the manual says to ignore. Vapor pressures are the standard CRC Handbook values.</p>',
+  sources: '<p>This lab follows Exp 8a in the FCC CHEM 3A Lab Manual. Your ribbon, water temperature and room pressure are a little different from your classmates’. Even careful work comes out a few percent low, as it does in real labs, because a little hydrogen never reaches the top of the tube. The Lab detective shows what moved your R.</p>',
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Vapor pressure of water, 15–30 °C: CRC Handbook of Chemistry and Physics (CRC Press), table “Vapor Pressure of Water from 0 to 370 °C”.'],
   videos: [{id: 'T0fOuTmNY6g', title: 'Introduction to the Ideal Gas Law (Dr. Dan)'}, {id: 'gpjC3C_zkoE', title: 'Dalton’s Law of Partial Pressure (Dr. Dan)'}, {id: 'bfW4V1krrkY', title: 'Gas Stoichiometry: Ideal Gas Law (Dr. Dan)'}]});
 
 /* ---------------- self test ---------------- */
@@ -483,7 +514,7 @@ window.selfTest = () => { const out = [];
     const M = {mass: m, oxf: E.res}, g = gasState(E, M, X0, 1);
     if (!(g.V < 50)) out.push('ribbon <= 0.040 g overflowed: ' + g.V.toFixed(2));
     const rec = +(m + rnd(-0.0001, 0.0001)).toFixed(4), T = +(E.T + rnd(-0.25, 0.25)).toFixed(1), Pw = VP[Math.round(T)], V = +(g.V + rnd(-0.02, 0.02)).toFixed(2);
-    const R = Rfrom(rec, T, E.P, Pw, V); if (R / RACC - 1 > 0.012 || R / RACC - 1 < -0.035) out.push('careful R off: ' + R.toFixed(5));
+    const R = Rfrom(rec, T, E.P, Pw, V); if (R / RACC - 1 > 0.012 || R / RACC - 1 < -0.055) out.push('careful R off: ' + R.toFixed(5));
     /* the 0.040 g limit itself, worst case (25 °C, 748 mmHg) */
     const gL = gasState({...E, T: 23.2, P: 744.5, loss: 0}, {mass: LIMIT, oxf: 0}, X0, 1); if (!(gL.V < 50)) out.push('0.040 g at worst case overflowed');
     /* heavy ribbon (about 0.05 g and up) overflows */

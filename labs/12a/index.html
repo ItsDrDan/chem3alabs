@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12a pH of Household Items · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 12a: prepare a station, test 8 household products with red cabbage juice, estimate each pH against the standards, then calculate [H3O+], pOH and [OH-] from your own data.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="You prepare a station, test 8 household products (items from home, such as vinegar or soap) with red cabbage juice, estimate each pH against the standards, then calculate [H3O+], pOH and [OH-] from your own data.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 12a pH of Household Items (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions; the department edition adds the
      mortar and pestle). No class data was pulled for this lab: each product uses a real-world pH, jittered by up to ±0.2 per student.
      Color model: red cabbage anthocyanin colors at pH 1-13 are anchor points in OKLab; the indicator color at any pH is the straight
@@ -38,7 +40,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb, pick} = L;
@@ -115,7 +117,7 @@ function stationOf(id, jit, mod){ const p = P[id]; let pH = p.pH + (jit || 0), c
   ((mod && mod.from) || []).forEach(f => { pH = (cap * pH + KCON * f.cap * f.pH) / (cap + KCON * f.cap); });
   return {pH, cap}; }
 const mixPH = (st, vp, vj, jp) => (st.cap * vp * st.pH + vj * jp) / (st.cap * vp + vj);
-const prepMod = pr => pr.whole ? {weak: 1.0, capF: 0.5} : (pr.stir === 'no' ? {weak: 0.4, capF: 0.8} : {weak: 0, capF: 1});
+const prepMod = pr => pr.whole ? {weak: 1.0, capF: 0.5} : (pr.stir === 'no' || pr.coarse || pr.thin ? {weak: 0.4, capF: 0.8} : {weak: 0, capF: 1});
 function stationNow(id){ const E = env(), mod = {weak: 0, capF: 1, from: S().contam[id] || []};
   if (id === E.own){ const m = prepMod(S().prep); mod.weak = m.weak; mod.capF = m.capF; }
   return stationOf(id, E.jit[id], mod); }
@@ -135,6 +137,7 @@ const ageOf = t => t.mixAt ? (Date.now() - t.mixAt) / 1000 : 0;
 const swatch = hex => `<span aria-hidden="true" style="display:inline-block;width:13px;height:13px;border:1px solid #555;border-radius:3px;background:${hex};vertical-align:-2px;margin-right:5px;print-color-adjust:exact;-webkit-print-color-adjust:exact"></span>`;
 const recHex = t => t.juice ? hexOf(tubeLab(t.prod, t.mpH, t.vp, t.vj, 0)) : tubeHex(t);
 const tubeHex = t => !t.juice ? (t.vp ? prodHex(t.prod) : '#eef3f6') : hexOf(tubeLab(t.prod, t.mpH, t.vp, t.vj, ageOf(t)));
+/* O = the procedure's option, W = another option. Neither is highlighted when there is a choice (his rule: no green on judgment steps). */
 const O = (l, f) => ({l, f, go: true}), W = (l, f) => ({l, f, go: false});
 
 /* ======================= small art helpers ======================= */
@@ -155,33 +158,34 @@ function prepSteps(){ const p = pr(), id = env().own, f = form(id), nm = P[id].n
     O('Set it out with the item right next to the beaker', () => { p.placed = 'with'; L.say('Your station is set out, with the item beside the beaker so everyone knows what it is.', 'ok'); }),
     W('Set out just the beaker and put the item back in the bin', () => { p.placed = 'alone'; gnote('Station prep: set the beaker out without the item next to it. A classmate wrote “Which station is this?” in the margin.'); L.say('Your beaker is out. A few minutes later a classmate leaves a sticky note on it: <b>“Which station is this?”</b>', 'warn'); })]};
   const stir = {txt: 'Stir to start dissolving.', done: !!p.stir, opts: [O('Stir with a glass rod for about 30 s', () => { p.stir = 'yes'; L.say(p.whole ? 'You stirred. The whole tablets are still sitting on the bottom, dissolving slowly.' : 'You stirred. Most of the solid dissolved; a little is still on the bottom.'); }),
-    W('Skip stirring', () => { p.stir = 'no'; gnote('Station prep: did not stir the solid, so less of it dissolved.'); L.say('The solid sits in a pile on the bottom of the beaker. Only a little of it has dissolved.'); })]};
+    W('Leave it unstirred', () => { p.stir = 'no'; gnote('Station prep: did not stir the solid, so less of it dissolved.'); L.say('The solid sits in a pile on the bottom of the beaker. Only a little of it has dissolved.'); })]};
   if (f === 'liquid') return [get, pour('liquid'), pip, place];
-  if (f === 'solid') return [get, {txt: 'Add enough solid to roughly cover the bottom of the beaker.', done: p.scoops >= 2, html: scoopHTML(), wire: wireScoop}, pour('water'), stir, pip, place];
-  return [get, {txt: 'Crush the tablets into a powder with the mortar and pestle.', done: p.powder >= 1 || p.whole, html: crushHTML(), wire: wireCrush},
+  if (f === 'solid') return [get, {txt: 'Add solid until it covers most of the bottom of the beaker.', done: !!p.scOK || (p.scoops >= 2 && !!p.vol), html: scoopHTML(), wire: wireScoop}, pour('water'), stir, pip, place];
+  return [get, {txt: 'Crush the tablets into a fine powder with the mortar and pestle.', done: p.powder >= 1 || p.whole, html: crushHTML(), wire: wireCrush},
     {txt: p.whole ? 'Drop the tablets into the beaker.' : 'Scrape the powder into the beaker.', done: !!p.inB, opts: [O(p.whole ? 'Drop the 2 tablets into the beaker' : 'Scrape the powder into the beaker with a spatula', () => { p.inB = 1; L.say(p.whole ? 'Two whole tablets sit on the bottom of the beaker.' : 'The white powder covers the bottom of the beaker.'); })]},
     pour('water'), stir, pip, place]; }
 function pourHTML(what){ const p = pr(), v = p.vol;
-  return `<p class="live" aria-live="polite">${v ? `The ${what === 'liquid' ? 'liquid' : 'water'} is at about <b>${Math.round(v / 5) * 5} mL</b> (beaker marks are rough).` : 'The beaker is empty.'}</p>
-   <div class="btnrow"><button class="btn ${v < 30 ? 'go' : ''}" id="pr10">${what === 'liquid' ? 'Pour about 10 mL' : 'Add about 10 mL of water'}</button><button class="btn" id="pr2">Add a splash</button></div>
-   <div class="btnrow">${v > 55 ? '<button class="btn go" id="prOut">Pour the extra into the waste beaker</button>' : ''}<button class="btn ${v >= 30 && v <= 50 ? 'go' : ''}" id="prOK">That is about 40 mL</button></div>`; }
+  return `<p class="live">${v ? `The ${what === 'liquid' ? 'liquid' : 'water'} is at about <b>${Math.round(v / 5) * 5} mL</b> (beaker marks are rough).` : 'The beaker is empty.'}</p>
+   <div class="btnrow"><button class="btn" id="pr10">${what === 'liquid' ? 'Pour about 10 mL' : 'Add about 10 mL of water'}</button><button class="btn" id="pr2">Add a splash</button></div>
+   <div class="btnrow">${v > 45 ? '<button class="btn" id="prOut">Pour some into the waste beaker</button>' : ''}<button class="btn" id="prOK">That is about 40 mL</button></div>`; }
 function wirePour(){ const p = pr();
   on('pr10', () => { p.vol = +(p.vol + rnd(8, 12)).toFixed(1); L.say(`About 10 mL more went into the beaker.`); save(); rer(); });
   on('pr2', () => { p.vol = +(p.vol + rnd(2, 4)).toFixed(1); L.say('You added a splash.'); save(); rer(); });
   on('prOut', () => { p.vol = +rnd(38, 44).toFixed(1); L.say('You poured the extra into the waste beaker.'); save(); rer(); });
-  on('prOK', () => { if (p.vol < 30){ L.say('Not yet. It is well below the 40 mL mark. Classmates need enough to pipet from.', 'warn'); return; }
-    if (p.vol > 50){ L.say('That is past 40 mL. Exact amounts do not matter much, but pour the extra into the waste so it is near 40 mL.', 'warn'); return; }
-    p.volOK = 1; L.say(`About ${Math.round(p.vol / 5) * 5} mL is in the beaker. Close enough: exact amounts are not important here.`); save(); rer(); }); }
-function scoopHTML(){ const p = pr(); return `<p class="live">${p.scoops ? (p.scoops >= 2 ? 'The bottom of the beaker is covered.' : 'Some solid on the bottom, with bare glass showing.') : 'The beaker is empty.'}</p>
-  <div class="btnrow"><button class="btn ${p.scoops < 2 ? 'go' : ''}" id="sc1">Add a scoop with the spatula</button>${p.scoops >= 2 ? '<button class="btn go" id="scOK">The bottom is covered</button>' : ''}</div>`; }
-function wireScoop(){ const p = pr(); on('sc1', () => { p.scoops++; L.say(p.scoops >= 2 ? 'The solid now roughly covers the bottom of the beaker.' : 'One scoop. Bare glass still shows.'); save(); rer(); }); on('scOK', () => { p.scoops = Math.max(p.scoops, 2); save(); rer(); }); }
+  on('prOK', () => { if (p.vol < 15){ L.say('There is too little in the beaker for classmates to pipet from.', 'warn'); return; }
+    if (p.vol < 30 || p.vol > 50) gnote(`Station prep: about ${Math.round(p.vol / 5) * 5} mL in the station beaker (the procedure says about 40 mL).`);
+    p.volOK = 1; L.say(`About ${Math.round(p.vol / 5) * 5} mL is in the beaker.`); save(); rer(); }); }
+function scoopHTML(){ const p = pr(); return `<p class="live">${p.scoops ? (p.scoops >= 2 ? 'Solid covers most of the bottom of the beaker.' : 'Some solid on the bottom, with bare glass showing.') : 'The beaker is empty.'}</p>
+  <div class="btnrow"><button class="btn" id="sc1">Add a scoop with the spatula</button>${p.scoops ? '<button class="btn" id="scOK">That is enough solid</button>' : ''}</div>`; }
+function wireScoop(){ const p = pr(); on('sc1', () => { p.scoops++; L.say(p.scoops >= 2 ? 'Solid now covers most of the bottom of the beaker.' : 'One scoop. Bare glass still shows.'); save(); rer(); });
+  on('scOK', () => { p.scOK = 1; if (p.scoops < 2){ p.thin = true; gnote('Station prep: only one scoop of solid, so the station solution was weaker.'); } save(); rer(); }); }
 function crushHTML(){ const p = pr(), st = p.taps >= 4 ? 'a fine powder' : p.taps >= 2 ? 'coarse pieces' : p.taps ? 'cracked tablets' : 'two whole tablets';
-  return `<p class="live" aria-live="polite">In the mortar: <b>${st}</b>.</p><div class="btnrow"><button class="btn ${p.taps < 4 ? 'go' : ''}" id="cr1">Grind with the pestle</button>${p.taps >= 4 ? '<button class="btn go" id="crOK">It is a fine powder</button>' : ''}</div>
-   ${p.taps ? '' : '<div class="btnrow"><button class="btn" id="crSkip">Skip it: drop the tablets in whole</button></div>'}`; }
+  return `<p class="live">In the mortar: <b>${st}</b>.</p><div class="btnrow"><button class="btn" id="cr1">Grind with the pestle</button>${p.taps ? '<button class="btn" id="crOK">Done grinding</button>' : ''}</div>
+   ${p.taps ? '' : '<div class="btnrow"><button class="btn" id="crSkip">Drop the tablets in whole</button></div>'}`; }
 function wireCrush(){ const p = pr();
-  on('cr1', () => { p.taps++; L.say(p.taps >= 4 ? 'The tablets are now a fine white powder.' : 'You press and twist the pestle. Keep going.'); save(); rer(); });
-  on('crOK', () => { p.powder = 1; save(); rer(); });
-  on('crSkip', () => { p.whole = true; gnote('Station prep: did not crush the tablets. Whole tablets dissolve slowly, so the station solution was weaker.'); L.say('You skip the mortar and pestle.'); save(); rer(); }); }
+  on('cr1', () => { p.taps++; L.say(p.taps >= 4 ? 'The tablets are now a fine white powder.' : 'You press and twist the pestle.'); save(); rer(); });
+  on('crOK', () => { p.powder = 1; if (p.taps < 4){ p.coarse = true; gnote('Station prep: stopped grinding at coarse pieces, so the tablets dissolved more slowly.'); } save(); rer(); });
+  on('crSkip', () => { p.whole = true; gnote('Station prep: did not crush the tablets. Whole tablets dissolve slowly, so the station solution was weaker.'); L.say('You drop the tablets in whole.'); save(); rer(); }); }
 const prepDone = () => prepSteps().every(s => s.done);
 function prepLook(){ const p = pr(), id = env().own, f = form(id), nm = P[id].n.toLowerCase();
   if (!p.got) return 'An empty 100-mL beaker on the bench.';
@@ -223,15 +227,15 @@ function prepSVG(){ const K = Art.kit(), p = pr(), id = env().own, f = form(id),
 function stepsHTML(st){ const now = st.findIndex(x => !x.done); return `<ol class="steps">${st.map((x, i) => `<li class="${x.done ? 'ok' : i === now ? 'now' : ''}">${x.txt}</li>`).join('')}</ol>`; }
 function renderPrep(el){ const p = pr(), id = env().own, st = prepSteps(), now = st.findIndex(x => !x.done), cur = st[now];
   let ctl = stepsHTML(st) + `<div class="looks"><small>Your station now</small>${esc(prepLook())}</div>`;
-  if (cur){ if (cur.html) ctl += cur.html; if (cur.opts) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
+  if (cur){ if (cur.html) ctl += cur.html; if (cur.opts) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go && cur.opts.length === 1 ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
   else ctl += fb('✅ Your station is ready for the class.', 'good');
   if (p.placed === 'alone' && !p.fixed) ctl += `<div class="btnrow"><button class="btn go" id="fixIt">Bring the item over and set it next to the beaker</button></div>`;
-  ctl += L.obsHTML('Follow the highlighted step.');
-  el.innerHTML = `<h2>🧴 Part 1: Prepare your station</h2><p class="tip">Your assigned item: <b>${esc(P[id].n)}</b> (${form(id) === 'tablet' ? 'tablets' : form(id)}). Exact amounts are not important.</p>
-   <div class="bench"><div class="scene">${prepSVG()}</div><div class="ctl">${ctl}</div></div>
+  ctl += L.obsHTML('Do the step marked ▶.');
+  el.innerHTML = `<h2>🧴 Part 1: Prepare your station</h2><p class="tip">Your assigned household product (an item from home): <b>${esc(P[id].n)}</b> (${form(id) === 'tablet' ? 'tablets' : form(id)}). Exact amounts are not important.</p>
+   <div class="bench"><div class="scene">${prepSVG()}</div><div class="ctl" id="prepCtl">${ctl}</div></div>
    <h3>📓 Notebook</h3><div class="tablewrap"><table class="t"><tr><th>Your station</th><td>${esc(P[id].n)}</td></tr><tr><th>What you did</th><td>${esc(prepSummary())}</td></tr>
     ${p.placed === 'alone' ? `<tr><th>Note from a classmate</th><td>“Which station is this?”${p.fixed ? ' (You set the item next to the beaker.)' : ''}</td></tr>` : ''}</table></div>
-   ${prepDone() ? L.nextBtn('test', 'Go test the products') : ''}`;
+   ${prepDone() ? L.nextBtn('test', 'Go test the household products') : ''}`;
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { o.f(); save(); rer(); })); if (cur.wire) cur.wire(); }
   on('fixIt', () => { p.fixed = true; gnote('Station prep: brought the item back and set it next to the beaker.'); L.say('The item now sits next to your beaker. Your classmates can tell what it is.', 'ok'); save(); rer(); }); }
 function prepSummary(){ const p = pr(), f = form(env().own), out = [];
@@ -259,7 +263,7 @@ function tSteps(t){ const s = S(), E = env(), st = [];
   st.push({txt: `Write the location${t.spot ? ` (${t.spot})` : ''} in your notebook before you fill the tube.`, done: t.loc != null, opts: [
     O(`Write “${t.spot}” in my notebook`, t => { t.loc = 'yes'; L.say(`Your notebook has a row for tube ${t.spot}.`); }),
     W('Fill it first and write the location down later', t => { t.loc = 'skip'; L.say('You will write it down later.'); })]});
-  st.push({txt: 'Go to a station and pick its product.', done: !!t.prod, html: () => stationHTML(t), wire: wireStation});
+  st.push({txt: 'Go to a station and pick its household product.', done: !!t.prod, html: () => stationHTML(t), wire: wireStation});
   const last = s.lastProd && s.lastProd !== t.prod ? s.lastProd : null;
   st.push({txt: 'Pick up a transfer pipet for this product.', done: !!t.pip, opts: [
     O('Use the pipet in this station’s beaker', t => { t.pip = 'own'; L.say(`You pick up the pipet that lives in the ${P[t.prod].n.toLowerCase()} beaker.`); }),
@@ -281,7 +285,7 @@ function mixIt(t){ t.mixed = true; t.mixAt = Date.now(); t.mpH = mixPH(t.st, t.v
   if (t.loc === 'skip'){ t.unk = true; note(t, 'Filled the tube before writing its location. Back at the rack it could not be told apart from the others, so it was redone.');
     setTimeout(() => L.say('You set the tube in the rack and went on to the next station. With no location written down, you cannot be sure later which product this tube holds. A tube you cannot identify is not data.', 'warn'), 0); } }
 function redoTube(t, msg){ t.status = 'redo'; newTube(); L.say(msg || 'Fresh tube.'); }
-function spotHTML(t){ const tk = taken(); return `<div class="chips" role="group" aria-label="Rack spots">${SPOTS.map(sp => `<button class="btn ${!tk.includes(sp) && sp === SPOTS.find(x => !tk.includes(x)) ? 'go' : ''}" data-spot="${sp}" ${tk.includes(sp) ? 'disabled' : ''}>${sp}${sp[0] === 'B' ? ' (large hole)' : ''}${tk.includes(sp) ? ' ✓' : ''}</button>`).join('')}</div>`; }
+function spotHTML(t){ const tk = taken(); return `<div class="chips" role="group" aria-label="Rack spots" id="spots">${SPOTS.map(sp => `<button class="btn" data-spot="${sp}" ${tk.includes(sp) ? 'disabled' : ''}>${sp}${sp[0] === 'B' ? ' (large hole)' : ''}${tk.includes(sp) ? ' ✓' : ''}</button>`).join('')}</div>`; }
 function wireSpot(t){ document.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { const sp = b.dataset.spot;
   if (sp[0] === 'B' && S().tape === 'skip'){ t.fell = 1; gnote('Rack: skipped the tape on the large holes; a small tube slid through a large hole.'); L.say('The small tube slides right through the large hole and lands on the bench. Tape the large holes, or use a small hole (row A).', 'warn'); save(); rer(); return; }
   t.spot = sp; L.say(`Tube in spot ${sp}.`); save(); rer(); }); }
@@ -289,12 +293,12 @@ function stationHTML(t){ const E = env(), kp = keptProds();
   return `<div class="pk">${E.room.map(id => { const dn = kp.includes(id);
     return `<button class="btn ${dn ? 'dn' : ''}" data-prod="${id}" ${dn ? 'disabled' : ''}><span>${dn ? '✓ ' : ''}${esc(P[id].n)}</span><small>${id === E.own ? 'Your station · ' : ''}${dn ? 'Tested' : form(id) === 'liquid' ? 'liquid' : 'dissolved in water'}</small></button>`; }).join('')}</div>`; }
 function wireStation(t){ document.querySelectorAll('[data-prod]').forEach(b => b.onclick = () => { t.prod = b.dataset.prod; L.say(`You are at the ${P[t.prod].n.toLowerCase()} station.`); save(); rer(); }); }
-function prodHTML(t){ const v = t.vp; return `<p class="live" aria-live="polite">${v ? `The product is about <b>${v < 0.6 ? 'half a finger' : v <= 1.4 ? 'one finger' : v <= 1.9 ? 'one and a half fingers' : 'two fingers or more'}</b> high in the tube.` : 'The tube is empty.'}</p>
-  <div class="btnrow"><button class="btn ${v < 0.7 ? 'go' : ''}" id="pq">Squeeze and release: one squirt</button>${v > 1.8 ? '<button class="btn go" id="pOut">Pour a little into the waste</button>' : ''}${v > 0 ? `<button class="btn ${v >= 0.7 && v <= 1.5 ? 'go' : ''}" id="pOK">That is about one finger width</button>` : ''}</div>`; }
+function prodHTML(t){ const v = t.vp; return `<p class="live">${v ? `The product is about <b>${v < 0.6 ? 'half a finger' : v <= 1.4 ? 'one finger' : v <= 1.9 ? 'one and a half fingers' : 'two fingers or more'}</b> high in the tube.` : 'The tube is empty.'}</p>
+  <div class="btnrow"><button class="btn" id="pq">Squeeze and release: one squirt</button>${v > 1.2 ? '<button class="btn" id="pOut">Pour a little into the waste</button>' : ''}${v > 0 ? `<button class="btn" id="pOK">That is about one finger width</button>` : ''}</div>`; }
 function wireProd(t){ on('pq', () => { t.vp = +(t.vp + rnd(0.28, 0.42)).toFixed(2); save(); rer(); });
   on('pOut', () => { t.vp = +Math.max(0.9, t.vp - rnd(0.4, 0.6)).toFixed(2); save(); rer(); });
-  on('pOK', () => { if (t.vp < 0.6){ L.say('That is less than a finger width. Add a little more.', 'warn'); return; } if (t.vp > 1.6){ L.say('That is more than a finger width. Pour a little into the waste.', 'warn'); return; }
-    t.vpOK = true; t.st = stationNow(t.prod); S().lastProd = t.prod; L.say('About 1 mL of product is in the tube.'); save(); rer(); }); }
+  on('pOK', () => { if (t.vp < 0.6 || t.vp > 1.6) note(t, `Used about ${t.vp.toFixed(1)} mL of product (the procedure says about 1 mL).`);
+    t.vpOK = true; t.st = stationNow(t.prod); S().lastProd = t.prod; L.say('The product is in the tube.'); save(); rer(); }); }
 /* --- record: color words and pH --- */
 const CW = {R: /\b(red|scarlet|crimson|cherry|maroon|ruby)\b/i, P: /\b(pink|magenta|fuchsia|rose|salmon)\b/i, V: /\b(purple|violet|lavender|lilac|plum|mauve|indigo|grape)\b/i,
   B: /\b(blue|navy|periwinkle|cobalt)\b/i, T: /\b(teal|turquoise|aqua|cyan)\b/i, G: /\b(green|lime|olive|emerald|mint|chartreuse)\b/i, Y: /\b(yellow|gold|golden|lemon|straw)\b/i};
@@ -303,7 +307,8 @@ const OTHERW = /\b(orange|peach|brown|tan|beige|amber|white|cloudy|milky|clear|c
 function colorCheck(prod, mpH, txt){ const hits = Object.keys(CW).filter(k => CW[k].test(txt));
   if (!hits.length && !OTHERW.test(txt) && words(txt) < 2) return {ok: false, msg: 'Describe the color in a word or two (for example, “dark pink” or “light green”).'};
   const p = P[prod]; if (!hits.length || p.bleach || (p.mask || 0) >= .4) return {ok: true};
-  return hits.some(k => mpH >= CR[k][0] - 0.3 && mpH <= CR[k][1] + 0.3) ? {ok: true} : {ok: false, nudge: true, msg: 'Look again beside the standards. Does that word match what you see? Use Compare below to set your tube between two standards.'}; }
+  /* the color is the student's own observation: always kept; an unusual word is only noted for the report */
+  return hits.some(k => mpH >= CR[k][0] - 0.3 && mpH <= CR[k][1] + 0.3) ? {ok: true} : {ok: true, odd: true}; }
 const phOK = (t, v) => P[t.prod].bleach ? v >= 11.5 && v <= 14 : Math.abs(v - r05(t.mpH)) <= 0.5 + 1e-9;
 const phAns = t => P[t.prod].bleach ? '12.0' : r05(t.mpH).toFixed(1);
 function phHints(t){ const p = P[t.prod];
@@ -312,7 +317,7 @@ function phHints(t){ const p = P[t.prod];
 function recHTML(t){ const c = t.ph, H = phHints(t);
   return `<div class="rec"><label class="f" for="tcol">Color after adding the dye (your own words)</label>${t.colorOK ? `<p><b>${esc(t.color)}</b> ✓</p>` : `<input class="num" id="tcol" autocomplete="off" spellcheck="true" value="${esc(t.color)}">
     <div class="btnrow"><button class="btn ${t.color ? 'go' : ''}" id="tcolOK">Save the color</button></div><div id="tcolFb" aria-live="polite">${t.colFb || ''}</div>`}
-   <label class="f" for="tph" style="margin-top:8px">pH (nearest 0.5)${c.as ? ' <i>(SA)</i>' : ''}</label>${c.ok ? `<p><b>${esc(c.v)}</b> ✓</p>${c.fb}` : `<div class="inline"><input class="num" id="tph" inputmode="decimal" autocomplete="off" value="${esc(c.v)}"><button class="btn primary" id="tphOK">✓ Check</button></div>
+   <label class="f" for="tph" style="margin-top:8px">pH (nearest 0.5)${c.as ? ' <i>(shown)</i>' : ''}</label>${c.ok ? `<p><b>${esc(c.v)}</b> ✓</p>${c.fb}` : `<div class="inline"><input class="num" id="tph" inputmode="decimal" autocomplete="off" value="${esc(c.v)}"><button class="btn primary" id="tphOK">✓ Check</button></div>
     <div class="btnrow"><button class="btn hint" id="tphH">💡 Hint</button>${c.t >= 2 && !t.strip ? '<button class="btn" id="tphStrip">🧻 Use a pH indicator strip</button>' : ''}${c.t >= SHOW ? '<button class="btn show" id="tphS">👀 Show answer</button>' : ''}</div>${t.strip && !c.ok ? stripHTML(t) : ''}<div aria-live="polite">${c.fb}${c.h ? `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>` : ''}</div>`}
    ${t.vj < 0.5 && !c.ok ? '<div class="btnrow"><button class="btn" id="moreJ">Add more cabbage juice (to about 1 mL)</button></div>' : ''}
    <div class="cmp" data-cmp="${S().cur}">${cmpInner(t)}</div></div>`; }
@@ -320,15 +325,15 @@ function wireRec(t){ const ta = $('tcol');
   if (ta){ ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Describe the color in your own words.'); }; ta.ondrop = e => e.preventDefault(); ta.oninput = () => { t.color = ta.value; save(); };
     ta.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('tcolOK').click(); } }; }
   on('tcolOK', () => { t.color = ($('tcol') || {}).value || t.color; const r = colorCheck(t.prod, t.mpH, t.color);
-    if (r.ok || (r.nudge && t.nudged && t.color === t.nudgedAt)){ t.colorOK = true; t.colFb = ''; keepIfDone(t); }
-    else { if (r.nudge){ t.nudged = true; t.nudgedAt = t.color; t.colFb = fb(r.msg + '<br><small>If you still see it that way, tap Save the color again.</small>', 'warn'); } else t.colFb = fb(r.msg, 'bad'); }
+    if (r.ok){ t.colorOK = true; t.colFb = ''; if (r.odd) gnote(`Tube ${t.spot}: the color was recorded as “${t.color}”, which is not the usual cabbage color at that pH.`); keepIfDone(t); }
+    else t.colFb = fb(r.msg, 'bad');
     save(); rer(); });
   const ip = $('tph'); if (ip){ ip.oninput = () => { t.ph.v = ip.value; save(); }; ip.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('tphOK').click(); } }; }
   on('tphOK', () => { checkPH(t, ($('tph') || {}).value || ''); keepIfDone(t); save(); rer(); });
   on('tphStrip', () => { t.strip = 1; note(t, 'Hard to read against the standards, so a pH indicator strip was used.'); L.say('You dip a pH indicator strip in the tube and lay it beside the chart.'); save(); rer(); });
   on('tphH', () => { t.ph.h = Math.min(phHints(t).length, t.ph.h + 1); save(); rer(); });
   on('tphS', () => { const c = t.ph; c.v = phAns(t); c.num = +c.v; c.ok = true; c.as = true; S().calc.as['ph_' + t.n] = true;
-    c.fb = fb(`👀 pH ${esc(c.v)}${P[t.prod].bleach ? ' (any estimate of 11.5 or higher is accepted for bleach)' : ''} (marked as Show Answer in your report).`, 'info'); keepIfDone(t); save(); rer(); });
+    c.fb = fb(`👀 pH ${esc(c.v)}${P[t.prod].bleach ? ' (any estimate of 11.5 or higher is accepted for bleach)' : ''} (your report marks this “(shown)”).`, 'info'); keepIfDone(t); save(); rer(); });
   on('moreJ', () => { t.vj = +(t.vj + rnd(0.8, 0.95)).toFixed(2); t.mpH = mixPH(t.st, t.vp, t.vj, env().jp); t.mixAt = Date.now();
     note(t, 'Added more cabbage juice to the pale tube.'); L.say('You squirted in more juice. The color is stronger now.'); save(); rer(); });
   wireCmp(document.querySelector('#station [data-cmp]'), t); }
@@ -359,7 +364,7 @@ function checkPH(t, raw){ const c = t.ph; raw = String(raw).trim(); c.v = raw; c
   if (r.v < 0 || r.v > 14){ c.fb = fb('pH values here run from 0 to 14.', 'bad'); return; }
   if (phOK(t, r.v)){ c.ok = true; c.num = r.v; c.fb = fb(`✅ Recorded: pH ${esc(raw)}.`, 'good'); return; }
   c.t++; const lowSide = !P[t.prod].bleach && r.v < r05(t.mpH);
-  c.fb = fb((c.t >= 2 ? `Look again. Your tube matches ${lowSide ? 'higher' : 'lower'}-pH standards than that. Which two standards is it between?` : 'Look again. Which two standards is it between?') + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+  c.fb = fb((c.t >= 2 ? `Not quite. Your tube matches ${lowSide ? 'higher' : 'lower'}-pH standards than that. Which two standards is it between?` : 'Not quite. Which two standards is it between?') + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
 function keepIfDone(t){ if (t.colorOK && t.ph.ok && t.status === 'active'){ t.status = 'kept'; L.say(`Tube ${t.spot} is in your notebook: ${esc(P[t.prod].n)}, “${esc(t.color)}”, pH ${esc(t.ph.v)}.`, 'ok'); } }
 /* --- Compare view: your tube between two standards --- */
 function cmpTube(x, w, top, bot, fill, layers){ let s = '';
@@ -425,24 +430,24 @@ function describeTube(t){ const c = tubeLab(t.prod, t.mpH, t.vp, t.vj, ageOf(t))
   return `A lab partner looks at it and says: “It is a ${deep} ${a[0]}${lean}${bright}${P[t.prod].cloud ? ', and a little cloudy' : ''}.” Compare that with the standards.`; }
 const testDone = () => kt().length >= NEEDT;
 function pickHTML(){ const s = S(), k = kt().length, act = s.tubes.find(t => t.status === 'active');
-  return `<h2>🧪 Part 2: Test 8 products</h2><p class="tip">The room has ${env().room.length} stations. Test any 8 of them, in any order. Your own station can be one. Each product gets its own tube and its own spot in the rack. <span class="pill">${k}/${NEEDT} recorded</span></p>
+  return `<h2>🧪 Part 2: Test 8 household products</h2><p class="tip">The room has ${env().room.length} stations, each with one household product. Test any 8 of them, in any order. Your own station can be one. Each product gets its own tube and its own spot in the rack. <span class="pill">${k}/${NEEDT} recorded</span></p>
    <div class="bench"><div class="scene">${rackSVG(null)}</div><div class="ctl">
     ${testDone() ? fb('✅ All 8 tubes are in your notebook.', 'good') + `<div class="btnrow">${L.nextBtn('clean', 'Go to clean-up').replace(/<\/?div[^>]*>/g, '')}</div>` : `<div class="btnrow"><button class="btn primary go" id="newT">${act ? `Continue tube ${act.spot || act.n}` : `Start tube ${k + 1} of ${NEEDT}`} →</button></div>`}
     ${kt().length ? `<div class="lab2">Your tubes</div><div class="chips">${kt().map(t => `<button class="btn" data-cmpi="${s.tubes.indexOf(t)}">🔍 ${esc(t.spot)}: ${esc(P[t.prod].s)}</button>`).join('')}</div>` : ''}
     <p class="tip">Stations in the room: ${env().room.map(id => esc(P[id].n) + (id === env().own ? ' (yours)' : '')).join(', ')}.</p></div></div>
    ${kt().length ? notebookTable() : ''}`; }
-function notebookTable(){ return `<h3>📓 Notebook: Part 2</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Notebook table"><table class="t"><tr><th>Location</th><th>Product Name</th><th>Color (after adding dye)</th><th>pH</th></tr>${kt().map(t => `<tr><td>${esc(t.spot)}</td><td>${esc(P[t.prod].n)}</td><td>${swatch(recHex(t))}${esc(t.color)}</td><td>${esc(t.ph.v)}${t.ph.as ? ' <i>(SA)</i>' : ''}</td></tr>`).join('')}</table></div>`; }
+function notebookTable(){ return `<h3>📓 Notebook: Part 2</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Notebook table"><table class="t"><tr><th>Location</th><th>Product Name</th><th>Color (after adding dye)</th><th>pH</th></tr>${kt().map(t => `<tr><td>${esc(t.spot)}</td><td>${esc(P[t.prod].n)}</td><td>${swatch(recHex(t))}${esc(t.color)}</td><td>${esc(t.ph.v)}${t.ph.as ? ' <i>(shown)</i>' : ''}</td></tr>`).join('')}</table></div>`; }
 function renderTest(el){ const t = curT();
   if (!t || t.status === 'redo'){ S().cur = -1; el.innerHTML = pickHTML();
     on('newT', () => { const a = S().tubes.findIndex(x => x.status === 'active'); if (a >= 0) S().cur = a; else newTube(); save(); L.render(); });
     el.querySelectorAll('[data-cmpi]').forEach(b => b.onclick = () => openCmp(+b.dataset.cmpi)); return; }
   const st = tSteps(t), now = st.findIndex(x => !x.done), cur = st[now], rec = cur && cur.rec;
-  let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small>${esc(tLook(t))}</div>` + (t.juice && t.mixed ? `<div class="btnrow"><button class="btn" id="descT">🗣️ Describe this tube (what a lab partner would say)</button></div>` : '');
-  if (cur){ if (cur.html) ctl += typeof cur.html === 'function' ? cur.html() : cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
+  let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small>${esc(tLook(t))}</div>` + (t.juice && t.mixed ? `<div class="btnrow">${L.descBtn('tube', 'Describe this tube (what a lab partner would say)')}</div>` : '');
+  if (cur){ if (cur.html) ctl += typeof cur.html === 'function' ? cur.html() : cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow">${cur.opts.map((o, i) => `<button class="btn ${o.go && cur.opts.length === 1 ? 'go' : ''}" id="op${i}">${o.l}</button>`).join('')}</div>`; }
   else ctl += fb(`✅ Tube ${esc(t.spot)} is recorded.`, 'good');
   if (t.mixed && !rec && !t.unk && t.status === 'active') ctl += `<div class="btnrow"><button class="btn" id="cmpD">🔍 Compare with the standards</button></div>`;
   if (t.notes.length) ctl += `<p class="tip">📓 ${esc(t.notes.join(' '))}</p>`;
-  ctl += L.obsHTML('Follow the highlighted step.');
+  ctl += L.obsHTML('Do the step marked ▶.');
   if (t.status === 'active' && t.spot && !t.unk) ctl += `<div class="btnrow"><button class="btn" id="redo" style="flex:0 1 auto">Empty this tube and start it over</button></div>`;
   const nextMsg = t.status === 'kept' ? (testDone() ? fb('✅ All 8 tubes are recorded.', 'good') + L.nextBtn('clean', 'Go to clean-up') : `<div class="btnrow"><button class="btn primary go" id="nxtT">Next tube (${kt().length + 1} of ${NEEDT}) →</button><button class="btn" id="back2">← Rack and notebook</button></div>`) : '';
   el.innerHTML = `<div class="btnrow" style="margin-top:0"><button class="btn" id="back" style="flex:0 1 auto">← Rack and notebook</button></div>
@@ -451,7 +456,7 @@ function renderTest(el){ const t = curT();
   const back = () => { S().cur = -1; L.say(''); save(); L.render(); }; on('back', back); on('back2', back);
   on('nxtT', () => { newTube(); save(); L.render(); });
   on('cmpD', () => openCmp(S().cur));
-  on('descT', () => L.say(esc(describeTube(t))));
+  document.querySelectorAll('#station [data-desc="tube"]').forEach(x => x.onclick = () => { const tx = describeTube(t); L.say('🗣 ' + esc(tx), 'info'); L.described('tube', tx); });
   /* hands-on: tap your tube in the rack for its next step (squirt the product in, add juice, mix...); tap 🔍 Compare to hold it by the standards */
   if (t.spot){ const g = GEO[t.spot[0]], x = g.x[+t.spot[1] - 1];
     L.scene(el.querySelector('.scene'), [{box: [x - 16, g.top - 10, 32, g.bot - g.top + 16], label: 'Your tube', below: true, tap: ['#pq', '#pOK', '#pOut'].concat(Array.from({length: 8}, (_, i) => '#op' + i))}]); }
@@ -463,7 +468,7 @@ const CLEAN = [
   {k: 'waste', q: 'Your 8 test tube solutions and what is left in your station beaker', o: [['The inorganic aqueous waste beaker in the rear fume hood', 1, 'Your instructor checks that it is neutral before it is disposed of.'], ['Down the sink with lots of water', 0, 'Nothing goes down the drain in this lab. It goes in the waste beaker in the rear hood.'], ['The trash can', 0, 'Liquids go in the waste beaker in the rear hood, not the trash.']]},
   {k: 'marker', q: 'Permanent marker on the test tubes', o: [['Wipe it off with a little acetone', 1], ['Scrub it with soapy water', 0, 'Soap does not remove permanent marker. Use a little acetone.']]},
   {k: 'wash', q: 'The empty test tubes', o: [['Scrub with a small test tube brush and soapy water, then rinse with DI water', 1], ['Rinse with tap water only', 0, 'Use soap and a brush, then rinse with DI water so nothing is left behind.']]},
-  {k: 'dry', q: 'The clean, wet test tubes', o: [['Upside down in the test tube drying rack', 1], ['Right side up in your rack', 0, 'Right side up, the water cannot drain out.']]}];
+  {k: 'dry', q: 'The clean, wet test tubes', o: [['Upside down in the drying rack', 1], ['Right side up in your rack', 0, 'Right side up, the water cannot drain out.']]}];
 const cleanDone = () => CLEAN.every(c => S().clean[c.k]);
 function renderClean(el){ const C = S().clean, nxt = CLEAN.findIndex(c => !C[c.k]);
   el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Do these in order.</p>
@@ -478,14 +483,14 @@ const near = (v, x, d = 0.12) => v > 0 && x > 0 && Math.abs(Math.log10(v) - Math
 const nearA = (v, x, d = 0.051) => Math.abs(v - x) < d;
 function mkH(ph, lab){ return {lab, want: () => 10 ** -ph(), sf1: true,
   hints: () => ['[H₃O⁺] = 10<sup>−pH</sup>', `[H₃O⁺] = 10<sup>−${esc(String(ph()))}</sup>. On a calculator: 10<sup>x</sup>, then type the negative pH.`, 'pH has 1 decimal place, so [H₃O⁺] gets 1 significant figure.'],
-  wrong: v => near(v, 10 ** ph()) ? 'The exponent is negative: [H₃O⁺] = 10<sup>−pH</sup>.' : near(v, 10 ** -(14 - ph())) ? 'That is [OH⁻]. For [H₃O⁺], use the pH itself.' : nearA(v, ph()) || nearA(v, -ph()) ? 'That is the pH. [H₃O⁺] = 10<sup>−pH</sup>.' : null}; }
+  wrong: v => near(v, 10 ** ph()) ? 'The exponent is negative. [H₃O⁺] = 10<sup>−pH</sup>.' : near(v, 10 ** -(14 - ph())) ? 'That is [OH⁻]. For [H₃O⁺], use the pH itself.' : nearA(v, ph()) || nearA(v, -ph()) ? 'That is the pH. [H₃O⁺] = 10<sup>−pH</sup>.' : null}; }
 function mkP(ph, lab){ return {lab, want: () => 14 - ph(), dec: 1, sci: false,
   hints: () => ['pH + pOH = 14.00', `pOH = 14.00 − ${esc(String(ph()))}`],
-  wrong: v => nearA(v, ph()) && Math.abs(ph() - 7) > 0.2 ? 'pOH is not the same as pH. Use pOH = 14.00 − pH.' : nearA(v, ph() - 14) ? 'Subtract the other way: 14.00 − pH.' : nearA(v, 14 + ph()) ? 'Subtract the pH from 14.00; don’t add.' : null}; }
+  wrong: v => nearA(v, ph()) && Math.abs(ph() - 7) > 0.2 ? 'pOH is not the same as pH. Use pOH = 14.00 − pH.' : nearA(v, ph() - 14) ? 'Subtract the other way: 14.00 − pH.' : nearA(v, 14 + ph()) ? 'Subtract the pH from 14.00. Do not add.' : null}; }
 function mkO(ph, pk, lab){ const pOH = () => L.use(pk, 14 - ph());
   return {lab, want: () => 10 ** -pOH(), sf1: true,
     hints: () => ['[OH⁻] = 10<sup>−pOH</sup>', L.cdone(pk) ? `[OH⁻] = 10<sup>−${esc(S().calc.v[pk])}</sup>` : 'Find the pOH first (pOH = 14.00 − pH), then use it here.', 'Check: [H₃O⁺] × [OH⁻] = 1.0 × 10⁻¹⁴.'],
-    wrong: v => near(v, 10 ** -ph()) && Math.abs(ph() - 7) > 0.2 ? 'That is [H₃O⁺]. [OH⁻] uses the pOH: 10<sup>−pOH</sup>.' : near(v, 10 ** pOH()) ? 'The exponent is negative: [OH⁻] = 10<sup>−pOH</sup>.' : v > 0 ? '[H₃O⁺] × [OH⁻] should be 1.0 × 10⁻¹⁴. Check your exponent.' : null}; }
+    wrong: v => near(v, 10 ** -ph()) && Math.abs(ph() - 7) > 0.2 ? 'That is [H₃O⁺]. [OH⁻] uses the pOH. [OH⁻] = 10<sup>−pOH</sup>.' : near(v, 10 ** pOH()) ? 'The exponent is negative. [OH⁻] = 10<sup>−pOH</sup>.' : v > 0 ? '[H₃O⁺] × [OH⁻] should be 1.0 × 10⁻¹⁴. Check your exponent.' : null}; }
 const CALC = {};
 const phN = i => { const t = kt()[i - 1]; return t ? t.ph.num : 7; };
 for (let i = 1; i <= NEEDT; i++){ const nm = () => { const t = kt()[i - 1]; return t ? P[t.prod].n : 'product ' + i; };
@@ -529,6 +534,7 @@ const calcKeys = () => [...k1, ...kRest()];
 const calcOpen = () => testDone();
 const calcDone = () => calcOpen() && L.calcAll(calcKeys());
 function renderCalc(el){ const K = kt(), n = calcKeys().filter(L.cdone).length, t1 = K[0];
+  if (!K.length){ el.innerHTML = '<h2>🧮 Part 3: Calculations</h2>' + fb('Test your household products in Part 2 first.', 'info'); return; }
   const sec = (t, i) => `<div class="calcsec"><h3>${i === 1 ? 'Show your work: ' : ''}Tube ${esc(t.spot)}: ${esc(P[t.prod].n)}, pH ${esc(t.ph.v)}</h3><div class="cgrid">${L.cInput('h' + i, '[H₃O⁺] (M)')}${L.cInput('p' + i, 'pOH')}${L.cInput('o' + i, '[OH⁻] (M)')}</div></div>`;
   el.innerHTML = `<h2>🧮 Part 3: Calculations</h2><p class="tip">Start from your own pH values. pH has 1 decimal place, so each concentration gets <b>1 significant figure</b> and pOH gets 1 decimal place. Use ×10ⁿ for small numbers. <span class="pill">${n}/${calcKeys().length}</span></p>
    ${sec(t1, 1)}
@@ -538,7 +544,7 @@ function renderCalc(el){ const K = kt(), n = calcKeys().filter(L.cdone).length, 
 
 /* ======================= questions ======================= */
 const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
-const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+const SAk = k => CK(k).as ? ' <i>(shown)</i>' : '';
 function footHTML(k){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
   return `<div class="btnrow"><button class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
 const CHO = {};
@@ -550,7 +556,7 @@ function wireQ(root){
     if (d.ok(v)){ c.ok = true; c.fb = fb('✅ ' + esc(v) + '.' + (d.okMsg ? ' ' + d.okMsg(v) : ''), 'good'); } else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); c.t++; c.fb = fb(d.why(v) + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
     save(); rer(); });
   root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = CHO[k].hints; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; save(); rer(); });
-  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { const k = b.dataset.ks, c = CK(k); c.v = CHO[k].show(); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + esc(c.v) + ' (marked as Show Answer in your report).', 'info'); save(); rer(); }); }
+  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { const k = b.dataset.ks, c = CK(k); c.v = CHO[k].show(); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + esc(c.v) + ' (your report marks this “(shown)”).', 'info'); save(); rer(); }); }
 const names = () => kt().map(t => P[t.prod].n);
 const phByName = nm => kt().find(t => P[t.prod].n === nm).ph.num;
 const ext = f => f(...kt().map(t => t.ph.num));
@@ -576,7 +582,7 @@ function DQ(){ const K = kt(), f = fn => K.find(fn), Q = [];
   if (bl) Q.push({t: 'Question 4', q: 'Your bleach tube changed color while you watched it. Why is your bleach pH less reliable than the others?', hint: 'Bleach is a strong oxidizer. What does it do to colored molecules, including the dye?',
     ideas: [['Bleach destroys (oxidizes) the dye', /destroy|oxidi|break|react|bleach(es|ed)? the dye|ruin/i], ['The color fades, so the chart does not apply', /fade|colou?rless|chart|standard|chang/i]],
     sample: 'Bleach is a strong oxidizer, and it destroys colored molecules, including the anthocyanin dye. The color turned yellow and then faded toward colorless, so it no longer matched the color chart. The pH I wrote is only a rough estimate that it is very basic.'});
-  else if (own && (pp.whole || pp.stir === 'no') && !P[own.prod].weak) Q.push({t: 'Question 4', q: `You tested your own station (${esc(P[own.prod].n.toLowerCase())}) and got pH ${esc(own.ph.v)}. ${pp.whole ? 'The tablets were not crushed.' : 'The solid was not stirred.'} How did that affect the pH that you and your classmates measured?`,
+  else if (own && (pp.whole || pp.stir === 'no' || pp.coarse || pp.thin) && !P[own.prod].weak) Q.push({t: 'Question 4', q: `You tested your own station (${esc(P[own.prod].n.toLowerCase())}) and got pH ${esc(own.ph.v)}. ${pp.whole ? 'The tablets were not crushed.' : pp.coarse ? 'The tablets were only partly crushed.' : pp.thin ? 'Only one scoop of solid went in.' : 'The solid was not stirred.'} How did that affect the pH that you and your classmates measured?`,
     hint: 'How much of the solid was actually dissolved in the beaker?', ideas: [['Less solid dissolved, so the solution was weaker', /less|weak|dilute|not (all )?dissolv|slow/i], ['So the pH was closer to 7 than it should be', /7|neutral|closer|higher|lower/i]],
     sample: `Whole tablets and unstirred solid dissolve slowly, so less of the ${P[own.prod].n.toLowerCase()} was in the solution. A weaker solution has a pH closer to 7, so everyone who tested my station recorded a value that was less ${P[own.prod].pH < 7 ? 'acidic' : 'basic'} than the real product.`});
   else if (cont) Q.push({t: 'Question 4', q: `At the ${esc(P[cont.prod].n.toLowerCase())} station you used a pipet that had been in another product. What did that do to the station’s solution and to the pH everyone measured there?`, hint: 'What was still inside the pipet?',
@@ -588,7 +594,8 @@ function DQ(){ const K = kt(), f = fn => K.find(fn), Q = [];
   return Q; }
 const postDone = () => L.calcAll(POST);
 const qsDone = () => CK('qa').ok && CK('qb').ok && postDone() && L.discDone(DQ());
-function renderQs(el){ const Q = DQ(), E = env(), st = k => L.cdone(k);
+function renderQs(el){ if (!kt().length){ el.innerHTML = '<h2>❓ Questions</h2>' + fb('Test your household products in Part 2 first.', 'info'); return; }
+  const Q = DQ(), E = env(), st = k => L.cdone(k);
   const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   el.innerHTML = `<h2>❓ Questions</h2>
    <div class="calcsec"><h3>1. For the products you tested, which is the most acidic?</h3>${choiceHTML('qa', names(), 'Most acidic product')}</div>
@@ -609,14 +616,14 @@ function whyOff(t){ const p = P[t.prod], E = env(), out = [], st = t.st || stati
   if ((p.cloud || 0) >= .4) out.push('its cloudiness made the color pastel');
   if (p.bleach) out.push('bleach destroys the dye, so the color faded and the chart cannot give a reliable number');
   if (t.prod === E.own && S().prep.whole) out.push('your tablets were not crushed, so the station solution was weaker (pH nearer 7)');
-  else if (t.prod === E.own && S().prep.stir === 'no') out.push('your solid was not stirred, so the station solution was a little weaker');
+  else if (t.prod === E.own && (S().prep.stir === 'no' || S().prep.coarse || S().prep.thin)) out.push(S().prep.stir === 'no' ? 'your solid was not stirred, so the station solution was a little weaker' : S().prep.coarse ? 'your tablets were only partly crushed, so the station solution was a little weaker' : 'only one scoop of solid went in, so the station solution was a little weaker');
   if ((S().contam[t.prod] || []).length) out.push(`a carried pipet mixed ${(S().contam[t.prod] || []).map(c => P[c.id].n.toLowerCase()).join(' and ')} into this station`);
   if (t.vj < 0.5) out.push('only a few drops of dye: pale and hard to read');
   if (!out.length) out.push(Math.abs(t.mpH - (p.pH + E.jit[t.prod])) > 0.15 ? 'mixing 1 : 1 with the juice moved the pH a little toward the juice' : 'nothing unusual: a clean reading');
   return out.join('; ') + '.'; }
 function detHTML(){ const E = env(), K = kt();
   const rows = K.map(t => { const p = P[t.prod], bottle = p.pH + E.jit[t.prod], st = t.st || stationOf(t.prod, E.jit[t.prod]), d = t.ph.num - t.mpH, da = Math.abs(d).toFixed(1);
-    return `<tr><td style="white-space:nowrap">${swatch(recHex(t))}${esc(t.spot)}</td><td>${esc(p.n)}</td><td>${bottle.toFixed(1)}</td><td>${st.pH.toFixed(1)}</td><td>${t.mpH.toFixed(2)}</td><td>${esc(t.ph.v)}${t.ph.as ? ' <i>(SA)</i>' : ''} (${+da === 0 ? '' : d > 0 ? '+' : '−'}${da})</td><td>${esc(whyOff(t))}</td></tr>`; }).join('');
+    return `<tr><td style="white-space:nowrap">${swatch(recHex(t))}${esc(t.spot)}</td><td>${esc(p.n)}</td><td>${bottle.toFixed(1)}</td><td>${st.pH.toFixed(1)}</td><td>${t.mpH.toFixed(2)}</td><td>${esc(t.ph.v)}${t.ph.as ? ' <i>(shown)</i>' : ''} (${+da === 0 ? '' : d > 0 ? '+' : '−'}${da})</td><td>${esc(whyOff(t))}</td></tr>`; }).join('');
   return `<div class="tablewrap" tabindex="0" role="region" aria-label="Lab detective table"><table class="t"><thead><tr><th>Tube</th><th>Product</th><th>pH of the product itself</th><th>pH in the station beaker</th><th>pH in your tube (product + juice)</th><th>Your pH</th><th>What happened</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="tip">Your cabbage juice was pH ${E.jp.toFixed(2)}. A color estimate is good to about ±0.5 pH unit, so small differences are expected.${S().juiceSwap ? ` The class bottle of cabbage juice was replaced ${S().juiceSwap} time${S().juiceSwap > 1 ? 's' : ''} because a juice pipet went into a product.` : ''}</p>`; }
 function renderDet(el){ S().detSeen = true; save();
@@ -630,7 +637,7 @@ function allNotes(){ const out = S().notes.map(n => `<li>${esc(n)}</li>`);
 function dataHTML(){ const id = env().own;
   return L.reportHeader('Data') + `<section><h2>Part 1: Station Preparation</h2><table><tr><th style="width:26%">Your station</th><td>${esc(P[id].n)} (${form(id) === 'tablet' ? 'tablets' : form(id)})</td></tr><tr><th>What you did</th><td>${esc(prepSummary())}</td></tr></table></section>
   <section><h2>Part 2: Testing Household Products</h2><table><thead><tr><th>Test Tube Rack Location</th><th>Product Name</th><th>Color (after adding dye)</th><th>pH</th></tr></thead>
-   ${kt().map(t => `<tr><td>${esc(t.spot)}</td><td>${esc(P[t.prod].n)}</td><td>${swatch(recHex(t))}${esc(t.color)}</td><td>${esc(t.ph.v)}${t.ph.as ? ' <i>(SA)</i>' : ''}</td></tr>`).join('') || '<tr><td colspan="4">—</td></tr>'}</table>
+   ${kt().map(t => `<tr><td>${esc(t.spot)}</td><td>${esc(P[t.prod].n)}</td><td>${swatch(recHex(t))}${esc(t.color)}</td><td>${esc(t.ph.v)}${t.ph.as ? ' <i>(shown)</i>' : ''}</td></tr>`).join('') || '<tr><td colspan="4">—</td></tr>'}</table>
    <p><small><b>Cabbage juice standards:</b> ${STDS.map(n => `<span style="white-space:nowrap">${swatch(stdHex(n))}pH ${n} ${STDN[n]}</span>`).join(' &nbsp; ')}</small></p></section>
   <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
 function calcHTML(){ const K = kt(), t1 = K[0], E = env(), R = PL(), c = S().calc.v;
@@ -666,7 +673,7 @@ function renderIntro(el){ const id = env().own;
 L.setCalc(CALC);
 L.start({id: '12a', code: 'Exp 12a', title: 'pH of Household Items', key: 'chem3a.12a.v1', source: 'CHEM 3A Lab Manual',
   blurb: 'Prepare a station, test 8 household products with red cabbage juice, estimate each pH against the standards, and calculate [H₃O⁺], pOH and [OH⁻] from your own data.', fresh,
-  howto: '<li>Read the intro, prepare your station, then test 8 products in any order.</li><li>You judge each color yourself against the standards. Use 🔍 Compare for any tube.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Read the intro, prepare your station, then test 8 household products in any order.</li><li>You judge each color yourself against the standards. Use 🔍 Compare for any tube.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   stations: [
     {id: 'intro', title: 'Intro and standards', short: 'Cabbage color chart', done: () => !!S().introSeen, open: () => true, render: renderIntro},
     {id: 'prep', title: 'Part 1', short: 'Prepare your station', done: prepDone, open: () => !!S().introSeen, render: renderPrep},
@@ -682,8 +689,10 @@ L.start({id: '12a', code: 'Exp 12a', title: 'pH of Household Items', key: 'chem3
    <div class="ref"><b>Cabbage juice color chart</b> (the standards)${chartHTML()}<small>Color-blind tip: compare lightness and position in the rack, and use 🔍 Compare to set your tube between two standards.</small></div>
    <div class="ref"><b>Strong acids</b> (ionize completely)<br>HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄</div>
    <div class="ref"><b>Strong bases</b><br>Group 1 hydroxides (LiOH, NaOH, KOH, RbOH, CsOH) and the heavier group 2 hydroxides (Ca(OH)₂, Sr(OH)₂, Ba(OH)₂). Sr(OH)₂ gives 2 OH⁻ per formula unit.</div>
-   <div class="ref"><b>Sig figs for logs</b><br>Decimal places in pH = significant figures in the concentration. pH 3.5 → [H₃O⁺] = 3 × 10⁻⁴ M (1 sig fig). A concentration with 3 sig figs gives a pH with 3 decimal places.</div>`,
-  sources: '<p>Procedure, data table and questions follow Exp 12a in the FCC CHEM 3A Lab Manual (Fall 2026), department and Dr. Dan editions. No class data was used: each product has a typical real-world pH (jittered by up to 0.2 per student). Tube colors come from a model of red cabbage anthocyanin colors at pH 1 to 13, blended in the OKLab color space and mixed with each product’s own color and cloudiness. Each tube’s pH comes from a simple buffer-capacity mix of the product and the cabbage juice, so barely buffered products (tap water, salt, sugar) read near the juice’s own pH.</p>',
+   <div class="ref"><b>Significant figures for logs</b><br>Decimal places in pH = significant figures in the concentration. pH 3.5 → [H₃O⁺] = 3 × 10⁻⁴ M (1 significant figure). A concentration with 3 sig figs gives a pH with 3 decimal places.</div>`,
+  sources: '<p>This lab follows Exp 12a in the FCC CHEM 3A Lab Manual. Each household product has a typical real pH. Your numbers are a little different from your classmates’. The tube colors copy how red cabbage juice changes color with pH. Some products have their own color or are cloudy, so they are harder to read, just like at a real bench.</p>',
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Typical pH values of the household products and the colors of red cabbage indicator from pH 1 to 13: common reference values (facts), set by the author for this simulation.'],
   videos: [{id: 'M5gCzKjb0kA', title: 'Introduction to the pH scale: pH, pOH, H⁺ and OH⁻ (Dr. Dan)'}, {id: 'AAOXGkcrUMg', title: 'Logarithms and antilogs for pH (Dr. Dan)'}, {id: 'tbcxL9K3KBU', title: 'Acid-base stoichiometry practice: neutralization, pH and pOH (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */
@@ -715,7 +724,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
     if (!(Math.abs(s1.pH - pa) < Math.abs(s0.pH - pa))) bad(`contamination ${a}→${b} should move toward ${a}`); });
   /* pH entry check: ±0.5 of the tube rounded to 0.5; bleach any ≥ 11.5 */
   { const t = {prod: 'vinegar', mpH: 2.83}; if (!phOK(t, 3.0) || !phOK(t, 2.5) || !phOK(t, 3.5) || phOK(t, 4.0) || phOK(t, 2.0)) bad('pH ±0.5 rule'); const b = {prod: 'bleach', mpH: 12.2}; if (!phOK(b, 11.5) || !phOK(b, 13.0) || phOK(b, 11.0)) bad('bleach rule'); }
-  { const c = colorCheck('vinegar', 2.8, 'bright green'); if (c.ok || !c.nudge) bad('color nudge for green at pH 2.8'); if (!colorCheck('vinegar', 2.8, 'dark pink').ok || !colorCheck('cola', 2.6, 'dark brown').ok || colorCheck('tap', 7, 'x').ok) bad('color words'); }
+  { const c = colorCheck('vinegar', 2.8, 'bright green'); if (!c.ok || !c.odd) bad('green at pH 2.8 should be kept and flagged for the report'); if (!colorCheck('vinegar', 2.8, 'dark pink').ok || !colorCheck('cola', 2.6, 'dark brown').ok || colorCheck('tap', 7, 'x').ok) bad('color words'); }
   /* the real calc checker: accepts Lab.answerFor, rejects 10^+pH, wrong sig figs and pOH = pH */
   const probe = (k, val) => { const c = S().calc, box = document.createElement('div'); box.hidden = true; box.innerHTML = L.cInput(k); document.body.appendChild(box); L.wireCalc(box);
     box.querySelector('#c_' + k).value = val; box.querySelector(`[data-ck="${k}"]`).click(); const ok = !!S().calc.ok[k]; box.remove(); ['v', 'ok', 'as', 'tried', 'fb', 'h', 'tries'].forEach(f => delete c[f][k]); L.save(); return ok; };

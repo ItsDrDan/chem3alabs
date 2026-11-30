@@ -1,0 +1,77 @@
+CHEM 3A Virtual Lab Hub
+Copyright (c) 2026 Daniel Kwasniewski (Dr. Dan), Fresno City College
+
+This work is open. It uses two licenses, one for the content and one for
+the code, and leaves a few items out. Full credits:
+https://itsdrdan.github.io/chem3alabs/credits.html
+
+Written by Daniel Kwasniewski (Dr. Dan), Fresno City College, for CHEM 3A,
+with AI assistance; reviewed by the author.
+
+1. CONTENT: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   https://creativecommons.org/licenses/by/4.0/
+   Unless otherwise indicated.
+
+   This covers all text, procedures as written here, questions, hints,
+   feedback, sample answers, data tables and pictures (the SVG art drawn in
+   the pages and in shared/art.js and shared/badges.js).
+
+   Attribute it as:
+     "CHEM 3A Virtual Lab Hub" by Daniel Kwasniewski (Dr. Dan), Fresno City
+     College, https://itsdrdan.github.io/chem3alabs/, CC BY 4.0.
+   and say what you changed.
+
+2. CODE: MIT License
+
+   This covers the HTML structure, JavaScript, CSS, and the scripts in
+   tools/ (including tools/collect-reports.gs).
+
+   Permission is hereby granted, free of charge, to any person obtaining a
+   copy of this software and associated documentation files (the
+   "Software"), to deal in the Software without restriction, including
+   without limitation the rights to use, copy, modify, merge, publish,
+   distribute, sublicense, and/or sell copies of the Software, and to
+   permit persons to whom the Software is furnished to do so, subject to
+   the following conditions:
+
+   The above copyright notice and this permission notice shall be included
+   in all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+3. NOT COVERED BY EITHER LICENSE
+
+   - The Fresno City College and State Center Community College District
+     names, the ram logo (img/brand/ram.png) and the FCC colors
+     (shared/fcc.css). These belong to Fresno City College. Remove them in
+     your copy.
+   - Videos. The "Video help" boxes link to Dr. Dan's videos on YouTube
+     (ItsDrDan). They are all rights reserved and are not part of the
+     licensed text.
+   - Items that carry their own license or status and are credited where
+     they appear. For example, the painting in Exp 3z (Han van Meegeren,
+     "The Supper at Emmaus", 1937) is in the public domain.
+   - The first-time tour script (https://itsdrdan.github.io/games/brand/
+     tour.v1.js). The labs load it from Dr. Dan's games site. It is not
+     part of this repository.
+   - The FCC CHEM 3A lab manuals. The labs follow their procedures and data
+     tables, but the manuals are not included and are not licensed here.
+     The wording in the labs is new. See credits.html.
+   - Product names (such as 7 Up) belong to their owners.
+
+4. SENDING REPORTS
+
+   The "Send a copy to my instructor" button works only with a collector
+   URL listed in REPORT_TO_OK at the top of the "instructor collection
+   link" section of shared/lab.js. If you host your own copy, put your own
+   Apps Script web app URL there (deploy tools/collect-reports.gs), or leave
+   the list empty to turn the button off.
+
+Dr. Dan's study games in his other repositories keep their own licenses.
+This license covers only this repository.

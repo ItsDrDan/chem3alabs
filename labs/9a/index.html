@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -19,9 +20,10 @@ function solnMass(solute, V){ let m = solute + V; for (let i = 0; i < 30; i++) m
 
 const fresh = () => ({
   env: {fA: +(VA + rnd(-0.04, 0.04)).toFixed(3), fB: +(VB + rnd(-0.025, 0.025)).toFixed(3), pip: +(VP + rnd(-0.015, 0.015)).toFixed(3),
-        mA: +(Math.random() < 0.75 ? rnd(44.0, 54.0) : rnd(54.0, 66.0)).toFixed(4), mB: +rnd(18.7, 22.0).toFixed(4)}, /* flask + stopper masses: class data 50-mL 44-65 g (median 49), 25-mL 18.7-22.0 g (MOM FA26/SU26) */
-  A: {label: false, empty: '', salt: 0, paper: 0, poured: false, spill: 0, saltRec: '', half: false, color: false, dissolved: false, nearLine: false, level: null, set: false, inverts: 0, soln: '', mix: 1, lowAfter: false},
-  B: {label: false, empty: '', pip: 'empty', plev: 0, deliv: 0, blown: false, near: false, level: null, set: false, inverts: 0, soln: '', drawn: false},
+        mA: +(Math.random() < 0.75 ? rnd(44.0, 54.0) : rnd(54.0, 66.0)).toFixed(4), mB: +rnd(18.7, 22.0).toFixed(4), /* flask + stopper masses: class data 50-mL 44-65 g (median 49), 25-mL 18.7-22.0 g (MOM FA26/SU26) */
+        wp: +rnd(0.28, 0.42).toFixed(2)}, /* one sheet of weigh paper (g) */
+  A: {label: false, empty: '', salt: 0, paperOn: false, tare: 0, poured: false, spill: 0, saltRec: '', half: false, color: false, dissolved: false, nearLine: false, level: null, set: false, inverts: 0, mixed: false, soln: '', mix: 1, lowAfter: false},
+  B: {label: false, empty: '', pip: 'empty', plev: 0, deliv: 0, blown: false, near: false, level: null, set: false, inverts: 0, mixed: false, soln: '', drawn: false},
   ansNote: ''});
 
 /* true amounts in each flask */
@@ -29,6 +31,20 @@ function trueA(){ const A = S().A, e = S().env; const solute = A.salt - A.spill;
 function trueB(){ const B = S().B, e = S().env, a = trueA(); const conc = a.solute / a.V * S().A.mix; /* g NaCl per mL of A (mix factor if not inverted) */
   const vol = B.deliv || e.pip; const solute = conc * vol; const V = e.fB + (B.set ? B.level : 0); return {solute, V, mass: solnMass(solute, V)}; }
 const S = () => L.S;
+/* done mixing? (older saves had no flag: 10 inversions meant done) */
+const mixedA = () => { const A = S().A; return A.mixed === undefined ? A.inverts >= 10 : A.mixed; };
+const mixedB = () => { const B = S().B; return B.mixed === undefined ? B.inverts >= 10 : B.mixed; };
+/* the top-loading balance for the salt: the student puts the weigh paper on and tares it (or not) */
+const WP = () => S().env.wp || 0.35;
+const saltShown = () => { const A = S().A; return (A.paperOn ? WP() + A.salt : 0) - (A.tare || 0); };
+const saltText = () => { const v = saltShown(); return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2); };
+const HOLDTIP = 'Press and hold (or hold Space or Enter).';
+const invHTML = n => `<p class="tip">${HOLDTIP} Each turn flips the stoppered flask upside down and back. Let go and tap Done mixing when you decide it is mixed.</p>
+  <div class="btnrow"><button class="btn hold" id="invH" aria-pressed="false">Hold: invert the flask</button><button class="btn" id="invDone" ${n ? '' : 'disabled'}>Done mixing</button></div><p class="live" id="invN">Inversions: ${n}</p>`;
+/* one press-and-hold gesture that counts turns (a plain click is one turn); the student decides when to stop */
+function wireInvert(which, el, onTurn){ let acc = 0;
+  const turn = () => { onTurn(); flipAnim(which); const sv = el.querySelector('.scene > svg'); if (sv) sv.outerHTML = sceneSVG(which); const n = $('invN'); if (n) n.textContent = 'Inversions: ' + S()[which].inverts; const dn = $('invDone'); if (dn) dn.disabled = false; };
+  L.hold($('invH'), {start: () => { acc = 0; turn(); }, tick: dt => { acc += dt; if (acc >= 0.7){ acc -= 0.7; turn(); } }, stop: () => save()}); }
 /* what sits on the analytical balance */
 let PAN = null; /* 'A0','A1','A2','B0','B2' */
 function offPan(){ PAN = null; const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; } }
@@ -53,9 +69,9 @@ let FLIP = '';   /* which flask is being turned upside down right now (a short a
 function flipAnim(k){ if (L.reduceMotion && L.reduceMotion()) return; FLIP = k; clearTimeout(flipAnim.t); flipAnim.t = setTimeout(() => { FLIP = ''; const g = document.getElementById('fl' + k); if (g) g.removeAttribute('class'); }, 650); }
 /* hands-on: tap a flask for its next step, drag it onto the balance; the step buttons stay the keyboard path */
 const handsOn = which => (which === 'A' ? [
-  {box: [226, 96, 88, 132], label: 'Flask A', below: true, tap: ['#aLab', '#po', '#hf', '#fc', '#sw', '#nl', '#fm', '#inv'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]},
+  {box: [226, 96, 88, 132], label: 'Flask A', below: true, tap: ['#aLab', '#po', '#nl', '#fm', '#invH'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]},
   {box: [176, 186, 38, 42], label: 'NaCl', tap: '#sc'}] : [
-  {box: [326, 126, 70, 102], label: 'Flask B', below: true, tap: ['#bLab', '#pdr', '#bn', '#bfm', '#binv'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]}]);   /* each station offers only its own flask */
+  {box: [326, 126, 70, 102], label: 'Flask B', below: true, tap: ['#bLab', '#bn', '#bfm', '#invH'], drag: [{to: [10, 150, 110, 80], btn: '[data-bp="ana"]', label: 'the balance'}]}]);   /* each station offers only its own flask */
 function sceneSVG(which){ const s = S(), A = s.A, B = s.B, K = Art.kit();
   const flask = (x, y, sc, fill, tint, lab, labelled) => { const h = 120 * sc; const lvl = clamp(fill, 0, 1);
     const yl = lvl > 0 ? y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28) : null;
@@ -72,89 +88,98 @@ function sceneSVG(which){ const s = S(), A = s.A, B = s.B, K = Art.kit();
   const onPan = !!(L.balanceState('ana') || {}).on, panA = onPan && /^A/.test(PAN || ''), panB = onPan && /^B/.test(PAN || '');
   /* unmixed: the dye and salt stay dense at the bottom until the flask has been inverted; the streaks fade with each inversion */
   const streak = (x, y, sc, tint, m) => m >= 1 ? '' : `<g aria-hidden="true" opacity="${(0.9 * (1 - m)).toFixed(2)}"><ellipse cx="${x}" cy="${y - 9 * sc}" rx="${(36 - 12 * m) * sc}" ry="${(9 + 6 * m) * sc}" fill="${Art.dark(tint, .5)}" opacity=".7"/><path d="M${x - 22 * sc} ${y - 12 * sc} C${x - 10 * sc} ${y - 40 * sc} ${x + 6 * sc} ${y - 18 * sc} ${x + 4 * sc} ${y - 46 * sc}" stroke="${Art.dark(tint, .5)}" stroke-width="${4 * sc}" fill="none" stroke-linecap="round" opacity=".65"/></g>`;
-  const mixA = !(A.set && A.color) ? 1 : A.inverts >= 10 ? (A.mix === 1 ? 1 : 0.5) : A.inverts / 10,   /* skipped mixing stays streaky */ mixB = B.set && A.color ? Math.min(1, B.inverts / 10) : 1;
+  const mixA = !(A.set && A.color) ? 1 : !mixedA() ? Math.min(1, A.inverts / 10) : A.mix === 1 ? 1 : 0.5,   /* stopped mixing early: stays streaky */
+    mixB = !(B.set && A.color) ? 1 : !mixedB() ? Math.min(1, B.inverts / 10) : B.inverts >= 10 ? 1 : 0.5;
   const flaskA = flask(panA ? 65 : 270, panA ? 191 : 226, panA ? .62 : 1, fracA, tintA, 'A', A.label) + (A.set && !panA ? streak(270, 226, 1, tintA, mixA) : '');
   const flaskB = flask(panB ? 65 : 360, panB ? 191 : 226, panB ? .62 : 0.78, fracB, tintB, 'B', B.label) + (B.set && !panB ? streak(360, 226, .78, tintB, mixB) : '');
   o += `<g id="flA"${FLIP === 'A' ? ' class="fx-flip"' : ''}>${flaskA}</g><g id="flB"${FLIP === 'B' ? ' class="fx-flip"' : ''}>${flaskB}</g>`;
   /* the 10-mL pipet: drawing Solution A out of flask A, then over flask B to deliver */
   if (B.pip && B.pip !== 'empty' && B.pip !== 'delivered' && which !== 'A'){ const px = B.pip === 'set' ? 360 : 270, ty = B.pip === 'set' ? 150 : 170;
     o += `<g aria-hidden="true"><path d="M${px - 1.6} ${ty - 120} V${ty - 76} Q${px - 8} ${ty - 72} ${px - 8} ${ty - 60} Q${px - 8} ${ty - 48} ${px - 1.6} ${ty - 44} V${ty - 4} L${px} ${ty + 4} L${px + 1.6} ${ty - 4} V${ty - 44} Q${px + 8} ${ty - 48} ${px + 8} ${ty - 60} Q${px + 8} ${ty - 72} ${px + 1.6} ${ty - 76} V${ty - 120} Z" fill="${K.liq(tintA, .7)}" stroke="#5b7184" stroke-width="1.1"/>` + K.mark(px, ty - 100, 2.2, {ry: .8, sw: 1}) + `<ellipse cx="${px}" cy="${ty - 126}" rx="6" ry="8" fill="${K.rubber()}" stroke="#6e1410" stroke-width=".8"/></g>`; }
-  return `<svg viewBox="0 0 420 260" role="img" aria-label="Bench with a balance, wash bottle, salt, flask A${A.soln ? ' filled to the mark' : ''} and flask B${B.soln ? ' filled to the mark' : ''}">${K.defs()}${o}</svg>`; }
+  const sk = m => m < 1 ? ', with darker streaks of color near the bottom' : '';
+  return `<svg viewBox="0 0 420 260" role="img" aria-label="Bench with a balance, wash bottle, salt, flask A${A.set ? ' filled to the mark' + sk(mixA) : ''} and flask B${B.set ? ' filled to the mark' + sk(mixB) : ''}">${K.defs()}${o}</svg>`; }
 
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 
 /* ---- Station 1: Solution A ---- */
-function renderA(el){ const s = S(), A = s.A, e = s.env; const steps = [
-  [A.label, 'Label a 50-mL volumetric flask “A”.'], [!!A.empty, 'Weigh the empty flask + stopper.'], [A.poured, 'Weigh out 4.5–6.0 g of NaCl on weigh paper and pour it into the flask.'],
+function renderA(el){ const s = S(), A = s.A, e = s.env;
+  if (!A.poured && A.paperOn === undefined){ A.paperOn = A.salt > 0; A.tare = A.salt > 0 ? WP() : 0; }   /* older saves: the old panel was pre-tared */
+  const steps = [
+  [A.label, 'Label a 50-mL volumetric flask “A”.'], [!!A.empty, 'Weigh the empty flask + stopper.'], [A.poured, 'Weigh out 4.5 to 6.0 g of NaCl on weigh paper and pour it into the flask.'],
   [!!A.saltRec, 'Weigh the flask + stopper + NaCl.'], [A.dissolved && A.color, 'Fill about halfway, add 1 drop of food coloring, and swirl until the salt dissolves.'],
-  [A.set, 'Fill to the mark: the bottom of the meniscus on the line.'], [A.inverts >= 10, 'Stopper and invert at least 10 times.'], [!!A.soln, 'Weigh the flask + stopper + Solution A.']];
+  [A.set, 'Fill to the mark: the bottom of the meniscus on the line.'], [mixedA(), 'Stopper and invert at least 10 times.'], [!!A.soln, 'Weigh the flask + stopper + Solution A.']];
   const now = steps.findIndex(x => !x[0]);
   let ctl = '';
   if (!A.label) ctl = `<div class="btnrow"><button class="btn go" id="aLab">✏️ Label the flask “A”</button></div>`;
   else if (!A.empty){ PAN = 'A0'; BAL.label = 'Mass of empty 50-mL flask + stopper'; BAL.onRecord = raw => { A.empty = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
-  else if (!A.poured){ ctl = `<div class="panel"><h3>⚖️ Top-loading balance with weigh paper (tared)</h3><div class="readout">${A.salt.toFixed(2)} g</div>
-     <div class="btnrow"><button class="btn ${A.salt < 4.5 ? 'go' : ''}" id="sc">Scoop NaCl</button><button class="btn" id="tp">Tap in a little</button><button class="btn ${A.salt > 6 ? 'go' : ''}" id="lt">Take a little out</button></div>
-     <div class="btnrow"><button class="btn ${A.salt >= 4.5 && A.salt <= 6 ? 'go' : ''}" id="po" ${A.salt > 0 ? '' : 'disabled'}>Pour it into flask A</button></div>
+  else if (!A.poured){ ctl = `<div class="panel" id="topBal"><h3>⚖️ Top-loading balance</h3><div class="readout">${saltText()} g</div>
+     <div class="btnrow">${A.paperOn ? '' : '<button class="btn" id="wpOn">Put a weigh paper on the pan</button>'}<button class="btn" id="wpT">Tare (zero)</button></div>
+     <div class="btnrow"><button class="btn" id="sc" ${A.paperOn ? '' : 'disabled'}>Scoop NaCl</button><button class="btn" id="tp" ${A.paperOn ? '' : 'disabled'}>Tap in a little</button><button class="btn" id="lt" ${A.salt > 0 ? '' : 'disabled'}>Take a little out</button></div>
+     <div class="btnrow"><button class="btn" id="po" ${A.salt > 0 ? '' : 'disabled'}>Pour it into flask A</button></div>
      <p class="tip">This weighing is only approximate. You find the exact mass of salt by weighing the flask before and after.</p></div>`; }
   else if (!A.saltRec){ PAN = 'A1'; BAL.label = 'Mass of flask + stopper + NaCl'; BAL.onRecord = raw => { A.saltRec = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
-  else if (!(A.dissolved && A.color)){ ctl = `<div class="btnrow"><button class="btn ${!A.half ? 'go' : ''}" id="hf" ${A.half ? 'disabled' : ''}>Fill about halfway with DI water</button><button class="btn ${A.half && !A.color ? 'go' : ''}" id="fc" ${A.half && !A.color ? '' : 'disabled'}>Add 1 drop of food coloring</button>
-     <button class="btn ${A.half && !A.dissolved ? 'go' : ''}" id="sw" ${A.half && !A.dissolved ? '' : 'disabled'}>Stopper and swirl to dissolve</button></div>
+  else if (!(A.dissolved && A.color)){ ctl = `<div class="btnrow"><button class="btn" id="hf" ${A.half ? 'disabled' : ''}>Fill about halfway with DI water</button><button class="btn" id="fc" ${A.half && !A.color ? '' : 'disabled'}>Add 1 drop of food coloring</button>
+     <button class="btn" id="sw" ${A.half && !A.dissolved ? '' : 'disabled'}>Stopper and swirl to dissolve</button></div>
      <div class="btnrow"><button class="btn" id="ff" ${A.half ? '' : 'disabled'}>Fill to the line now</button></div>`; }
   else if (!A.set){ if (!A.nearLine) ctl = `<div class="btnrow"><button class="btn go" id="nl">Fill with the wash bottle until close to the line</button></div>`;
      else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
        <div class="btnrow"><button class="btn go" id="fm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
-  else if (A.inverts < 10) ctl = `<div class="btnrow"><button class="btn go" id="inv">Invert the flask (${A.inverts}/10)</button></div><div class="btnrow"><button class="btn" id="skip">Done mixing</button></div>`;
+  else if (!mixedA()) ctl = invHTML(A.inverts);
   else if (!A.soln){ PAN = 'A2'; BAL.label = 'Mass of flask + stopper + Solution A'; BAL.onRecord = raw => { A.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution A is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
-  el.innerHTML = `<h2>🧂 Make Solution A</h2><p class="tip">A concentrated “stock” NaCl solution in a 50-mL volumetric flask.</p>
-   <div class="bench"><div class="scene">${sceneSVG('A')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+  el.innerHTML = `<h2>🧂 Make Solution A</h2><p class="tip">A concentrated “stock” NaCl solution in a 50-mL volumetric flask. 🥽 Wear goggles and a lab coat. DI water is deionized water: very pure water with the ions taken out.</p>
+   <div class="bench"><div class="scene">${sceneSVG('A')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${notebook()}${doneA() ? fb('✅ Solution A is made.', 'good') + L.nextBtn('B', 'Make Solution B') : ''}`;
   if (PAN && /^A/.test(PAN)) L.wireBalance(BAL, L.render);
   L.scene(el.querySelector('.scene'), handsOn('A'));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('aLab', () => { A.label = true; L.say('Flask labeled “A” with a permanent marker.', ''); save(); L.render(); });
+  on('wpOn', () => { A.paperOn = true; L.say('A weigh paper is on the pan.', ''); save(); L.render(); });
+  on('wpT', () => { if (A.paperOn && A.salt > 0) L.note('Solution A: tared the top-loading balance with salt already on the weigh paper.'); A.tare = A.paperOn ? WP() + A.salt : 0; L.say(`The display reads ${saltText()} g.`, ''); save(); L.render(); });
   on('sc', () => { A.salt = +(A.salt + rnd(1.2, 2.2)).toFixed(2); save(); L.render(); });
   on('tp', () => { A.salt = +(A.salt + rnd(0.08, 0.3)).toFixed(2); save(); L.render(); });
   on('lt', () => { A.salt = +Math.max(0, A.salt - rnd(0.1, 0.4)).toFixed(2); save(); L.render(); });
-  on('po', () => { if (A.salt < 4.5 || A.salt > 6.0){ L.say(`The procedure asks for 4.5 to 6.0 g. You have ${A.salt.toFixed(2)} g on the paper.`, 'warn'); return; }
+  on('po', () => { const shown = +saltText(); if (shown < 4.5 || shown > 6.0){ L.say(`The procedure asks for 4.5 to 6.0 g. The display shows ${shown.toFixed(2)} g.`, 'warn'); return; }
+    if (A.paperOn && (A.tare || 0) < WP() - 0.004) L.note('Solution A: the weigh paper was not tared, so the display included the paper.');
     A.spill = +rnd(0.004, 0.03).toFixed(4); A.salt = +(A.salt + rnd(-0.009, 0.009)).toFixed(4); A.poured = true;
-    L.say('Poured into the flask. A few grains spilled on the counter (that is fine: you find the mass of salt in the flask by weighing it).', ''); save(); L.render(); });
+    L.say('Poured into the flask. A few grains spilled on the counter. That is fine, because you find the mass of salt in the flask by weighing it.', ''); save(); L.render(); });
   on('hf', () => { A.half = true; L.say('Flask about half full of DI water.', ''); save(); L.render(); });
   on('fc', () => { A.color = true; L.say('One drop of food coloring added, so you can tell your solutions apart.', ''); save(); L.render(); });
-  on('sw', () => { A.dissolved = true; L.say('You swirled until the NaCl was mostly dissolved.', 'ok'); save(); L.render(); });
+  on('sw', () => { A.dissolved = true; L.say('You swirled until the NaCl was mostly dissolved.', ''); save(); L.render(); });
   on('ff', () => { A.dissolved = true; A.color = true; A.lowAfter = true; A.nearLine = true; A.level = +rnd(-0.02, 0.02).toFixed(3);
-    L.say('You filled toward the line before the salt dissolved. Dissolving NaCl shrinks the volume a little, so after swirling the level sits below the line. Bring it back to the mark.', 'warn');
-    A.level = +(A.level - rnd(0.12, 0.22)).toFixed(3); s.notes.push('Solution A: filled before the salt dissolved; the level dropped and was topped up.'); save(); L.render(); });
+    L.say('You filled to near the line, then swirled until the salt dissolved. The level is now a little below the line.', '');
+    A.level = +(A.level - rnd(0.12, 0.22)).toFixed(3); L.note('Solution A: filled before the salt dissolved. The level dropped and was topped up.'); save(); L.render(); });
   on('nl', () => { A.nearLine = true; A.level = +(-rnd(0.25, 0.6)).toFixed(3); L.say('Close to the line. Now go slowly.', ''); save(); L.render(); });
   on('fm', () => L.fillMark({title: 'Fill flask A to the mark', label: '50-mL flask neck', tint: '#f9a8d4', px: 260, level: A.level, kind: 'flask', tol: 0.035, rate: 0.45,
     onLevel: l => { A.level = l; save(); }, onClose: () => L.render(),
     onOver: l => { const keep = {label: A.label, empty: A.empty}; Object.assign(A, fresh().A, keep); offPan(); s.notes.push(`Solution A: filled ${l.toFixed(2)} mL past the mark, so it was poured out and made again.`);
       L.say('Flask A was filled past the line. You poured it out, rinsed and dried the flask, and are starting Solution A again from weighing the salt. (Your empty-flask mass still counts.)', 'warn'); save(); L.render(); },
-    done: (l, info) => { A.level = l; A.set = true; if (info.parallax) s.notes.push(`Solution A: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`);
-      L.say('On the mark. Stopper it and mix.', 'ok'); save(); L.render(); }}));
-  on('inv', () => { flipAnim('A'); A.inverts++; if (A.inverts >= 10){ A.mix = 1; L.say('Mixed: 10 inversions. The color is even all the way through.', 'ok'); } save(); L.render(); });
-  on('skip', () => { A.mix = +(1 + rnd(-0.06, 0.06)).toFixed(4); s.notes.push(`Solution A: inverted only ${A.inverts} times before using it.`); A.inverts = 10;
-    L.say('The color is streaky near the bottom: the solution is not evenly mixed yet. Anything you take out of it will not have the average concentration.', 'warn'); save(); L.render(); });
+    done: (l, info) => { A.level = l; A.set = true; if (info.parallax) L.note(`Solution A: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`);
+      L.say('You stopped adding water. Stopper the flask and mix it.', ''); save(); L.render(); }}));
+  if ($('invH')) wireInvert('A', el, () => { A.inverts++; });
+  /* stopping before 10 turns leaves the flask streaky: a sample taken from it is not the average concentration (A.mix) */
+  on('invDone', () => { A.mixed = true; if (A.inverts >= 10) A.mix = 1; else { A.mix = +(1 + rnd(-0.06, 0.06) * (1 - A.inverts / 10)).toFixed(4); L.note(`Solution A: inverted ${A.inverts} time${A.inverts === 1 ? '' : 's'} before using it.`); }
+    L.say(A.inverts >= 10 ? 'The color looks even all the way through.' : 'The color is streaky near the bottom of the flask.', ''); save(); L.render(); });
 }
 
 /* ---- Station 2: Solution B ---- */
 function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
   [B.label, 'Label a 25-mL volumetric flask “B”.'], [!!B.empty, 'Weigh the empty 25-mL flask + stopper.'],
-  [B.pip === 'delivered', 'Pipet 10.00 mL of Solution A into flask B.'], [B.set, 'Fill to the mark with DI water.'], [B.inverts >= 10, 'Stopper and invert at least 10 times.'], [!!B.soln, 'Weigh the flask + stopper + Solution B.']];
+  [B.pip === 'delivered', 'Pipet 10.00 mL of Solution A into flask B.'], [B.set, 'Fill to the mark with DI water.'], [mixedB(), 'Stopper and invert at least 10 times.'], [!!B.soln, 'Weigh the flask + stopper + Solution B.']];
   let ctl = '';
   if (!B.label) ctl = `<div class="btnrow"><button class="btn go" id="bLab">✏️ Label the flask “B”</button></div>`;
   else if (!B.empty){ PAN = 'B0'; BAL.label = 'Mass of empty 25-mL flask + stopper'; BAL.onRecord = raw => { B.empty = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   else if (B.pip !== 'delivered'){
     if (B.pip === 'empty') ctl = `<div class="grp">10-mL volumetric pipet and bulb</div><div class="btnrow"><button class="btn go" id="pd">Draw Solution A above the line with the bulb</button></div>`;
     else if (B.pip === 'above') ctl = `<div class="grp">Set the meniscus on the line</div><p class="tip">Ease your finger to let Solution A drain until the bottom of the meniscus sits on the pipet’s line.</p><div class="btnrow"><button class="btn go" id="pz">🔍 Set the pipet to the mark (zoom in)</button></div>`;
-    else ctl = `<div class="grp">Deliver into flask B</div><div class="btnrow"><button class="btn go" id="pdr">Let it drain and touch the tip to the wall</button><button class="btn" id="pbl">Blow out the last drop</button></div>`; }
+    else ctl = `<div class="grp">Deliver into flask B</div><div class="btnrow"><button class="btn" id="pdr">Let it drain and touch the tip to the wall</button><button class="btn" id="pbl">Blow out the last drop</button></div>`; }
   else if (!B.set){ if (!B.near) ctl = `<div class="btnrow"><button class="btn go" id="bn">Fill with the wash bottle until close to the line</button></div>`;
      else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
        <div class="btnrow"><button class="btn go" id="bfm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
-  else if (B.inverts < 10) ctl = `<div class="btnrow"><button class="btn go" id="binv">Invert the flask (${B.inverts}/10)</button></div>`;
+  else if (!mixedB()) ctl = invHTML(B.inverts);
   else if (!B.soln){ PAN = 'B2'; BAL.label = 'Mass of flask + stopper + Solution B'; BAL.onRecord = raw => { B.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution B is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   el.innerHTML = `<h2>💧 Make Solution B</h2><p class="tip">A dilution: 10.00 mL of Solution A made up to 25.00 mL.</p>
-   <div class="bench"><div class="scene">${sceneSVG('B')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
-   ${notebook()}${doneB() ? fb('✅ Solution B is made. Compare the colors: B is lighter because the same dye and salt are spread through more water.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
+   <div class="bench"><div class="scene">${sceneSVG('B')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
+   ${notebook()}${doneB() ? fb('✅ Solution B is made. Compare the colors. B is lighter, because the same dye and salt are spread through more water.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (PAN && /^B/.test(PAN)) L.wireBalance(BAL, L.render);
   L.scene(el.querySelector('.scene'), handsOn('B'));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
@@ -163,18 +188,21 @@ function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
   on('pz', () => L.fillMark({title: 'Set the 10-mL pipet to the mark', label: '10-mL pipet', tint: '#f9a8d4', px: 900, level: B.plev, kind: 'pipet', hi: 0.006, lo: 0.004,
     onLevel: l => { B.plev = l; save(); }, onClose: () => L.render(),
     onUnder: () => { B.pip = 'empty'; L.say('Below the line: draw it back up and try again.', 'warn'); save(); L.render(); },
-    done: (l, info) => { B.plev = l; B.pip = 'set'; if (info.parallax) s.notes.push(`Solution B: set the pipet to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the line. Now deliver it into flask B.', 'ok'); save(); L.render(); }}));
-  const deliver = blow => { B.blown = blow; B.deliv = +(s.env.pip + B.plev + (blow ? 0.03 : 0)).toFixed(4); B.pip = 'delivered';
-    if (blow) s.notes.push('Solution B: blew out the last drop of the pipet (a TD pipet is calibrated to leave it).');
-    L.say(blow ? 'You blew out the last drop. A volumetric pipet is marked TD (to deliver): it is calibrated to leave that drop, so a little extra went in.' : '10.00 mL delivered. The drop left in the tip is supposed to stay there.', blow ? 'warn' : 'ok'); save(); L.render(); };
+    done: (l, info) => { B.plev = l; B.pip = 'set'; if (info.parallax) L.note(`Solution B: set the pipet to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('You stopped draining. Now deliver it into flask B.', ''); save(); L.render(); }}));
+  /* drainage: even a careful drain and touch-off varies by a few thousandths of a mL (inside the Class A ±0.02 mL, ASTM E969) */
+  const deliver = blow => { B.blown = blow; B.deliv = +(s.env.pip + B.plev + rnd(-0.005, 0.005) + (blow ? 0.03 : 0)).toFixed(4); B.pip = 'delivered';
+    if (blow) L.note('Solution B: blew out the last drop of the pipet (a TD pipet is calibrated to leave it).');
+    L.say(blow ? 'You blew the last drop out into flask B.' : 'The pipet drained into flask B. A small drop stays in the tip.', ''); save(); L.render(); };
   on('pdr', () => deliver(false)); on('pbl', () => deliver(true));
   on('bn', () => { B.near = true; B.level = +(-rnd(0.2, 0.5)).toFixed(3); save(); L.render(); });
   on('bfm', () => L.fillMark({title: 'Fill flask B to the mark', label: '25-mL flask neck', tint: '#fbcfe8', px: 330, level: B.level, kind: 'flask', tol: 0.03, rate: 0.35,
     onLevel: l => { B.level = l; save(); }, onClose: () => L.render(),
     onOver: l => { const keep = {label: B.label}; Object.assign(B, fresh().B, keep); offPan(); s.notes.push(`Solution B: filled ${l.toFixed(2)} mL past the mark, so it was poured out and made again, starting from weighing the empty flask.`);
       L.say('Flask B was filled past the line. You poured it out, rinsed and dried the flask, and are making Solution B again, starting from weighing the empty flask B.', 'warn'); save(); L.render(); },
-    done: (l, info) => { B.level = l; B.set = true; if (info.parallax) s.notes.push(`Solution B: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the mark. Stopper it and mix.', 'ok'); save(); L.render(); }}));
-  on('binv', () => { flipAnim('B'); B.inverts++; save(); L.render(); });
+    done: (l, info) => { B.level = l; B.set = true; if (info.parallax) L.note(`Solution B: judged the mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('You stopped adding water. Stopper the flask and mix it.', ''); save(); L.render(); }}));
+  if ($('invH')) wireInvert('B', el, () => { B.inverts++; });
+  on('invDone', () => { B.mixed = true; if (B.inverts < 10) L.note(`Solution B: inverted ${B.inverts} time${B.inverts === 1 ? '' : 's'}.`);
+    L.say(B.inverts >= 10 ? 'The color looks even all the way through.' : 'The color is streaky near the bottom of the flask.', ''); save(); L.render(); });
 }
 const save = () => L.save();
 
@@ -193,50 +221,90 @@ function D(){ const s = S(), A = s.A, B = s.B; const sA = +A.saltRec - +A.empty,
     MB: u('nB') / (VB / 1000), pB: u('sB') / u('solnB') * 100, mvB: u('sB') / VB * 100, bB: u('nB') / (u('wB') / 1000), dB: u('solnB') / VB}; }
 const CALC = {
   sA: {lab: 'Mass of solute (g)', want: () => D().sA, dec: 4, sci: false, hints: () => ['Mass of NaCl = (flask + stopper + NaCl) − (empty flask + stopper).', 'Use your two recorded masses. Keep all 4 decimal places.'], wrong: v => close(v, +S().A.saltRec) ? 'Subtract the empty flask + stopper.' : null},
-  solnA: {lab: 'Mass of solution (g)', want: () => D().solnA, dec: 4, sci: false, hints: () => ['Mass of solution = (flask + stopper + Solution A) − (empty flask + stopper).'], wrong: v => close(v, +S().A.soln - +S().A.saltRec) ? 'That is the water only. The solution is salt + water: subtract the empty flask, not the flask with salt.' : null},
-  wA: {lab: 'Mass of solvent (g)', want: () => D().wA, dec: 4, sci: false, hints: () => ['Solvent (water) = solution − solute.']},
-  nA: {lab: 'Moles of solute (mol)', want: () => D().nA, sf: [4, 5], hints: () => ['Moles = grams ÷ molar mass.', 'Molar mass of NaCl = 22.99 + 35.45 = 58.44 g/mol. Keep at least 4 sig figs.'], wrong: v => close(v, D().sA * MM) ? 'Divide by the molar mass; don’t multiply.' : null},
+  solnA: {lab: 'Mass of solution (g)', want: () => D().solnA, dec: 4, sci: false, hints: () => ['Mass of solution = (flask + stopper + Solution A) − (empty flask + stopper).'], wrong: v => close(v, +S().A.soln - +S().A.saltRec) ? 'That is the water only. The solution is salt + water. Subtract the empty flask, not the flask with salt.' : close(v, +S().A.soln) ? 'Subtract the empty flask + stopper.' : null},
+  wA: {lab: 'Mass of solvent (g)', want: () => D().wA, dec: 4, sci: false, hints: () => ['Solvent (water) = solution − solute.'], wrong: v => close(v, D().u('solnA') + D().u('sA')) ? 'Subtract the solute. Do not add it.' : close(v, -D().wA) ? 'Subtract the other way: solution − solute.' : null},
+  nA: {lab: 'Moles of solute (mol)', want: () => D().nA, sf: [4, 5], hints: () => ['Moles = grams ÷ molar mass.', 'Molar mass of NaCl = 22.99 + 35.45 = 58.44 g/mol. Keep at least 4 significant figures.'], wrong: v => close(v, D().sA * MM) ? 'Divide by the molar mass. Do not multiply.' : null},
   MA: {lab: 'Molarity, M (mol/L)', want: () => D().MA, sf: 4, hints: () => ['M = moles of solute ÷ liters of solution.', 'The flask holds 50.00 mL = 0.05000 L.'], wrong: v => close(v, D().MA / 1000) ? 'Use liters: 50.00 mL = 0.05000 L.' : close(v, D().u('nA') / (D().u('solnA') / 1000)) ? 'Molarity uses the volume of solution (50.00 mL), not its mass.' : null},
   pA: {lab: 'Mass percent (m/m %)', want: () => D().pA, sf: [4, 5], hints: () => ['m/m % = mass of solute ÷ mass of solution × 100.'], wrong: v => close(v, D().u('sA') / D().u('wA') * 100) ? 'Divide by the mass of the whole solution, not just the water.' : close(v, D().pA / 100) ? 'Multiply by 100 for a percent.' : null},
   mvA: {lab: 'Mass-volume percent (m/v %)', want: () => D().mvA, sf: 4, hints: () => ['m/v % = grams of solute ÷ mL of solution × 100.'], wrong: v => close(v, D().mvA / 100) ? 'Multiply by 100.' : null},
   bA: {lab: 'Molality, m (mol/kg)', want: () => D().bA, sf: [4, 5], hints: () => ['molality = moles of solute ÷ kilograms of solvent (the water only).'], wrong: v => close(v, D().bA / 1000) ? 'Convert the water’s mass to kilograms (÷ 1000).' : close(v, D().u('nA') / (D().u('solnA') / 1000)) ? 'Use the mass of solvent (water), not the whole solution.' : null},
   dA: {lab: 'Density of solution (g/mL)', want: () => D().dA, sf: [4, 5], hints: () => ['density = mass of solution ÷ volume of solution (50.00 mL).'], wrong: v => close(v, D().u('sA') / VA) ? 'Use the mass of the whole solution.' : null},
   nB: {lab: 'Moles of solute in Solution B (mol)', want: () => D().nB, sf: 4, hints: () => ['All the NaCl in B came from the 10.00 mL of A you pipetted.', 'moles in B = moles in A × (10.00 mL ÷ 50.00 mL), or Molarity of A × 0.01000 L.'], wrong: v => close(v, D().u('nA')) ? 'Only 10.00 mL of the 50.00 mL of Solution A went into B.' : null},
-  sB: {lab: 'Mass of solute in Solution B (g)', want: () => D().sB, sf: 4, hints: () => ['grams = moles × 58.44 g/mol.']},
-  solnB: {lab: 'Mass of solution B (g)', want: () => D().solnB, dec: 4, sci: false, hints: () => ['(flask B + stopper + Solution B) − (empty flask B + stopper).']},
-  wB: {lab: 'Mass of solvent in B (g)', want: () => D().wB, sci: false, hints: () => ['solvent = solution − solute.', 'When you subtract, keep the fewest decimal places of the two masses.'],
+  sB: {lab: 'Mass of solute in Solution B (g)', want: () => D().sB, sf: 4, hints: () => ['grams = moles × 58.44 g/mol.'], wrong: v => close(v, D().u('nB') / MM) ? 'Multiply the moles by 58.44 g/mol. Do not divide.' : close(v, D().u('sA')) ? 'That is all the salt in A. Only 10.00 mL of A went into B.' : null},
+  solnB: {lab: 'Mass of solution B (g)', want: () => D().solnB, dec: 4, sci: false, hints: () => ['(flask B + stopper + Solution B) − (empty flask B + stopper).'], wrong: v => close(v, +S().B.soln) ? 'Subtract the empty flask B + stopper.' : null},
+  wB: {lab: 'Mass of solvent in B (g)', want: () => D().wB, sci: false, hints: () => ['solvent = solution − solute.', 'When you subtract, keep the fewest decimal places of the two masses.'], wrong: v => close(v, D().u('solnB') + D().u('sB')) ? 'Subtract the solute. Do not add it.' : null,
     get dec(){ const t = L.cdone('sB') ? S().calc.v.sB : L.sfmt(D().sB, 4); return Math.min(4, L.decs(L.readNum(t))); }}, /* subtraction: decimals of the less precise mass (solute B has 4 sf) */
   MB: {lab: 'Molarity of B (mol/L)', want: () => D().MB, sf: 4, hints: () => ['M = moles ÷ liters; flask B holds 25.00 mL.', 'Check: M₁V₁ = M₂V₂ gives the same answer.'], wrong: v => close(v, D().MB / 1000) ? 'Use liters: 25.00 mL = 0.02500 L.' : null},
-  pB: {lab: 'Mass percent of B (m/m %)', want: () => D().pB, sf: 4, hints: () => ['m/m % = solute ÷ solution × 100.']},
-  mvB: {lab: 'Mass-volume percent of B (m/v %)', want: () => D().mvB, sf: 4, hints: () => ['grams of solute ÷ 25.00 mL × 100.']},
-  bB: {lab: 'Molality of B (mol/kg)', want: () => D().bB, sf: 4, hints: () => ['moles of solute ÷ kg of water in B.']},
-  dB: {lab: 'Density of B (g/mL)', want: () => D().dB, sf: [4, 5], hints: () => ['mass of solution B ÷ 25.00 mL.']}};
+  pB: {lab: 'Mass percent of B (m/m %)', want: () => D().pB, sf: 4, hints: () => ['m/m % = solute ÷ solution × 100.'], wrong: v => close(v, D().pB / 100) ? 'Multiply by 100 for a percent.' : close(v, D().u('sB') / D().u('wB') * 100) ? 'Divide by the mass of the whole solution, not just the water.' : null},
+  mvB: {lab: 'Mass-volume percent of B (m/v %)', want: () => D().mvB, sf: 4, hints: () => ['grams of solute ÷ 25.00 mL × 100.'], wrong: v => close(v, D().mvB / 100) ? 'Multiply by 100.' : close(v, D().u('sB') / VA * 100) ? 'Solution B is in the 25-mL flask. Divide by 25.00 mL.' : null},
+  bB: {lab: 'Molality of B (mol/kg)', want: () => D().bB, sf: 4, hints: () => ['moles of solute ÷ kg of water in B.'], wrong: v => close(v, D().bB / 1000) ? 'Change the water’s mass to kilograms (÷ 1000).' : close(v, D().u('nB') / (D().u('solnB') / 1000)) ? 'Use the mass of solvent (water), not the whole solution.' : null},
+  dB: {lab: 'Density of B (g/mL)', want: () => D().dB, sf: [4, 5], hints: () => ['mass of solution B ÷ 25.00 mL.'], wrong: v => close(v, D().u('sB') / VB) ? 'Use the mass of the whole solution.' : close(v, D().u('solnB') / VA) ? 'Solution B is in the 25-mL flask. Divide by 25.00 mL.' : null}};
 const close = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.003;
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
   const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   const AB = L.calcAll(['sA','solnA','wA','nA']);
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Do them in this order, as the manual suggests. Don’t round in the middle; round each answer for sig figs. Precise volumes: 50.00 mL, 25.00 mL, 10.00 mL. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Do them in this order, as the manual suggests. Keep all the digits while you work. Round only the answer in each box, to the right number of significant figures. Precise volumes: 50.00 mL, 25.00 mL, 10.00 mL. <span class="pill">${n}/${KEYS.length}</span></p>
    ${g('Solution A: masses and moles', ['sA','solnA','wA','nA'])}
    ${AB ? g('Solution A: concentration', ['MA','pA','mvA','bA','dA']) : fb('Finish the masses and moles of Solution A first.', 'info')}
    ${L.calcAll(['MA','pA','mvA','bA','dA']) ? g('Solution B: masses and moles', ['nB','sB','solnB','wB']) : ''}
    ${L.calcAll(['nB','sB','solnB','wB']) ? g('Solution B: concentration', ['MB','pB','mvB','bB','dB']) : ''}
-   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Answer the questions') : ''}
+   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Go to the questions') : ''}
    ${notebook()}`;
   L.wireCalc(el); }
 
 /* ---------------- questions ---------------- */
 function QUESTIONS(){ const v = S().calc.v; return [
-  {t: 'Concentrated vs. dilute', q: 'Compare the molarity of Solution A and Solution B. Which is more concentrated, by about what factor, and why does that factor make sense from how you made Solution B?',
+  {t: 'Concentrated vs. dilute', q: 'Compare the molarity of Solution A and Solution B. Which is more concentrated, and by about what factor? Why does that factor make sense from how you made Solution B?',
    hint: `Your molarities: A = ${esc(v.MA || '…')} M, B = ${esc(v.MB || '…')} M. You diluted 10.00 mL to 25.00 mL.`,
    ideas: [['Says which is more concentrated (A)', /\bA\b[^.]*more|more concentrated|higher|stronger|B[^.]*less|dilute/i], ['Gives the factor (about 2.5)', /2\.5|two and a half|25\s*\/\s*10|25.00\s*\/\s*10.00/i], ['Explains with the dilution (same moles, larger volume)', /same (moles|amount)|more (water|volume)|dilut|M1V1|M₁V₁/i]],
-   sample: `Solution A is more concentrated: its molarity (${v.MA || 'A'} M) is about 2.5 times the molarity of Solution B (${v.MB || 'B'} M). That makes sense because all of the NaCl in B came from 10.00 mL of A, and that same number of moles was spread out to a volume of 25.00 mL, which is 2.5 times larger. M₁V₁ = M₂V₂ predicts the same factor.`},
-  {t: 'Molarity vs. molality', q: 'Molarity and molality are close for these solutions but not equal. Explain the difference between the two units and which one does not change if the temperature changes.',
-   hint: 'Molarity divides by liters of solution; molality divides by kilograms of solvent. Which of those changes when a liquid warms up and expands?',
+   sample: `Solution A is more concentrated. Its molarity (${v.MA || 'A'} M) is about 2.5 times the molarity of Solution B (${v.MB || 'B'} M). That makes sense. All of the NaCl in B came from 10.00 mL of A. The same moles were spread out to 25.00 mL, which is 2.5 times the volume. M₁V₁ = M₂V₂ predicts the same factor.`},
+  {t: 'Molarity vs. molality', q: 'Molarity and molality are close for these solutions, but not equal. Explain the difference between the two units. Which one does not change when the temperature changes?',
+   hint: 'Molarity divides by liters of solution. Molality divides by kilograms of solvent. Which of those changes when a liquid warms up and expands?',
    ideas: [['Molarity uses volume of solution', /molarity[^.]*(liter|volume|L\b)/i], ['Molality uses mass (kg) of solvent', /molality[^.]*(kilogram|kg|mass)[^.]*(solvent|water)?/i], ['Says molality does not change with temperature (mass does not change)', /molality[^.]*(not|doesn.?t|does not)[^.]*(change|depend)|(mass|kilogram)[^.]*(not|doesn.?t) (change|expand)/i]],
-   sample: 'Molarity is moles of solute divided by liters of solution, while molality is moles of solute divided by kilograms of solvent (only the water). They are close here because a liter of dilute solution contains roughly a kilogram of water. Molality does not change with temperature, because masses do not change when a liquid warms, but the volume of a solution expands as it warms, so its molarity goes down a little.'}]; }
-function renderQ(el){ const Q = QUESTIONS();
-  el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${qDone() ? fb('✅ Both answered.', 'good') + L.nextBtn('report', 'Make my report') : ''}</div>`;
-  L.wireDisc(el, Q, () => { $('qNext').innerHTML = qDone() ? fb('✅ Both answered.', 'good') + L.nextBtn('report', 'Make my report') : ''; L.wireGo($('qNext')); }); }
+   sample: 'Molarity is moles of solute divided by liters of solution. Molality is moles of solute divided by kilograms of solvent (only the water). They are close here, because a liter of this dilute salt water holds about a kilogram of water. Molality does not change with temperature, because mass does not change when a liquid warms. The volume of a solution grows as it warms, so its molarity goes down a little.'}]; }
+function renderQ(el){ const Q = QUESTIONS(), nx = () => qDone() ? fb('✅ Both answered.', 'good') + L.nextBtn('det', 'Go to the Lab detective') : '';
+  el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${nx()}</div>`;
+  L.wireDisc(el, Q, () => { $('qNext').innerHTML = nx(); L.wireGo($('qNext')); }); }
+
+/* ---------------- Lab detective ---------------- */
+function techList(){ const s = S(), A = s.A, B = s.B, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad]);
+  chk(!has(/weigh paper was not tared|salt already on the weigh paper/), 'Weigh paper tared before weighing the salt', 'Weigh paper not tared (or tared with salt on it)');
+  chk(!A.lowAfter, 'Salt dissolved before filling to the line', 'Filled to the line before the salt dissolved');
+  chk(!has(/flask neck: stopped with the bottom of the meniscus/), 'Both flasks stopped on the mark', 'A flask stopped above or below the mark');
+  chk(!has(/past the mark/), 'No flask filled past the line', 'A flask was filled past the line and made again');
+  chk(!has(/pipet: stopped with the bottom of the meniscus/), 'Pipet set on its line', 'Pipet stopped above or below its line');
+  chk(!has(/parallax/), 'Marks judged with the eye level', 'Eye not level with a mark (parallax)');
+  chk(mixedA() && A.inverts >= 10, 'Solution A inverted at least 10 times before pipetting', `Solution A inverted ${A.inverts} time${A.inverts === 1 ? '' : 's'}`);
+  chk(B.inverts >= 10, 'Solution B inverted at least 10 times', `Solution B inverted ${B.inverts} time${B.inverts === 1 ? '' : 's'}`);
+  chk(!B.blown, 'Pipet drained, not blown out', 'Pipet blown out');
+  chk(!has(/doors open/), 'Balance doors closed for every weighing', 'Balance doors open for a weighing');
+  return T; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique: ${T.filter(x => x[0]).length} of ${T.length}.</p>`; };
+function detHTML(){ const s = S(), A = s.A, B = s.B, e = s.env, a = trueA(), b = trueB(), v = s.calc.v;
+  const MAt = a.solute / MM / (a.V / 1000), MBt = b.solute / MM / (b.V / 1000), row = (l, y, t) => `<tr><td>${l}</td><td>${y}</td><td>${t}</td></tr>`;
+  const why = [];
+  why.push(`Your 50-mL flask really holds ${e.fA.toFixed(3)} mL to its line, and your 25-mL flask holds ${e.fB.toFixed(3)} mL. Class A glassware is within 0.05 mL and 0.03 mL. The calculations use 50.00 and 25.00 mL, so a small part of every concentration comes from the glass itself.`);
+  if (Math.abs(A.level || 0) > 0.0005 || Math.abs(B.level || 0) > 0.0005) why.push(`You stopped filling flask A ${Math.abs(A.level || 0).toFixed(3)} mL ${(A.level || 0) >= 0 ? 'above' : 'below'} the line and flask B ${Math.abs(B.level || 0).toFixed(3)} mL ${(B.level || 0) >= 0 ? 'above' : 'below'} the line. A flask filled above the line holds more solution than the calculation says, so its real molarity is lower.`);
+  why.push(`The pipet delivered ${(B.deliv || e.pip).toFixed(3)} mL of Solution A, not exactly 10.00 mL${B.blown ? '. That is more than 10 mL, because you blew out the last drop. A volumetric pipet is marked TD (to deliver) and is made to leave that drop in the tip' : ''}.`);
+  if (A.mix !== 1) why.push(`Solution A was inverted only ${A.inverts} time${A.inverts === 1 ? '' : 's'}. So the 10 mL you pipetted had about ${Math.abs((A.mix - 1) * 100).toFixed(1)} % ${A.mix > 1 ? 'more' : 'less'} salt than the average of the flask. Your Solution B numbers assume it had the average.`);
+  if (B.inverts < 10) why.push(`Solution B was inverted only ${B.inverts} time${B.inverts === 1 ? '' : 's'}. Your numbers for B do not change, because you weighed the whole flask. But any sample you took from it would not have the average concentration.`);
+  if (s.notes.some(x => /weigh paper was not tared/.test(x))) why.push(`The weigh paper (${WP().toFixed(2)} g) was not tared, so the display showed more than the salt alone. Less salt went into flask A than the display said. Your data are still right, because you weighed flask A before and after.`);
+  if (A.lowAfter) why.push('You filled to near the line before the salt dissolved. Dissolving salt makes the volume shrink a little, so you had to top it up. Because you brought it back to the mark, your data are fine.');
+  return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>What really happened</th></tr>
+   ${row('NaCl in flask A (g)', `${L.cv('sA')}`, a.solute.toFixed(4))}
+   ${row('Volume of Solution A (mL)', '50.00', a.V.toFixed(3))}
+   ${row('Molarity of Solution A (M)', L.cv('MA'), MAt.toFixed(4))}
+   ${row('Density of Solution A (g/mL)', L.cv('dA'), (a.mass / a.V).toFixed(4))}
+   ${row('Solution A pipetted into B (mL)', '10.00', (B.deliv || e.pip).toFixed(3))}
+   ${row('Volume of Solution B (mL)', '25.00', b.V.toFixed(3))}
+   ${row('Molarity of Solution B (M)', L.cv('MB'), MBt.toFixed(4))}
+   ${row('Density of Solution B (g/mL)', L.cv('dB'), (b.mass / b.V).toFixed(4))}</table></div>
+   <h3>What moved your numbers</h3><ul class="tip">${why.map(w => `<li>${w}</li>`).join('')}</ul>
+   <p class="tip">In real FCC CHEM 3A classes (2026), 8 of every 10 students had a Solution A density between 1.051 and 1.072 g/mL, and a Solution B density between 1.016 and 1.028 g/mL. Your densities: ${esc(v.dA || '—')} and ${esc(v.dB || '—')} g/mL.</p>
+   ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
+function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here are the hidden true values for your bench, and what your technique did to your numbers.</p>${detHTML()}
+   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;
@@ -247,7 +315,7 @@ function dataHTML(){ const s = S(), A = s.A, B = s.B;
   <tr><th><span class="sr">Measurement</span></th><th>Volume (mL)</th></tr><tr><td>Volume of “Solution A” used to make “Solution B” (10-mL volumetric pipet)</td><td>10.00</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
 function calcHTML(){ const s = S(); const row = (l, a, b) => `<tr><td>${l}</td><td>${cv(a)}${SA(a)}</td><td>${b ? cv(b) + SA(b) : ''}</td></tr>`;
-  return L.reportHeader('Calculations, Results & Questions') + `<section><h2>CALCULATIONS (Solution A)</h2><p>
+  return L.reportHeader('Calculations, Results and Questions') + `<section><h2>CALCULATIONS (Solution A)</h2><p>
   Mass of solute: ${esc(s.A.saltRec)} g − ${esc(s.A.empty)} g = <b>${cv('sA')} g</b><br>Mass of solution: ${esc(s.A.soln)} g − ${esc(s.A.empty)} g = <b>${cv('solnA')} g</b><br>
   Mass of solvent: ${cv('solnA')} g − ${cv('sA')} g = <b>${cv('wA')} g</b><br>Moles of solute: ${cv('sA')} g ÷ 58.44 g/mol = <b>${cv('nA')} mol</b><br>
   Molarity: ${cv('nA')} mol ÷ 0.05000 L = <b>${cv('MA')} M</b><br>Mass %: ${cv('sA')} g ÷ ${cv('solnA')} g × 100 = <b>${cv('pA')} %</b><br>
@@ -255,27 +323,51 @@ function calcHTML(){ const s = S(); const row = (l, a, b) => `<tr><td>${l}</td><
   <h2>CALCULATIONS (Solution B)</h2><p>Moles of solute: ${cv('nA')} mol × (10.00 mL ÷ 50.00 mL) = <b>${cv('nB')} mol</b><br>Mass of solute: ${cv('nB')} mol × 58.44 g/mol = <b>${cv('sB')} g</b><br>
   Mass of solution: ${esc(s.B.soln)} g − ${esc(s.B.empty)} g = <b>${cv('solnB')} g</b><br>Mass of solvent: ${cv('solnB')} g − ${cv('sB')} g = <b>${cv('wB')} g</b><br>Molarity: ${cv('nB')} mol ÷ 0.02500 L = <b>${cv('MB')} M</b></p></section>
   <section><h2>RESULTS</h2><table><tr><th><span class="sr">Measurement</span></th><th>Solution A</th><th>Solution B</th></tr>
-  ${row('Mass solute (g)', 'sA', 'sB')}${row('Mass solvent (g)', 'wA', 'wB')}${row('Mass solution (g)', 'solnA', 'solnB')}${row('Moles of solute (mol)', 'nA', 'nB')}${row('Molarity (M)', 'MA', 'MB')}${row('Mass percent (m/m %)', 'pA', 'pB')}${row('Mass-volume percent (m/v %)', 'mvA', 'mvB')}${row('Molality (m)', 'bA', 'bB')}${row('Density of solution (g/mL)', 'dA', 'dB')}</table></section>` + L.answersHTML(QUESTIONS()); }
+  ${row('Mass solute (g)', 'sA', 'sB')}${row('Mass solvent (g)', 'wA', 'wB')}${row('Mass solution (g)', 'solnA', 'solnB')}${row('Moles of solute (mol)', 'nA', 'nB')}${row('Molarity (M)', 'MA', 'MB')}${row('Mass percent (m/m %)', 'pA', 'pB')}${row('Mass-volume percent (m/v %)', 'mvA', 'mvB')}${row('Molality (m)', 'bA', 'bB')}${row('Density of solution (g/mL)', 'dA', 'dB')}</table></section>`
+  + L.answersHTML(QUESTIONS()) + (calcDone() && qDone() ? `<section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>` : ''); }
 
 L.setCalc(CALC);
-L.start({id: '9a', code: 'Exp 9a', title: 'Solutions and Dilutions', key: 'chem3a.9a.v1', source: 'CHEM 3A Lab Manual',
+L.start({id: '9a', code: 'Exp 9a', title: 'Solutions and Dilutions', key: 'chem3a.9a.v1', source: 'CHEM 3A Lab Manual (department and Dr. Dan editions)',
   blurb: 'Make a NaCl stock solution in a volumetric flask, dilute part of it, and express each concentration five ways.', fresh,
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Salt-water (NaCl solution) densities: match standard handbook values (CRC Handbook of Chemistry and Physics) near 20 °C.',
+    'Glassware limits: Class A tolerances from ASTM E288 (volumetric flasks) and E969 (volumetric pipets).',
+    'Flask masses and the density ranges in the Lab detective: FCC CHEM 3A class data (MyOpenMath data reports, Summer and Fall 2026; class ranges only, no student data).'],
   stations: [
     {id: 'A', title: 'Solution A', short: 'Stock solution', done: doneA, open: () => true, render: renderA},
     {id: 'B', title: 'Solution B', short: 'Dilution', done: doneB, open: doneA, render: renderB},
     {id: 'calc', title: 'Calculations', short: 'M, m/m %, m/v %, m, density', done: calcDone, open: doneB, render: renderCalc},
     {id: 'q', title: 'Questions', short: 'Explain your results', done: qDone, open: calcDone, render: renderQ},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => !!S().detSeen && calcDone() && qDone(), open: () => calcDone() && qDone(), render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => calcDone() && qDone(), render: el => L.reportStation(el)}],
   report: {data: dataHTML, calc: calcHTML, summary: () => `A: ${S().calc.v.MA} M; B: ${S().calc.v.MB} M`, payload: () => ({A: S().A, B: S().B, env: S().env, calc: S().calc.v, as: S().calc.as, ans: S().ans, ansAssist: S().ansAssist, notes: S().notes})},
   refs: `<div class="ref"><b>Concentration units</b><br>Molarity M = mol solute ÷ L solution<br>Mass % (m/m) = g solute ÷ g solution × 100<br>Mass-volume % (m/v) = g solute ÷ mL solution × 100<br>Molality m = mol solute ÷ kg solvent<br>Density = g solution ÷ mL solution</div>
    <div class="ref"><b>Precise volumes</b><table><tr><td>50-mL volumetric flask</td><td>50.00 mL</td></tr><tr><td>25-mL volumetric flask</td><td>25.00 mL</td></tr><tr><td>10-mL volumetric pipet</td><td>10.00 mL</td></tr></table></div>
    <div class="ref"><b>Yellow sheet</b><br>Na 22.99 · Cl 35.45 → NaCl 58.44 g/mol</div>`,
-  sources: '<p>Procedure and report follow Exp 9a in the FCC CHEM 3A Lab Manual (Fall 2026). Solution masses come from the real density of NaCl(aq) at room temperature and Class A glassware tolerances; your technique (filling to the mark, mixing, pipetting) changes the data the way it would at the bench.</p>',
+  sources: '<p>This lab follows Exp 9a in the CHEM 3A Lab Manual. Your solution masses come from the real density of salt water at room temperature. Each flask and pipet is as exact as real Class A glassware: very close, but not perfect. How you weigh the salt, fill to the mark, mix and pipet changes your data, just like at the bench.</p>',
   videos: [{id: '-G1zjTVpkgU', title: 'Solution concentrations: percent, molarity, molality (Dr. Dan)'}, {id: 'oLCLggs3Zmw', title: 'What is molarity? (Dr. Dan)'}]});
+
+/* careful bot (the whole bench, no clicks): tares the paper, dissolves before filling, stops within one drop of the line
+   (−0.02 to +0.03 mL), inverts 10+ times and drains the pipet. Returns its densities and its molarity error. */
+function carefulRun(){ const e = {fA: VA + rnd(-0.04, 0.04), fB: VB + rnd(-0.025, 0.025), pip: VP + rnd(-0.015, 0.015)}, salt = rnd(4.5, 6.0) - rnd(0.004, 0.03);
+  const lA = rnd(-0.02, 0.03), lB = rnd(-0.02, 0.03), VAt = e.fA + lA, mA = solnMass(salt, VAt), deliv = e.pip + rnd(-0.004, 0.006) + rnd(-0.005, 0.005);
+  const sB = salt / VAt * deliv, VBt = e.fB + lB, mB = solnMass(sB, VBt);
+  return {dA: mA / VA, dB: mB / VB, dAtrue: mA / VAt, MAerr: (salt / MM / (VA / 1000)) / (salt / MM / (VAt / 1000)) - 1, MBerr: (salt / MM * VP / VA / (VB / 1000)) / (sB / MM / (VBt / 1000)) - 1, salt}; }
+window.carefulRun = carefulRun;
 window.selfTest = () => { const out = []; if (Math.abs(rho(0.10) - 1.0707) > 0.002) out.push('rho'); const m = solnMass(5, 50); if (Math.abs(m - rho(5 / m) * 50) > 1e-6) out.push('solnMass');
   /* fill to the mark: eye above makes the meniscus look higher (you stop short, flask underfilled); eye below the reverse; level shows the truth */
   if (!(L.neckApparent(-0.04, -1, 260) > -0.04) || !(L.neckApparent(0.04, 1, 260) < 0.04) || L.neckApparent(0.02, 0, 260) !== 0.02) out.push('fill-mark parallax');
   /* a buret read from above reads low, a cylinder read from above reads high */
-  if (!(L.apparent({value: 10, minor: 0.1, down: true}, -1) < 10) || !(L.apparent({value: 40, minor: 1}, -1) > 40)) out.push('scale parallax'); return out.length ? out : 'OK'; };
+  if (!(L.apparent({value: 10, minor: 0.1, down: true}, -1) < 10) || !(L.apparent({value: 40, minor: 1}, -1) > 40)) out.push('scale parallax');
+  /* careful: a real spread from Class A glassware and a one-drop fill, but every molarity within 0.3 % and the densities inside the
+     range their salt allows; sloppy (unmixed A, untared paper) moves the data the way the Lab detective says */
+  const R = Array.from({length: 400}, carefulRun), MAe = R.map(r => r.MAerr * 100), MBe = R.map(r => r.MBerr * 100);
+  if (Math.max(...MAe.map(Math.abs)) > 0.3 || Math.max(...MBe.map(Math.abs)) > 0.65) out.push('careful molarity error too big');   /* B stacks the A fill, pipet and B fill: its worst case is about 0.6 % */
+  if (L.stdev(MAe) < 0.02 || L.stdev(MBe) < 0.02) out.push('careful results show no spread');
+  if (R.some(r => r.dA < 1.05 || r.dA > 1.085 || r.dB < 1.015 || r.dB > 1.035)) out.push('careful density out of range');
+  const unmixed = 1 + 0.06 * (1 - 3 / 10); if (!(unmixed > 1 && unmixed < 1.06)) out.push('sloppy (3 inversions) mix factor');
+  { const A = S().A, k = {paperOn: A.paperOn, salt: A.salt, tare: A.tare}; Object.assign(A, {paperOn: true, salt: 5, tare: 0}); const untared = saltShown(); A.tare = WP(); const tared = saltShown(); Object.assign(A, k);
+    if (!(untared - tared > 0.25 && Math.abs(tared - 5) < 1e-9)) out.push('sloppy (paper not tared) should show the paper too'); }
+  return out.length ? out : 'OK'; };
 </script>
 </body></html>

@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 12b Determination of Citric Acid in Soda · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 12b: standardize NaOH with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="You standardize a sodium hydroxide solution with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -20,16 +22,23 @@
 .live{font-weight:700;margin:6px 0 0}
 .curve{display:block;width:100%;max-width:420px;margin:6px auto;background:#fff;border-radius:10px;border:1px solid var(--line)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0003}
-@media(max-width:900px){.bench.kb .ctl{order:-1}.bench.titr .scene{position:sticky;top:0;z-index:3}.bench.titr .scene svg{max-height:34vh}}
-.valve{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:4px 0 2px}.valve small{font-weight:700;color:var(--muted);font-size:12.5px}
-.valve input{width:100%;height:44px;accent-color:var(--teal)}.vtx{font-weight:800;margin:0 0 4px}
+/* titration bench: the drip controls sit in one compact group right above the sticky flask picture (phones, shared lab.css) */
+.drip{border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin:4px 0 6px;background:#f8fafc}
+.drip .dbtn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 0}
+.drip .dbtn .btn{min-height:44px;padding:6px 4px;font-size:14px;line-height:1.15}
+.vrow{display:flex;gap:8px;align-items:center;justify-content:space-between}.vrow .btn{flex:0 0 auto;min-height:44px}
+.added{font-weight:600;color:var(--muted);font-size:13.5px;margin:0}
+/* phones: the flask picture is sticky at the bottom, so anything scrolled into view (focus, find) stops above it */
+@media(max-width:900px){html{scroll-padding-bottom:calc(30vh + 30px)}}
+.valve{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:2px 0 0}.valve small{font-weight:700;color:var(--muted);font-size:12.5px}
+.valve input{width:100%;height:44px;accent-color:var(--teal)}.vtx{font-weight:800;margin:0}
 .swirlg{transform-box:fill-box;transform-origin:50% 100%;animation:swirl .9s ease-in-out infinite alternate}@keyframes swirl{from{transform:rotate(-2.6deg) translateX(-2px)}to{transform:rotate(2.6deg) translateX(2px)}}
 .scock{position:absolute;cursor:ew-resize;touch-action:none;border-radius:10px}.scock:hover,.scock.on{outline:2px solid rgba(15,118,110,.75);background:rgba(15,118,110,.07)}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -59,6 +68,8 @@ function newTrial(p){ return {p, n: kept(p).length + 1, status: 'active', ph: p 
   pip: {state: 'empty', level: 0, vol: 0, dil: 1, blown: false}, init: '', Ri: null, final: '', Rf: null, c: 0,
   added: 0, mol: 0, unmix: 0, swirl: false, swirlT: 0, eo: 0, flashD: 0, end: '', bub: 0, ranOut: false, noSwirlNoted: false, notes: [], drops: 0}; }
 const kept = p => S()['p' + p].trials.filter(t => t.status === 'kept');
+/* per-trial endpoint offset (mL past equivalence where the first lasting pink shows), as in CHEM 1A Exp 5l: N(0.04, 0.10) mL, cut at -0.12 and +0.28 */
+const endOffset = () => +clamp(0.04 + 0.10 * gauss(), -0.12, 0.28).toFixed(3);
 const cur = p => { const P = S()['p' + p]; return P.cur >= 0 ? P.trials[P.cur] : null; };
 const undiss = t => t.p === 1 && !t.dissolved ? t.undiss0 * Math.exp(-t.swirlT / 8) : 0;
 /* moles of H+ the flask can neutralize (full = include undissolved solid) */
@@ -78,27 +89,18 @@ function noteFlash(t){ if (!t.ind || look(t).k > 0) return; const f = t.mol / Ma
   t.flashD = +(0.4 + 12 * Math.pow(clamp((f - 0.8) / 0.2, 0, 1), 2.2)).toFixed(1); flashAt = performance.now(); }
 const flashLeft = t => { if (!t || !t.flashD || t.unmix > 0.04) return 0; const f = 1 - (performance.now() - flashAt) / (t.flashD * 1000); return f > 0 ? f : 0; };
 function shown(t){ const lk = look(t); if (!t.ind) return 'colorless (no indicator)';
-  if (t.unmix > 0.04 && lk.k < 0.3) return 'pink streak in one spot (not swirled)';
-  if (lk.k === 0 && flashLeft(t) > 0) return 'pink flash, fading'; return lk.label; }
+  if (t.unmix > 0.04 && lk.k < 0.3) return 'colorless, with a pink streak in one spot (not swirled)';
+  if (lk.k === 0 && flashLeft(t) > 0) return 'colorless, with a pink flash that is fading'; return lk.label; }
 
 /* pH of the flask after x mL of NaOH (true), for the titration curve */
 function pHat(t, x){ const V = (flBase(t) + x) / 1000, Na = t.c * x / 1000 / V, Kw = 1e-14, Ka = t.p === 1 ? KA_OX : KA_CIT, C = eqMol(t, true) / Ka.length / V;
   const q = H => { let pr = 1, s = 1, w = 0; for (let j = 0; j < Ka.length; j++){ pr *= Ka[j] / H; s += pr; w += (j + 1) * pr; } return C * w / s; };
   let lo = -14, hi = 0; for (let i = 0; i < 60; i++){ const m = (lo + hi) / 2, H = 10 ** m; (H + Na - Kw / H - q(H) > 0) ? hi = m : lo = m; } return -(lo + hi) / 2; }
 
-/* ---------------- press-and-hold (stopcock), from Exp 0a ---------------- */
-let HOLD = null;
-function stopHold(){ if (!HOLD) return; const H0 = HOLD, {btn, h, id} = H0; HOLD = null; clearInterval(id); const dt = Math.min(0.2, (performance.now() - H0.last) / 1000); if (dt > 0) h.tick(dt); btn.setAttribute('aria-pressed', 'false'); h.stop(); }
-function wireHold(btn, h){ if (!btn) return;
-  const start = () => { if (HOLD) return; btn.setAttribute('aria-pressed', 'true'); if (h.start) h.start();
-    const H0 = HOLD = {btn, h, last: performance.now(), id: 0}; H0.id = setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - H0.last) / 1000); H0.last = t; h.tick(dt); }, 50); };
-  btn.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); /* stops the iOS long-press gesture, which otherwise eats the next tap */
-  btn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} start(); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
-  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
-  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
-  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault()); btn.onclick = e => e.preventDefault(); }
-window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
+/* ---------------- press-and-hold (stopcock): the shared Lab.hold (a plain click = a 0.3 s hold, for screen readers and switch access) ---------------- */
+let HOLDING = false;   /* a Hold button is down: the picture shows the stopcock open */
+const stopHold = () => L.stopHold();
+function wireHold(btn, h){ L.hold(btn, {start: () => { HOLDING = true; if (h.start) h.start(); }, tick: h.tick, stop: () => { HOLDING = false; if (h.stop) h.stop(); }}); }
 
 /* ---------------- scene ---------------- */
 const mixC = (a, b, k) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
@@ -106,7 +108,7 @@ let dropAnim = 0, SLOWF = false, VALVE = 0;   /* VALVE: how far the stopcock is 
 /* the stopcock as a real valve: a little open gives separate drops (faster as it opens), past halfway a stream */
 const vRate = v => { const p = v / 100; if (p < 0.06) return {k: 'closed'}; if (p < 0.5) return {k: 'drops', per: 0.4 + (p - 0.06) / 0.44 * 4.6}; return {k: 'stream', mL: FAST * (0.15 + 0.85 * (p - 0.5) / 0.5)}; };
 const vText = v => { const R = vRate(v); return R.k === 'closed' ? 'Closed' : R.k === 'drops' ? `Dripping: about ${R.per < 1 ? 'one drop every ' + (1 / R.per).toFixed(1) + ' s' : (Math.round(R.per) === 1 ? 'one drop' : Math.round(R.per) + ' drops') + ' each second'}` : R.mL > 1.1 ? 'Wide open: a fast stream' : 'Open: a steady stream'; };
-function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(VALVE), open = !!HOLD || VR.k !== 'closed', K = Art.kit(); if (VR.k !== 'closed' && !HOLD) SLOWF = VR.k === 'drops';
+function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(VALVE), open = HOLDING || VR.k !== 'closed', K = Art.kit(); if (VR.k !== 'closed' && !HOLDING) SLOWF = VR.k === 'drops';
   let o = K.room(360, 480, 460);   /* bench lowered so a full-height Erlenmeyer fits under the buret tip */
   o += K.shadow(244, 460, 80, 3) + K.rod(262, 8, 452, 7) + K.base(150, 450, 150, 10);
   o += K.bar(180, 116, 80, 7) + K.boss(257, 111, 17, 17) + K.jaw(173, 110, 14, 19);
@@ -116,7 +118,7 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(
     if (b.bubble > 0) o += `<ellipse cx="173" cy="338" rx="2.2" ry="5" fill="#fff" stroke="#64748b" stroke-width=".8"/><ellipse cx="172.3" cy="336.5" rx=".8" ry="1.8" fill="#cbd5e1"/>`; }
   o += K.glass('M166 14 V316 H180 V14', {sw: 1.4}) + K.rim(165.3, 180.7, 14, {sw: 2.2}) + K.hl(168.6, 18, 312, 2, .85);
   for (let r = 0; r <= 25; r++){ const yy = y(r); o += `<line x1="166" x2="${r % 5 ? 170 : 174}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width="${r % 5 ? .75 : 1}"/>`; if (r % 5 === 0) o += `<text x="161" y="${yy + 3.5}" font-size="10" font-weight="600" text-anchor="end" fill="#22303c">${r}</text>`; }
-  o += VALVE > 0 && !HOLD ? `<g transform="rotate(${(-88 * VALVE / 100).toFixed(1)} 173 321)">${K.stopcock({cx: 173, y: 316, w: 20, h: 10, open: false, lo: 30, lc: 46, t: 5})}</g>` : K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5});
+  o += VALVE > 0 && !HOLDING ? `<g transform="rotate(${(-88 * VALVE / 100).toFixed(1)} 173 321)">${K.stopcock({cx: 173, y: 316, w: 20, h: 10, open: false, lo: 30, lc: 46, t: 5})}</g>` : K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5});
   o += K.glass('M168 326 L171 349 H175 L178 326', {sw: 1.3});
   /* a drop forms on the tip and falls; a stream reaches the flask (or the waste beaker) */
   const surf = mode === 'flask' && t ? 452 - Math.min(66, 2 + flVol(t) * 0.8) : 444, since = performance.now() - dropAnim;
@@ -140,7 +142,7 @@ function sceneSVG(mode, t){ const b = bur(), y = r => 34 + r * 10.4, VR = vRate(
   o += '<g transform="translate(0 40)">';
   /* NaOH bottle, solid or soda, wash bottle */
   o += K.shadow(42, 416, 28, 2.5) + `<path d="M28 344 h28 v-10 h-6 v-8 h-16 v8 h-6 z" fill="${K.plastic()}" stroke="#5b7184"/><rect x="33" y="324" width="18" height="8" rx="1.5" fill="${K.navy()}"/><rect x="20" y="344" width="44" height="72" rx="5" fill="${K.plastic()}" stroke="#5b7184" stroke-width="1.4"/><rect x="21" y="356" width="42" height="56" rx="3" fill="${K.liq('#dbeafe', .75)}"/>` + K.hl(24, 348, 410, 2.4, .9);
-  o += `<rect x="24" y="366" width="36" height="22" rx="2" fill="#fff" stroke="#94a3b8"/><rect x="24" y="366" width="36" height="3.5" rx="1.5" fill="#b3261e"/><text x="42" y="378" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">NaOH</text><text x="42" y="386" font-size="7.5" text-anchor="middle" fill="#111">~0.1 M</text>`;
+  o += `<rect x="24" y="366" width="36" height="22" rx="2" fill="#fff" stroke="#94a3b8"/><rect x="24" y="366" width="36" height="3.5" rx="1.5" fill="#b3261e"/><text x="42" y="378" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">NaOH</text><text x="42" y="386" font-size="7.5" text-anchor="middle" fill="#111">0.1 M</text>`;
   if (S().station === 'p2'){ const P2 = S().p2; o += K.shadow(103, 416, 24, 2.2); if (P2.soda) o += K.liquid({xL: 83, xR: 123, y: 388, yb: 416, c: '#eef7d9', op: .95, d: 1, clip: K.clip('M83 375 V414 Q83 416 85 416 H121 Q123 416 123 414 V375 Z')});
     o += K.glass('M80 372 L83 375 V414 Q83 416 85 416 H121 Q123 416 123 414 V375 L126 372', {sw: 1.4}) + K.hl(86, 380, 412, 2, .75) + K.label(103, 368, '6 Down', {fs: 9}); }
   else o += K.jar(84, 389, 34, 27, 'oxalic');
@@ -165,36 +167,42 @@ function renderPre(el){
   L.wireCalc(el); }
 
 /* ================= Station 2: buret setup ================= */
-const setupDone = () => bur().filled && bur().bubbleSet && bur().R >= 0 && bur().R <= 3;
+const setupDone = () => bur().filled && bur().bubbleSet && (!!bur().levelSet || S().p1.trials.length > 0);
+/* where the NaOH level sits on the buret, in neutral position words (no verdict) */
+function levelWords(R){ if (R == null) return 'The buret is empty.';
+  if (R < 0) return 'The bottom of the curved surface is above the 0 mark, in the unmarked glass at the top of the buret.';
+  if (R > 25) return 'The NaOH is below the 25 mark, in the unmarked part near the stopcock.';
+  return L.posWords(R, {minor: 1, unit: 'mL', down: true}).replace(' looks right on the ', ' sits on the '); }
 function renderSetup(el){ const s = S(), b = s.bur, M = s.env.M;
-  const steps = [[b.di >= 3 || b.filled, 'Rinse the buret 3 times with DI water (5 mL each) into the waste beaker.'], [b.na >= 3 || b.filled, 'Rinse 3 times with NaOH (5 mL each) into the waste beaker.'],
-    [b.filled, 'Fill the buret with NaOH.'], [b.bubbleSet, 'Clear the air bubble from the tip: open the stopcock fully over the waste beaker.'], [setupDone(), 'Bring the level to between 0 and 3 mL (below 0.00).']];
+  const steps = [[b.di >= 3 || b.filled, 'Rinse the buret 3 times with DI water (deionized water: very pure water with the ions taken out), 5 mL each time, into the waste beaker.'], [b.na >= 3 || b.filled, 'Rinse it 3 times with NaOH, 5 mL each time, into the waste beaker.'],
+    [b.filled, 'Fill the buret with NaOH.'], [b.bubbleSet, 'Clear the air bubble from the tip: open the stopcock fully over the waste beaker.'], [setupDone(), 'Bring the level to between 0 and 3 mL (below the 0.00 mark).']];
   let ctl = '';
-  if (!b.filled) ctl = `<div class="btnrow"><button class="btn ${b.di < 3 ? 'go' : ''}" id="rDI">Rinse with DI water (${b.di}/3)</button><button class="btn ${b.di >= 3 && b.na < 3 ? 'go' : ''}" id="rNa">Rinse with NaOH (${b.na}/3)</button></div>
-    <div class="btnrow"><button class="btn ${b.na >= 3 ? 'go' : ''}" id="fill">Fill the buret with NaOH</button></div>`;
-  else if (!b.bubbleSet) ctl = `<p class="tip">There is air in the tip below the stopcock.</p><div class="btnrow"><button class="btn go" id="bub">Open the stopcock fully for a moment</button><button class="btn" id="nobub">Leave it: the tip looks fine</button></div>`;
+  if (!b.filled) ctl = `<div class="btnrow"><button class="btn" id="rDI">Rinse with DI water (${b.di})</button><button class="btn" id="rNa">Rinse with NaOH (${b.na})</button></div>
+    <div class="btnrow"><button class="btn" id="fill">Fill the buret with NaOH</button></div>`;
+  else if (!b.bubbleSet) ctl = `<p class="tip">Look at the tip below the stopcock.</p><div class="btnrow"><button class="btn" id="bub">Open the stopcock fully for a moment</button><button class="btn" id="nobub">Leave the tip as it is</button></div>`;
   else if (!setupDone()) ctl = levelCtl();
-  el.innerHTML = `<h2>🧪 Set up the buret</h2><p class="tip">The buret has to hold only NaOH, with no water on its walls and no air in its tip.</p>
-   <div class="bench"><div class="scene" id="scn">${sceneSVG('waste')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
-   ${setupDone() ? fb('✅ The buret is ready.', 'good') + L.nextBtn('p1', 'Go to Part I: Standardization') : ''}`;
-  on('rDI', () => { if (b.di >= 3){ L.say('Three DI rinses are enough.', ''); return; } rinseBuret(b, 'di', M); L.say(`DI water rinse ${b.di}: 5 mL through the buret and out the tip into the waste beaker.`, ''); save(); rer(); });
-  on('rNa', () => { if (b.na >= 3){ L.say('Three NaOH rinses are enough.', ''); return; } if (b.di < 3 && !b.na) s.notes.push(`Buret: rinsed with NaOH after only ${b.di} DI rinse${b.di === 1 ? '' : 's'}.`);
-    rinseBuret(b, 'na', M); L.say(`NaOH rinse ${b.na}: about 5 mL, tilted and turned to wet the walls, then drained into the waste beaker.`, ''); save(); rer(); });
+  el.innerHTML = `<h2>🧪 Set up the buret</h2><p class="tip"><b>Safety:</b> wear goggles, a lab coat and gloves for the whole lab. Sodium hydroxide and oxalic acid hurt skin and eyes.</p><p class="tip">The buret has to hold only NaOH, with no water on its walls and no air in its tip.</p>
+   <div class="bench"><div class="scene" id="scn">${sceneSVG('waste')}</div><div class="ctl" id="setupCtl">${stepsHTML(steps)}${ctl}${L.obsHTML('Do the step marked ▶.')}</div></div>
+   ${setupDone() ? fb('✅ The buret is set up.', 'good') + L.nextBtn('p1', 'Go to Part I: Standardization') : ''}`;
+  on('rDI', () => { if (b.di >= 3){ L.say('You have already rinsed it 3 times with DI water.', ''); return; } rinseBuret(b, 'di', M); L.say(`DI water rinse ${b.di}: 5 mL through the buret and out the tip into the waste beaker.`, ''); save(); rer(); });
+  on('rNa', () => { if (b.na >= 3){ L.say('You have already rinsed it 3 times with NaOH.', ''); return; } if (b.di < 3 && !b.na) s.notes.push(`Buret: rinsed with NaOH after only ${b.di} DI rinse${b.di === 1 ? '' : 's'}.`);
+    rinseBuret(b, 'na', M); L.say(`NaOH rinse ${b.na}: about 5 mL. You tilted and turned the buret to wet the walls, then drained it into the waste beaker.`, ''); save(); rer(); });
   on('fill', () => { if (b.di < 3) s.notes.push(`Buret: ${b.di} DI water rinse${b.di === 1 ? '' : 's'} before filling.`);
     if (b.na < 3) s.notes.push(`Buret: ${b.na} NaOH rinse${b.na === 1 ? '' : 's'} before filling (water left on the walls mixes into the NaOH).`);
     firstFill(b, M, +rnd(-1.4, 2.2).toFixed(3));
-    L.say(b.na < 3 ? 'Buret filled. The walls were still wet with water from the DI rinse, and that water is now mixed into your NaOH.' : 'Buret filled with NaOH. Look at the tip below the stopcock.', b.na < 3 ? 'warn' : ''); save(); rer(); });
-  on('bub', () => { b.R = +(b.R + rnd(0.6, 1.4) + b.bubble).toFixed(3); b.bubble = 0; b.bubbleSet = true; L.say('NaOH rushed through the tip into the waste beaker and pushed the air out. The tip is full of liquid now.', 'ok'); save(); rer(); });
-  on('nobub', () => { b.bubbleSet = true; s.notes.push('Buret: an air bubble was left in the tip.'); L.say('You left the air bubble in the tip.', 'warn'); save(); rer(); });
-  wireLevel(() => rer()); }
-/* level control shared by setup and trials */
-function levelCtl(){ const R = bur().R, txt = R < 0 ? 'above the 0.00 mark' : R <= 3 ? 'between 0 and 3 mL' : `near ${Math.round(R)} mL`;
-  return `<p class="tip">The meniscus is <b>${txt}</b>. It needs to be between 0 and 3 mL, below the 0.00 mark.</p>
-   <div class="btnrow"><button class="btn ${R > 3 ? 'go' : ''}" id="lvF">Refill with NaOH</button><button class="btn ${R < 0 ? 'go' : ''}" id="lvD" ${R < 0 ? '' : 'disabled'}>Drain a little into the waste</button></div>
-   ${R >= 0 && R <= 3 ? '<div class="btnrow"><button class="btn go" id="lvOK">The level is between 0 and 3 mL ✓</button></div>' : ''}`; }
+    L.say('Buret filled with NaOH. Look at the tip below the stopcock.', ''); save(); rer(); });
+  on('bub', () => { b.R = +(b.R + rnd(0.6, 1.4) + b.bubble).toFixed(3); b.bubble = 0; b.bubbleSet = true; L.say('NaOH rushed through the tip into the waste beaker.', ''); save(); rer(); });
+  on('nobub', () => { b.bubbleSet = true; s.notes.push('Buret: an air bubble was left in the tip.'); L.say('You left the tip as it was.', ''); save(); rer(); });
+  wireLevel(() => rer());
+  on('lvOK', () => { b.levelSet = true; if (b.R < 0 || b.R > 3) L.note(`Buret setup: the level was set at about ${b.R < 0 ? 'above the 0.00 mark' : Math.round(b.R) + ' mL'} (the procedure says between 0 and 3 mL).`); L.say('The buret is set up.', ''); save(); rer(); }); }
+/* level control shared by setup and trials: the student judges the level from the picture (🗣 gives neutral words) */
+function levelCtl(){ return `<p class="tip">The level needs to be between 0 and 3 mL, below the 0.00 mark. Look at the buret in the picture.</p>
+   <div class="btnrow" id="lvRow"><button class="btn" id="lvF">Refill with NaOH</button><button class="btn" id="lvD">Drain a little into the waste</button></div>
+   <div class="btnrow"><button class="btn" id="lvOK">The level is set</button>${L.descBtn('level', 'Describe the level in words')}</div>`; }
 function wireLevel(after){ const b = bur(), M = env().M;
-  on('lvF', () => { refill(b, M, +Math.min(rnd(-1.1, 2.4), b.R - 0.3).toFixed(3)); L.say(b.R < 0 ? 'Filled, but a little above the 0.00 mark. Drain some into the waste beaker.' : 'Filled. The meniscus is between 0 and 3 mL.', b.R < 0 ? 'warn' : 'ok'); save(); after(); });
-  on('lvD', () => { b.R = +(b.R + rnd(0.35, 0.9)).toFixed(3); L.say(b.R < 0 ? 'Still above the 0.00 mark.' : 'Now the level is below the 0.00 mark.', b.R < 0 ? '' : 'ok'); save(); after(true); }); }
+  on('lvF', () => { refill(b, M, +Math.min(rnd(-1.1, 2.4), b.R - 0.3).toFixed(3)); L.say('You refilled the buret from the NaOH bottle.', ''); save(); after(); });
+  on('lvD', () => { b.R = +(b.R + rnd(0.35, 0.9)).toFixed(3); L.say('You let a little NaOH run into the waste beaker.', ''); save(); after(true); });
+  document.querySelectorAll('#station [data-desc="level"]').forEach(x => x.onclick = () => { const t = levelWords(bur().R); L.say('🗣 ' + esc(t), 'info'); L.described('level', t); }); }
 
 /* ================= Part I and Part II benches ================= */
 const PH = {1: ['fill', 'init', 'weigh', 'pour', 'water', 'ind', 'place', 'titr', 'end'], 2: ['pip', 'ind', 'place', 'fill', 'init', 'titr', 'end']};
@@ -204,22 +212,16 @@ const partDone = p => kept(p).length >= 3 && S()['p' + p].cur < 0;
 const anyCalc = () => Object.keys(S().calc.ok).some(k => S().calc.ok[k] && !/^ref/.test(k));
 let PAN = false;
 function offPan(){ PAN = false; const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; b.tare = 0; b.doors = 'open'; } }
-const tared = () => (L.balanceState('ana').tare || 0) > 0.0001; /* paper (or more) zeroed out */
-/* the highlighted next step while weighing: tare the paper, scoop, tap in, take off, close the doors */
-function weighHi(t){ const B = L.balanceState('ana'), m = t.w.solid, ok = tared(), inRange = m >= 0.1 && m <= 0.12;
-  const hi = (sel, on) => { const b = document.querySelector(sel); if (b) b.classList.toggle('go', !!on); };
-  hi('[data-bz="ana"]', B.on && !ok); hi('#wSc', ok && m < 0.06); hi('#wTp', ok && m >= 0.06 && m < 0.1); hi('#wLs', m > 0.12);
-  hi('[data-bd="ana"]', ok && inRange && B.doors === 'open'); }
-const BAL = {id: 'ana', type: 'ana', label: 'Mass of oxalic acid dihydrate', tareWarn: false, onLabel: 'Weigh paper on the pan', putLabel: 'Put weigh paper on the pan',
+const BAL = {id: 'ana', type: 'ana', label: 'Mass of oxalic acid dihydrate', tareWarn: false, onLabel: 'Weighing paper on the pan', putLabel: 'Put weighing paper on the pan',
   item: () => { const t = cur(1); return t ? env().paper + t.w.solid : 0; }, onRecord: null};
 
 function stepsFor(t){ const p = t.p, T = (x, s) => [past(t, x), s];
   if (p === 1) return [T('fill', 'Fill the buret to between 0 and 3 mL (below 0.00).'), T('init', 'Read and record the initial buret reading.'),
-    T('weigh', 'Tare a weigh paper. Weigh 0.1000–0.1200 g of oxalic acid dihydrate and record the mass.'), T('pour', 'Pour it into the flask without spilling.'),
-    T('water', 'Add ~10 mL DI water with the 10-mL graduated cylinder and swirl to dissolve.'), T('ind', 'Add 2–3 drops of phenolphthalein.'),
-    T('place', 'Put white paper under the flask and set it under the buret.'), T('titr', 'Add ~10 mL quickly while swirling, then slowly to a faint pink that lasts. Read the final volume.')];
+    T('weigh', 'Tare (zero) a weighing paper. Weigh 0.1000–0.1200 g of oxalic acid dihydrate and record the mass.'), T('pour', 'Move the crystals into the flask without spilling.'),
+    T('water', 'Add about 10 mL of DI water with the 10-mL graduated cylinder. Swirl until the solid dissolves.'), T('ind', 'Add 2–3 drops of phenolphthalein.'),
+    T('place', 'Put white paper under the flask and set it under the buret.'), T('titr', 'Add about 10 mL quickly while you swirl. Then go slowly until a faint pink stays. Read the final volume.')];
   return [T('pip', 'Pipet 10.00 mL of soda into the flask.'), T('ind', 'Add 2–3 drops of phenolphthalein.'), T('place', 'Put white paper under the flask and set it under the buret.'),
-    T('fill', 'Fill the buret to between 0 and 3 mL.'), T('init', 'Read and record the initial buret reading.'), T('titr', 'Titrate to a faint pink that lasts. Read the final volume.')]; }
+    T('fill', 'Fill the buret to between 0 and 3 mL.'), T('init', 'Read and record the initial buret reading.'), T('titr', 'Titrate until a faint pink stays. Read the final volume.')]; }
 
 function renderPart(el, p){ const s = S(), P = s['p' + p], t = cur(p), b = s.bur;
   const title = p === 1 ? '⚗️ Part I: Standardization' : '🥤 Part II: Determination';
@@ -233,50 +235,51 @@ function renderPart(el, p){ const s = S(), P = s['p' + p], t = cur(p), b = s.bur
   const ph = t.ph; let ctl = '', mode = (p === 1 && ['fill', 'init', 'weigh'].includes(ph)) ? 'waste' : 'flask', kb = false;
   if (p === 1 && ['fill', 'init', 'weigh', 'pour'].includes(ph)) mode = ph === 'pour' ? 'flask' : 'waste';
   if (ph === 'fill') ctl = levelCtl();
-  else if (ph === 'init') ctl = `<div class="btnrow"><button class="btn go" id="rdI">🔍 Read the initial buret reading</button></div><p class="tip">Hold the black card just below the meniscus to make it easier to see.</p>`;
+  else if (ph === 'init') ctl = `<div class="btnrow"><button class="btn go" id="rdI">🔍 Read the initial buret reading</button></div><p class="tip">In the reading window, the black card behind the buret makes the bottom of the meniscus stand out.</p>`;
   else if (ph === 'weigh'){ PAN = true; kb = true; BAL.onRecord = (raw, v, info) => {
-      if (v > 0.2) return say2(`That is more than the procedure asks for.${Math.abs(L.balanceState('ana').tare) < 1e-9 ? ' Is the weigh paper tared? The display includes the paper until you tare it.' : ''}`, 'bad');
+      if (v > 0.2) return say2(`That is more than the procedure asks for.${Math.abs(L.balanceState('ana').tare) < 1e-9 ? ' Is the weighing paper tared? The display includes the paper until you tare (zero) it.' : ''}`, 'bad');
       if (v < 0.1000 || v > 0.1200) return say2(`The procedure asks for 0.1000 to 0.1200 g. Add or take off a little, then record again.`, 'warn');
       const B = L.balanceState('ana'); t.w.rec = raw; t.w.doors = info.doors; t.w.tareSolid = Math.max(0, B.tare - env().paper);
       if (info.doors !== 'closed') t.notes.push('Weighed with the balance doors open.');
       if (t.w.tareSolid > 0.00005) t.notes.push('Tared with some oxalic acid already on the paper.');
       offPan(); t.ph = 'pour'; L.say(`Recorded <b>${esc(raw)} g</b> of oxalic acid dihydrate.`, 'ok'); save(); L.render(); };
-    ctl = L.balanceHTML(BAL) + `<div class="grp">Spatula</div><div class="btnrow"><button class="btn ${tared() && t.w.solid < 0.06 ? 'go' : ''}" id="wSc">Scoop some oxalic acid</button><button class="btn ${tared() && t.w.solid >= 0.06 && t.w.solid < 0.1 ? 'go' : ''}" id="wTp">Tap in a little</button><button class="btn ${t.w.solid > 0.12 ? 'go' : ''}" id="wLs">Take a little off</button></div>`; }
-  else if (ph === 'pour') ctl = `<div class="btnrow"><button class="btn go" id="poC">Pour carefully, tapping the paper</button><button class="btn" id="poQ">Dump it in quickly</button></div>`;
-  else if (ph === 'water') ctl = `<div class="btnrow"><button class="btn ${!t.water ? 'go' : ''}" id="wa" ${t.water ? 'disabled' : ''}>Add ~10 mL DI water (10-mL graduated cylinder)</button><button class="btn ${t.water && !t.dissolved ? 'go' : ''}" id="swD" ${t.water && !t.dissolved ? '' : 'disabled'}>Swirl until it dissolves</button></div>
-     <div class="btnrow"><button class="btn ${t.dissolved ? 'go' : ''}" id="toInd" ${t.water ? '' : 'disabled'}>Next: add the indicator →</button></div>`;
+    ctl = L.balanceHTML(BAL) + `<div class="grp">Spatula</div><div class="btnrow"><button class="btn" id="wSc">Scoop some oxalic acid</button><button class="btn" id="wTp">Tap in a little</button><button class="btn" id="wLs">Take a little off</button></div>`; }
+  else if (ph === 'pour') ctl = `<div class="btnrow"><button class="btn" id="poC">Tap the crystals off the paper into the flask</button><button class="btn" id="poQ">Pour the crystals into the flask</button></div>`;
+  else if (ph === 'water') ctl = `<div class="btnrow"><button class="btn ${!t.water ? 'go' : ''}" id="wa" ${t.water ? 'disabled' : ''}>Add about 10 mL of DI water (10-mL graduated cylinder)</button><button class="btn" id="swD" ${t.water && !t.dissolved ? '' : 'disabled'}>Swirl the flask</button></div>
+     <div class="btnrow"><button class="btn" id="toInd" ${t.water ? '' : 'disabled'}>Next: add the indicator →</button></div>`;
   else if (ph === 'pip') ctl = pipCtl(t);
-  else if (ph === 'ind') ctl = `<div class="btnrow"><button class="btn ${t.ind < 2 ? 'go' : ''}" id="ind">Add 1 drop of phenolphthalein (${t.ind})</button><button class="btn ${t.ind >= 2 ? 'go' : ''}" id="indOK" ${t.ind ? '' : 'disabled'}>Done adding indicator →</button></div>`;
-  else if (ph === 'place') ctl = `<div class="btnrow"><button class="btn tog ${!t.white ? 'go' : ''}" id="wp" aria-pressed="${t.white}">${t.white ? '✓ White paper is under the flask' : 'Put white paper under the flask'}</button></div><div class="btnrow"><button class="btn ${t.white ? 'go' : ''}" id="put">Set the flask under the buret →</button></div>`;
+  else if (ph === 'ind') ctl = `<div class="btnrow"><button class="btn" id="ind">Add 1 drop of phenolphthalein (${t.ind})</button><button class="btn" id="indOK" ${t.ind ? '' : 'disabled'}>Done adding indicator →</button></div>`;
+  else if (ph === 'place') ctl = `<div class="btnrow"><button class="btn tog" id="wp" aria-pressed="${t.white}">${t.white ? '✓ White paper is under the flask' : 'Put white paper under the flask'}</button></div><div class="btnrow"><button class="btn" id="put">Set the flask under the buret →</button></div>`;
   else if (ph === 'titr') ctl = titrCtl(t);
   else if (ph === 'end') ctl = endCtl(t);
   el.innerHTML = `<h2>${title}: Trial ${t.n}</h2>
-   <div class="bench${kb ? ' kb' : ''}${ph === 'titr' ? ' titr' : ''}"><div class="scene" id="scn">${sceneSVG(mode, t)}</div><div class="ctl">${stepsHTML(stepsFor(t))}${ctl}${L.obsHTML('Follow the highlighted step.')}
+   <div class="bench${kb ? ' kb' : ''}${ph === 'titr' ? ' titr' : ''}"><div class="scene" id="scn">${sceneSVG(mode, t)}</div><div class="ctl" id="benchCtl">${stepsHTML(stepsFor(t))}${ctl}${L.obsHTML('Do the step marked ▶.')}
     ${['titr', 'end'].includes(ph) || t.ranOut ? '' : `<div class="btnrow"><button class="btn" id="redo" style="flex:0 1 auto">Start this trial over</button></div>`}</div></div>
    ${notebook(p)}`;
-  if (PAN && ph === 'weigh'){ L.wireBalance(BAL, rer); weighHi(t); }
+  if (PAN && ph === 'weigh') L.wireBalance(BAL, rer);
   wireLevel(() => rer());
-  on('lvOK', () => { t.ph = 'init'; L.say('Level checked. Now read the buret.', ''); save(); L.render(); });
+  on('lvOK', () => { t.ph = 'init'; const R = bur().R; if (R < 0 || R > 3) t.notes.push(`Started with the buret level ${R < 0 ? 'above the 0.00 mark' : 'near ' + Math.round(R) + ' mL'}.`); L.say('Now read the buret.', ''); save(); L.render(); });
   on('rdI', () => L.readScale({title: 'Initial buret reading', value: b.R, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, barOption: true, tint: '#dbeafe'}, (raw, v, info) => {
-    t.init = raw; t.Ri = b.R; t.c = b.c; if (info.parallax) t.notes.push('Initial reading taken with the eye not level with the meniscus.');
+    t.init = raw; t.Ri = b.R; t.c = b.c; if (info.parallax) t.notes.push('Initial reading taken with the eye not level with the meniscus.'); if (info.misread) t.notes.push(`Initial reading ${raw} mL did not match the scale (a misread).`);
     if (b.bubble > 0 && !t.notes.includes('Air bubble still in the buret tip at the initial reading.')) t.notes.push('Air bubble still in the buret tip at the initial reading.');
-    t.ph = p === 1 ? 'weigh' : 'titr'; L.say(`Initial reading recorded: <b>${esc(raw)} mL</b>.${p === 1 ? ' Take your flask to the balance.' : ' Turn on swirling, then add NaOH.'}`, 'ok'); save(); L.render(); }));
+    t.ph = p === 1 ? 'weigh' : 'titr'; L.say(`Initial reading recorded: <b>${esc(raw)} mL</b>.${p === 1 ? ' Take your flask to the balance.' : ''}`, ''); save(); L.render(); }));
   /* weighing */
-  const solidChange = d => { if (!L.balanceState('ana').on){ L.say('Put a weigh paper on the pan first.', 'warn'); return; } t.w.solid = +Math.max(0, t.w.solid + d).toFixed(4); L.balanceState('ana').recent = [];
-    weighHi(t); };
+  const solidChange = d => { if (!L.balanceState('ana').on){ L.say('Put a weighing paper on the pan first.', 'warn'); return; } t.w.solid = +Math.max(0, t.w.solid + d).toFixed(4); L.balanceState('ana').recent = []; };
   on('wSc', () => { solidChange(rnd(0.03, 0.05)); L.say('You scooped some crystals onto the paper. Watch the display.', ''); });
   on('wTp', () => solidChange(rnd(0.002, 0.006))); on('wLs', () => solidChange(-rnd(0.003, 0.01)));
-  on('poC', () => { t.w.lost = +rnd(0, 0.00008).toFixed(5); t.ph = 'water'; L.say('You tipped the crystals into the flask and tapped the paper so nothing stayed behind.', 'ok'); save(); L.render(); });
+  on('poC', () => { t.w.lost = +rnd(0, 0.00008).toFixed(5); t.ph = 'water'; L.say('You tipped the crystals into the flask and tapped the paper.', ''); save(); L.render(); });
   on('poQ', () => { const spill = Math.random() < 0.6; t.w.lost = spill ? +rnd(0.002, 0.006).toFixed(4) : +rnd(0, 0.0003).toFixed(4); if (spill) t.notes.push('Some crystals spilled on the bench while pouring.');
-    t.ph = 'water'; L.say(spill ? 'A few crystals bounced off the rim onto the bench.' : 'It went in. A few crystals are stuck to the paper.', spill ? 'warn' : ''); save(); L.render(); });
-  on('wa', () => { t.water = +rnd(9.4, 10.6).toFixed(1); t.undiss0 = rnd(0.25, 0.4); L.say('About 10 mL of DI water poured in from the graduated cylinder. Crystals sit on the bottom.', ''); save(); L.render(); });
-  on('swD', () => { t.dissolved = true; L.say('You swirled until the crystals dissolved. The solution is clear.', 'ok'); save(); L.render(); });
+    t.ph = 'water'; L.say(spill ? 'A few crystals bounced off the rim onto the bench.' : 'The crystals went in. A few are stuck to the paper.', ''); save(); L.render(); });
+  on('wa', () => { t.water = +rnd(9.4, 10.6).toFixed(1); t.undiss0 = rnd(0.25, 0.4); L.say('You poured in about 10 mL of DI water from the graduated cylinder. Crystals sit on the bottom.', ''); save(); L.render(); });
+  on('swD', () => { t.dissolved = true; L.say('You swirled the flask until you saw no more crystals.', ''); save(); L.render(); });
   on('toInd', () => { if (!t.dissolved) t.notes.push('Started the titration with oxalic acid crystals still undissolved.'); t.ph = 'ind'; save(); L.render(); });
-  on('ind', () => { t.ind++; L.say(t.ind <= 3 ? `${t.ind} drop${t.ind > 1 ? 's' : ''} of phenolphthalein. It stays colorless in acid.` : 'That is more indicator than you need (2–3 drops).', ''); save(); L.render(); });
+  on('ind', () => { t.ind++; L.say(`${t.ind} drop${t.ind > 1 ? 's' : ''} of phenolphthalein in the flask.`, ''); save(); L.render(); });
   on('indOK', () => { if (t.ind === 1) t.notes.push('Only 1 drop of indicator.'); t.ph = 'place'; save(); L.render(); });
   on('wp', () => { t.white = !t.white; save(); L.render(); });
-  on('put', () => { t.eo = +clamp(gauss() * 0.02, -0.04, 0.05).toFixed(3); if (!t.white) t.notes.push('No white paper under the flask.');
-    t.ph = p === 1 ? 'titr' : (bur().R >= 0 && bur().R <= 3 ? 'fill' : 'fill'); L.say(p === 1 ? 'Flask under the buret tip. Turn on swirling, then open the stopcock.' : 'Flask under the buret. Now check the buret level.', ''); save(); L.render(); });
+  /* where the first lasting pink shows varies from flask to flask (lighting, swirling, indicator, the eye): t.eo mL of NaOH past equivalence.
+     Same per-trial model as the CHEM 1A Exp 5l lab (same experiment), calibrated there to 75 students: N(0.04, 0.10) mL, cut at -0.12 and +0.28. */
+  on('put', () => { t.eo = endOffset(); if (!t.white) t.notes.push('No white paper under the flask.');
+    t.ph = p === 1 ? 'titr' : (bur().R >= 0 && bur().R <= 3 ? 'fill' : 'fill'); L.say(p === 1 ? 'The flask is under the buret tip.' : 'The flask is under the buret. Now check the buret level.', ''); save(); L.render(); });
   wirePip(t); wireTitr(t); wireEnd(t);
   on('redo', () => redoTrial(t, 'Started over before titrating.')); }
 function say2(m, k){ const el = $('bf_ana'); if (el) el.innerHTML = fb(m, k); }
@@ -286,9 +289,9 @@ function redoTrial(t, why){ stopHold(); const P = S()['p' + t.p]; t.status = 're
 /* ---- pipet (Part II) ---- */
 function pipCtl(t){ const P2 = S().p2, pp = t.pip;
   if (!P2.soda) return `<div class="btnrow"><button class="btn go" id="soda">Pour about 40 mL of 6 Down soda into a 100-mL beaker</button></div>`;
-  if (pp.state === 'empty') return `<div class="grp">10-mL volumetric pipet and bulb</div><div class="btnrow"><button class="btn ${P2.cond < 1 && P2.wet === 'water' ? 'go' : ''}" id="pR">Rinse the pipet with a little soda (${P2.cond})</button><button class="btn ${P2.cond >= 1 || P2.wet !== 'water' ? 'go' : ''}" id="pD">Draw soda above the line with the bulb</button></div>`;
-  if (pp.state === 'above') return `<div class="grp">Set the meniscus on the line</div><p class="tip">Ease your finger to let the soda drain until the bottom of the meniscus sits on the pipet’s line.</p><div class="btnrow"><button class="btn go" id="pZ">🔍 Set the pipet to the mark (zoom in)</button></div>`;
-  return `<div class="grp">Deliver into the flask</div><div class="btnrow"><button class="btn go" id="pDr">Let it drain and touch the tip to the wall</button><button class="btn" id="pBl">Blow out the last drop</button></div>`; }
+  if (pp.state === 'empty') return `<div class="grp">10-mL volumetric pipet and bulb</div><div class="btnrow"><button class="btn" id="pR">Rinse the pipet with a little soda (${P2.cond})</button><button class="btn" id="pD">Draw soda above the line with the bulb</button></div>`;
+  if (pp.state === 'above') return `<div class="grp">Set the meniscus on the line</div><p class="tip">Lift your finger a little to let soda drain out. Stop when the bottom of the meniscus sits on the pipet’s line.</p><div class="btnrow"><button class="btn go" id="pZ">🔍 Set the pipet to the mark (zoom in)</button></div>`;
+  return `<div class="grp">Deliver into the flask</div><div class="btnrow"><button class="btn" id="pDr">Let it drain and touch the tip to the wall</button><button class="btn" id="pBl">Blow out the last drop</button></div>`; }
 function wirePip(t){ const P2 = S().p2, pp = t.pip, E = env();
   on('soda', () => { P2.soda = true; L.say('About 40 mL of flat (de-carbonated) 6 Down soda is in your 100-mL beaker.', ''); save(); L.render(); });
   on('pR', () => { P2.cond++; L.say(`You drew a little soda into the pipet, turned it to coat the inside, and let it drain into the waste. (${P2.cond} rinse${P2.cond > 1 ? 's' : ''})`, ''); save(); L.render(); });
@@ -297,33 +300,32 @@ function wirePip(t){ const P2 = S().p2, pp = t.pip, E = env();
   on('pZ', () => L.fillMark({title: 'Set the 10-mL pipet to the mark', label: '10-mL pipet', tint: '#eef7d9', px: 900, level: pp.level, kind: 'pipet', hi: 0.006, lo: 0.004,
     onLevel: l => { pp.level = l; save(); }, onClose: () => L.render(),
     onUnder: () => { pp.state = 'empty'; L.say('Below the line: draw it back up and try again.', 'warn'); save(); L.render(); },
-    done: (l, info) => { pp.level = l; pp.state = 'set'; if (info.parallax) t.notes.push(`Pipet set to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the line. Now deliver it into the flask.', 'ok'); save(); L.render(); }}));
+    done: (l, info) => { pp.level = l; pp.state = 'set'; if (info.parallax) t.notes.push(`Pipet set to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('Pipet set. Now deliver it into the flask.', ''); save(); L.render(); }}));
   const del = blow => { pp.blown = blow; pp.vol = +(E.pip + pp.level + (blow ? 0.03 : 0)).toFixed(4); pp.state = 'delivered'; P2.wet = 'soda'; t.ph = 'ind';
     if (blow) t.notes.push('Blew out the last drop of the pipet.');
-    L.say(blow ? 'You blew out the last drop. A volumetric pipet is marked TD (to deliver): it is calibrated to leave that drop, so a little extra soda went in.' : '10.00 mL of soda delivered. The drop left in the tip is supposed to stay there.', blow ? 'warn' : 'ok'); save(); L.render(); };
+    L.say(blow ? 'You blew the last drop out of the pipet into the flask.' : 'The soda drained into the flask. A small drop stayed in the tip.', ''); save(); L.render(); };
   on('pDr', () => del(false)); on('pBl', () => del(true)); }
 
 /* ---- titration ---- */
+/* No color verdict on screen: the flask picture is the data. Neutral words for screen readers and for 🗣 Describe (logged). */
+function flaskWords(t){ const lk = shown(t), b = bur();
+  return `The flask on ${t.white ? 'white paper' : 'the bench'}: the solution looks ${lk}.${t.flashD && !(look(t).k > 0) && t.ind ? ` The last pink flash lasted about ${Math.max(0.5, Math.round(t.flashD * 2) / 2)} s.` : ''} ${t.added ? soFar(t.added) + '.' : 'No NaOH added yet.'} Buret: ${levelWords(b.R)}`; }
 function titrCtl(t){ if (t.ranOut) return fb('The NaOH went below the 25-mL mark, where the buret has no scale. You cannot know how much went in, so this trial has to be redone.', 'bad') + `<div class="btnrow"><button class="btn go" id="redoT">Redo this trial</button></div>`;
-  return `<div class="gauges"><div class="g"><small>Flask looks</small><b id="gC">${esc(shown(t))}</b></div><div class="g"><small>Pink lasted</small><b id="gP">${pinkTxt(t)}</b></div></div>
-   <div class="btnrow"><button class="btn tog ${t.swirl ? '' : 'go'}" id="swT" aria-pressed="${t.swirl}">${t.swirl ? '🔄 Swirling the flask: on' : '🔄 Start swirling the flask'}</button></div>
-   <div class="grp">Stopcock: turn it (drag the slider, or drag the stopcock in the picture)</div>
-   <div class="valve"><small>Closed</small><input type="range" id="valve" min="0" max="100" step="1" value="${VALVE}" aria-label="Stopcock: how far it is turned open" aria-valuetext="${esc(vText(VALVE))}"><small>Wide open</small></div>
-   <p class="vtx" id="vtx" aria-live="polite">${esc(vText(VALVE))}</p>
-   <div class="btnrow"><button class="btn ${VALVE > 0 ? 'go' : ''}" id="vClose" ${VALVE > 0 ? '' : 'disabled'}>Close the stopcock</button></div>
-   <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn hold ${t.added < 9 && !VALVE ? 'go' : ''}" id="hF" aria-pressed="false">Hold: open wide</button><button class="btn hold" id="hS" aria-pressed="false">Hold: drop by drop</button></div>
-   <div class="btnrow"><button class="btn" id="d1">1 drop</button><button class="btn" id="dH">½ drop</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 15 s</button></div>
-   <p class="live" id="live" aria-live="polite">${t.added ? soFar(t.added) : ''}</p>
-   <div class="btnrow"><button class="btn ${t.ind && look(t).k > 0 ? 'go' : ''}" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button></div>
-   <p class="tip">Keyboard: focus a Hold button and hold Space. Near the end use 1 drop or ½ drop and watch how long the pink lasts.</p>
+  return `<div class="drip" role="group" aria-labelledby="dripH" id="drip"><div class="grp" id="dripH" style="margin-top:0">Drip: turn the stopcock, or press and hold</div>
+   <div class="valve"><small aria-hidden="true">Closed</small><input type="range" id="valve" min="0" max="100" step="1" value="${VALVE}" aria-label="Stopcock: how far it is turned open" aria-valuetext="${esc(vText(VALVE))}"><small aria-hidden="true">Wide open</small></div>
+   <div class="vrow"><p class="vtx" id="vtx">${esc(vText(VALVE))}</p><button class="btn" id="vClose" ${VALVE > 0 ? '' : 'disabled'}>Close</button></div>
+   <div class="dbtn"><button class="btn hold" id="hF" aria-pressed="false">Hold: fast</button><button class="btn hold" id="hS" aria-pressed="false">Hold: drops</button><button class="btn" id="d1">1 drop</button><button class="btn" id="dH">½ drop</button></div>
+   <p class="added" id="live">${t.added ? soFar(t.added) : 'No NaOH added yet.'}</p></div>
+   <div class="btnrow"><button class="btn tog" id="swT" aria-pressed="${t.swirl}">${t.swirl ? '🔄 Swirling: on' : '🔄 Swirling: off'}</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 15 s</button></div>
+   <div class="btnrow"><button class="btn" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button>${L.descBtn('flask', 'Describe the flask in words')}</div>
+   <p class="tip">Keyboard: focus a Hold button and hold Space. A tap on Hold is a short burst. Near the end, use 1 drop or ½ drop and watch how long the pink lasts.</p>
    <div class="btnrow"><button class="btn" id="redoT" style="flex:0 1 auto">Redo this trial</button></div>`; }
 const soFar = v => v < 0.25 ? 'Added so far: a few drops' : 'Added so far: about ' + about(v) + ' mL';
-function pinkTxt(t){ if (!t.ind) return '—'; if (look(t).k > 0) return 'stays pink'; if (t.unmix > 0.04) return 'stays (not mixed)'; if (!t.flashD) return '—'; return flashLeft(t) > 0 ? 'fading…' : t.flashD.toFixed(1) + ' s'; }
-function live(t){ const g = $('gC'); if (g) g.textContent = shown(t); const gp = $('gP'); if (gp) gp.textContent = pinkTxt(t); const lv = $('live'); if (lv) lv.textContent = t.added ? soFar(t.added) : ''; const rf = $('rdF'); if (rf) rf.classList.toggle('go', !!t.ind && look(t).k > 0); redraw('flask', t); }
+function live(t){ const lv = $('live'); if (lv) lv.textContent = t.added ? soFar(t.added) : 'No NaOH added yet.'; redraw('flask', t); }
 const addNaOH = (t, dv) => { t.added += dv; t.mol += dv * t.c / 1000; };
 /* NaOH out of the tip into the flask */
 function flow(t, dv, fast){ const b = bur();
-  if (fast && b.bubble > 0){ b.R += b.bubble; t.bub = b.bubble; b.bubble = 0; t.notes.push('The air bubble in the buret tip came out during this trial.'); L.say('A bubble of air shot out of the tip as the NaOH rushed out.', 'warn'); }
+  if (fast && b.bubble > 0){ b.R += b.bubble; t.bub = b.bubble; b.bubble = 0; t.notes.push('The air bubble in the buret tip came out during this trial.'); L.say('A bubble of air shot out of the tip as the NaOH rushed out.', ''); }
   b.R = +(b.R + dv).toFixed(4); addNaOH(t, dv);
   if (t.swirl) t.swirlT += dv / (fast ? FAST : 0.14); else { t.unmix += dv; if (!t.noSwirlNoted && t.unmix > 0.5){ t.noSwirlNoted = true; t.notes.push('Added NaOH without swirling.'); } }
   noteFlash(t);
@@ -331,7 +333,7 @@ function flow(t, dv, fast){ const b = bur();
 /* the valve keeps flowing while it is open, like a real stopcock left turned; leaving the bench closes it */
 let VLOOP = 0;
 function setValve(v, t){ VALVE = clamp(Math.round(v), 0, 100); const vi = $('valve'); if (vi && +vi.value !== VALVE) vi.value = VALVE; if (vi) vi.setAttribute('aria-valuetext', vText(VALVE));
-  const vt = $('vtx'); if (vt) vt.textContent = vText(VALVE); const vc = $('vClose'); if (vc){ vc.disabled = !VALVE; vc.classList.toggle('go', !!VALVE); }
+  const vt = $('vtx'); if (vt) vt.textContent = vText(VALVE); const vc = $('vClose'); if (vc) vc.disabled = !VALVE;
   if (VALVE && !VLOOP) startValve(t); live(t); }
 function startValve(t){ let last = performance.now(), acc = 0;
   VLOOP = setInterval(() => { const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000); last = now; const R = vRate(VALVE);
@@ -353,38 +355,36 @@ function wireValve(t){ const vi = $('valve'); if (!vi) return; vi.oninput = () =
 function wireTitr(t){ if (t.ph !== 'titr') return;
   on('redoT', () => { if (t.ranOut || confirm('Redo this trial? Its numbers stay in your notebook, crossed out.')) redoTrial(t, t.ranOut ? 'Ran the NaOH below the 25-mL mark.' : 'Redone during the titration.'); });
   if (t.ranOut) return;
-  on('swT', () => { t.swirl = !t.swirl; if (t.swirl){ if (t.unmix > 0.04) L.say('Swirling mixes the NaOH that was sitting in one spot.', ''); t.unmix = 0; } save(); L.render(); });
+  on('swT', () => { t.swirl = !t.swirl; if (t.swirl) t.unmix = 0; L.say(t.swirl ? 'You are swirling the flask while the NaOH goes in.' : 'You stopped swirling.', ''); save(); L.render(); });
   const end = () => { save(); if (t.ranOut){ L.say('The NaOH level went below the 25-mL mark.', 'bad'); } rer(); };
   wireHold($('hF'), {start: () => { SLOWF = false; }, tick: dt => { flow(t, FAST * dt * rnd(0.95, 1.05), true); live(t); }, stop: end});
   let acc = 0;
   wireHold($('hS'), {start: () => { acc = DROP_T * 0.9; SLOWF = true; }, tick: dt => { acc += dt; if (acc >= DROP_T){ acc -= DROP_T; flow(t, env().drop, false); t.drops++; dropAnim = performance.now(); } live(t); }, stop: end});
   const one = f => { flow(t, env().drop * f, false); if (f < 1) t.water += 0.3; if (t.swirl) t.swirlT += 2; dropAnim = performance.now();
-    L.say(f < 1 ? 'A half drop hung on the tip. You touched it to the inside wall and rinsed it down with a little DI water.' : t.swirl ? 'One drop went in while you swirled.' : 'One drop went in. The flask is not being swirled.', ''); save(); rer(); };
+    L.say(f < 1 ? 'A half drop hung on the tip. You touched it to the inside wall and rinsed it down with a little DI water.' : 'One drop went in.', ''); save(); rer(); };
   on('d1', () => one(1)); on('dH', () => one(0.5));
   wireValve(t);
+  /* the color is judged by eye in the picture; screen readers get the neutral color words (as in the CHEM 1A labs) */
   on('wat', () => { const lk0 = look(t); t.unmix = 0; t.swirlT += 15; t.flashD = 0; const lk = look(t);
-    if (lk.k > 0) L.say(`After 15 seconds of swirling the flask is still <b>${lk.label}</b>.${lk.label === 'faint pink' ? ' A faint pink that lasts is the endpoint. Read the final buret reading.' : ' The color stayed, but it is darker than a faint pink.'}`, lk.label === 'faint pink' ? 'ok' : 'warn');
-    else if (lk0.k > 0) L.say('The pink faded while you swirled: crystals of oxalic acid on the bottom were still dissolving and used up the extra NaOH. Keep going, slowly.', 'warn');
-    else L.say('After 15 seconds of swirling the flask is colorless. You are not at the endpoint yet.', ''); save(); rer(); });
+    const m = 'You swirled and watched the flask on the white paper for 15 seconds.'; L.say(m, ''); save(); rer();
+    L.announce(m + ' ' + (lk.k > 0 ? `The flask is ${lk.label}.` : lk0.k > 0 ? 'The pink faded while you swirled. The flask is colorless.' : 'The flask is colorless.')); });
+  document.querySelectorAll('#station [data-desc="flask"]').forEach(x => x.onclick = () => { const tx = flaskWords(t); L.say('🗣 ' + esc(tx), 'info'); L.described('flask', tx); });
   on('rdF', () => L.readScale({title: 'Final buret reading', value: bur().R, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, barOption: true, tint: '#dbeafe'}, (raw, v, info) => {
     if (t.unmix > 0.04) t.notes.push('Final reading taken before the flask was swirled.'); if (undiss(t) > 0.01) t.notes.push('Oxalic acid crystals were still undissolved at the final reading.'); t.unmix = 0; t.flashD = 0;
-    t.final = raw; t.Rf = bur().R; t.end = look(t).label; if (info.parallax) t.notes.push('Final reading taken with the eye not level with the meniscus.');
+    t.final = raw; t.Rf = bur().R; t.end = look(t).label; if (info.parallax) t.notes.push('Final reading taken with the eye not level with the meniscus.'); if (info.misread) t.notes.push(`Final reading ${raw} mL did not match the scale (a misread).`);
     t.ph = 'end'; endMsg(t); save(); L.render(); })); }
-function endMsg(t){ const m = {'faint pink': ['✅ Final reading recorded. The flask is a faint pink that lasts: a good endpoint.', 'ok'],
-  'light pink': ['Final reading recorded. The flask is light pink, a little past a faint pink endpoint.', 'warn'],
-  pink: ['Final reading recorded. The flask is pink: you went past the endpoint. A titration that is clearly overdone should be redone.', 'bad'],
-  'bright pink': ['Final reading recorded. The flask is bright pink: clearly overdone. The manual says to redo this trial.', 'bad'],
-  colorless: ['Final reading recorded, but after swirling the flask is colorless: you stopped before the endpoint.', 'bad']}[t.end];
-  L.say(m[0], m[1]); }
-function endCtl(t){ const over = ['pink', 'bright pink'].includes(t.end), early = t.end === 'colorless';
-  return `<div class="gauges"><div class="g"><small>End color</small><b>${esc(t.end)}</b></div><div class="g"><small>Net reading</small><b>${(+t.final - +t.init).toFixed(2)} mL</b></div></div>
-   ${curveSVG(t)}
-   <div class="btnrow">${early ? '<button class="btn go" id="more">Keep adding NaOH</button>' : ''}<button class="btn ${over || early ? '' : 'go'}" id="keep">Keep this trial</button><button class="btn ${over ? 'go' : ''}" id="redoE">Redo this trial</button></div>`; }
+/* no verdict on the endpoint: the student decides to keep, add more, or redo. The color and the curve show up in the Lab detective. */
+function endMsg(t){ L.say(`Final reading recorded: <b>${esc(t.final)} mL</b>.`, ''); }
+function endCtl(t){ return `<div class="gauges"><div class="g"><small>Initial reading</small><b>${esc(t.init)} mL</b></div><div class="g"><small>Final reading</small><b>${esc(t.final)} mL</b></div></div>
+   <p class="tip">Look at the flask. Keep this trial, add more NaOH, or redo it. A titration that is clearly overdone should be redone.</p>
+   <div class="btnrow" id="endRow"><button class="btn" id="keep">Keep this trial</button><button class="btn" id="more">Add more NaOH</button><button class="btn" id="redoE">Redo this trial</button></div>
+   <div class="btnrow">${L.descBtn('flask', 'Describe the flask in words')}</div>`; }
 function wireEnd(t){ if (t.ph !== 'end') return;
-  on('more', () => { t.notes.push(`Read ${t.final} mL too early, then kept titrating.`); t.final = ''; t.Rf = null; t.end = ''; t.ph = 'titr'; L.say('Back under the buret. Add NaOH slowly.', ''); save(); L.render(); });
-  on('keep', () => { const P = S()['p' + t.p]; if (t.end !== 'faint pink') t.notes.push(`Kept with a ${t.end} endpoint.`); t.status = 'kept'; P.cur = -1;
-    L.say(`Trial ${t.n} kept. The flask went to the waste beaker.`, 'ok'); save(); L.render(); });
-  on('redoE', () => redoTrial(t, `Redone (${t.end} endpoint).`)); }
+  on('more', () => { t.notes.push(`Read ${t.final} mL, then kept titrating.`); t.final = ''; t.Rf = null; t.end = ''; t.ph = 'titr'; L.say('Back under the buret.', ''); save(); L.render(); });
+  on('keep', () => { const P = S()['p' + t.p]; if (t.end !== 'faint pink') t.notes.push(`Kept with a ${t.end} end color.`); t.status = 'kept'; P.cur = -1;
+    L.say(`Trial ${t.n} kept. The flask went to the waste beaker.`, ''); save(); L.render(); });
+  on('redoE', () => redoTrial(t, `Redone (${t.end} end color).`));
+  document.querySelectorAll('#station [data-desc="flask"]').forEach(x => x.onclick = () => { const tx = flaskWords(t); L.say('🗣 ' + esc(tx), 'info'); L.described('flask', tx); }); }
 function curveSVG(t){ const eqV = eqMol(t, true) / t.c * 1000, stop = t.added, xm = Math.max(eqV * 1.25, stop * 1.08), W = 320, H = 196, Lf = 34, R = 10, T = 20, B = 26;
   const X = x => Lf + (x / xm) * (W - Lf - R), Y = p => T + (14 - p) / 14 * (H - T - B); let d = '';
   for (let i = 0; i <= 160; i++){ const x = xm * i / 160; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(pHat(t, x)).toFixed(1); }
@@ -394,10 +394,11 @@ function curveSVG(t){ const eqV = eqMol(t, true) / t.c * 1000, stop = t.added, x
   s += `<line x1="${Lf}" x2="${Lf}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/><line x1="${Lf}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#94a3b8"/><text x="${(Lf + W) / 2}" y="${H - 1}" font-size="9.5" text-anchor="middle" fill="#334155">NaOH added (mL)</text><text x="${Lf - 5}" y="11" font-size="9.5" font-weight="700" text-anchor="end" fill="#334155">pH</text>`;
   s += `<path d="${d}" fill="none" stroke="#1f6fa8" stroke-width="2.2"/><line x1="${X(eqV)}" x2="${X(eqV)}" y1="${T}" y2="${H - B}" stroke="#334155" stroke-dasharray="4 3"/><text x="${X(eqV) - 3}" y="${H - B - 4}" font-size="9" text-anchor="end" fill="#334155">equivalence point</text>`;
   const ps = pHat(t, stop); s += `<circle cx="${X(stop)}" cy="${Y(ps)}" r="5" fill="#ec4899" stroke="#fff" stroke-width="1.5"/><text x="${X(stop) > W - 90 ? X(stop) - 8 : X(stop) + 8}" y="${Y(ps) - 8}" font-size="9.5" font-weight="700" text-anchor="${X(stop) > W - 90 ? 'end' : 'start'}" fill="#9d174d">you stopped</text></svg>`;
-  return `<details class="panel" open><summary><b>📈 Titration curve for this flask</b></summary>${s}<p class="tip" style="margin:4px 0 0">Near the equivalence point the pH jumps steeply, so one drop takes the flask from colorless into phenolphthalein’s pink range. ${t.p === 1 ? 'Each oxalic acid gives up 2 H⁺, so it takes 2 NaOH.' : 'Each citric acid gives up 3 H⁺, so it takes 3 NaOH.'}</p></details>`; }
+  return s; }
+const CURVE_TIP = 'Near the equivalence point (where the NaOH exactly uses up the acid) the pH jumps steeply. So one drop takes the flask from colorless into the pink range of phenolphthalein.';
 /* fading flash animation */
-setInterval(() => { if (HOLD) return; const st = S() && S().station; if (st !== 'p1' && st !== 'p2') return; const t = cur(st === 'p1' ? 1 : 2);
-  if (t && t.ph === 'titr' && (flashLeft(t) > 0 || t.flashD && $('gP') && $('gP').textContent === 'fading…' || performance.now() - dropAnim < 700)) live(t); }, 150);
+setInterval(() => { if (HOLDING) return; const st = S() && S().station; if (st !== 'p1' && st !== 'p2') return; const t = cur(st === 'p1' ? 1 : 2);
+  if (t && t.ph === 'titr' && (flashLeft(t) > 0 || t.flashD && performance.now() - flashAt < t.flashD * 1000 + 400 || performance.now() - dropAnim < 700)) live(t); }, 150);
 
 /* ---------------- notebook ---------------- */
 function notebook(p){ const A = S()['p' + p].trials, K = kept(p), cell = v => esc(v || ''), n = Math.max(3, Math.min(4, K.length));
@@ -414,7 +415,7 @@ function notebook(p){ const A = S()['p' + p].trials, K = kept(p), cell = v => es
 /* ================= calculations ================= */
 const tr = (p, i) => kept(p)[i - 1];
 const netmL = (p, i) => +(+tr(p, i).final - +tr(p, i).init).toFixed(2);
-const sfStr = x => L.sigFigs(L.readNum(String(x)));
+const sfStr = x => { const n = L.sigFigs(L.readNum(String(x))); return n >= 1 && n <= 20 ? n : 4; };   /* never 0 or NaN (empty data): toPrecision needs 1-100 */
 const sfNet = (p, i) => sfStr(Math.abs(netmL(p, i)).toFixed(2));
 const nK = p => Math.min(4, kept(p).length), idx = p => [...Array(nK(p))].map((_, i) => i + 1);
 const cvv = k => esc(S().calc.v[k] || '…');
@@ -426,7 +427,7 @@ const CALC = {
 for (let i = 1; i <= 4; i++){
   CALC['n1_' + i] = {lab: `Moles of NaOH, Trial ${i} (mol)`, want: () => 2 * +tr(1, i).w.rec / MM_OX, sf: [4],
     hints: () => ['mol NaOH = g oxalic acid ÷ 126.07 g/mol × (2 mol NaOH ÷ 1 mol H₂C₂O₄·2H₂O)', `Trial ${i}: ${esc(tr(1, i).w.rec)} g ÷ 126.07 g/mol × 2. Keep 4 significant figures.`],
-    wrong: v => { const m = +tr(1, i).w.rec; return close(v, m / MM_OX) ? 'That is moles of oxalic acid. Each one reacts with 2 NaOH.' : close(v, m / MM_OX / 2) ? 'Multiply by 2; don’t divide.' : close(v, 2 * m / 90.03) || close(v, m / 90.03) ? 'Use the dihydrate molar mass (126.07 g/mol): the waters are in the crystal you weighed.' : null; }};
+    wrong: v => { const m = +tr(1, i).w.rec; return close(v, m / MM_OX) ? 'That is moles of oxalic acid. Each one reacts with 2 NaOH.' : close(v, m / MM_OX / 2) ? 'Multiply by 2. Do not divide.' : close(v, 2 * m / 90.03) || close(v, m / 90.03) ? 'Use the dihydrate molar mass (126.07 g/mol). The two waters are part of the crystal you weighed.' : null; }};
   CALC['v1_' + i] = {lab: `Net volume NaOH, Trial ${i} (L)`, want: () => netmL(1, i) / 1000, sf: () => [sfNet(1, i)],
     hints: () => ['Net volume = final reading − initial reading, then convert mL to L (÷ 1000).', `(${esc(tr(1, i).final)} mL − ${esc(tr(1, i).init)} mL) ÷ 1000 mL/L`],
     wrong: v => close(v, netmL(1, i)) ? 'That is in mL. Convert to liters (÷ 1000).' : close(v, -netmL(1, i) / 1000) ? 'Final minus initial, so the volume is positive.' : close(v, +tr(1, i).final / 1000) ? 'Subtract the initial reading.' : null};
@@ -438,7 +439,7 @@ for (let i = 1; i <= 4; i++){
     wrong: v => close(v, netmL(2, i)) ? 'That is in mL. Convert to liters (÷ 1000).' : close(v, -netmL(2, i) / 1000) ? 'Final minus initial.' : null};
   CALC['n2_' + i] = {lab: `Moles of citric acid, Trial ${i} (mol)`, want: () => L.use('M1avg', avgM()) * L.use('v2_' + i, netmL(2, i) / 1000) / 3, sf: () => [Math.min(4, sfNet(2, i))],
     hints: () => ['mol citric acid = M NaOH × L NaOH × (1 mol H₃C₆H₅O₇ ÷ 3 mol NaOH). Use your average NaOH molarity from Part I.', `${cvv('M1avg')} mol/L × ${cvv('v2_' + i)} L × 1/3`],
-    wrong: v => { const w = CALC['n2_' + i].want(); return close(v, w * 3) ? 'That is moles of NaOH. Each citric acid reacts with 3 NaOH, so divide by 3.' : close(v, w * 9) ? 'Divide by 3; don’t multiply.' : close(v, w * 1.5) ? 'Citric acid has 3 acidic H’s, not 2.' : null; }};
+    wrong: v => { const w = CALC['n2_' + i].want(); return close(v, w * 3) ? 'That is moles of NaOH. Each citric acid reacts with 3 NaOH, so divide by 3.' : close(v, w * 9) ? 'Divide by 3. Do not multiply.' : close(v, w * 1.5) ? 'Citric acid has 3 acidic H’s, not 2.' : null; }};
   CALC['C_' + i] = {lab: `Molarity of citric acid in 6 Down, Trial ${i} (M)`, want: () => L.use('n2_' + i, CALC['n2_' + i].want()) / (V_SODA / 1000), sf: () => [Math.min(4, sfNet(2, i))],
     hints: () => ['M = mol citric acid ÷ L of soda.', `${cvv('n2_' + i)} mol ÷ 0.01000 L (10.00 mL of soda)`],
     wrong: v => { const w = CALC['C_' + i].want(); return close(v, w / 1000) ? 'Use liters: 10.00 mL = 0.01000 L.' : close(v, w / 10) ? 'The volume of soda is 10.00 mL = 0.01000 L.' : null; }};
@@ -448,8 +449,8 @@ const avgC = () => L.mean(idx(2).map(i => L.use('C_' + i, CALC['C_' + i].want())
 Object.assign(CALC, {
   M1avg: {lab: 'Average molarity of NaOH (M)', want: avgM, sf: () => [Math.min(4, ...idx(1).map(i => Math.min(4, sfNet(1, i))))], hints: () => ['Add the molarities of your trials and divide by the number of trials.', `(${idx(1).map(i => cvv('M1_' + i)).join(' + ')}) ÷ ${nK(1)}`]},
   Cavg: {lab: 'Average molarity of citric acid in 6 Down (M)', want: avgC, sf: () => [Math.min(4, ...idx(2).map(i => Math.min(4, sfNet(2, i))))], hints: () => ['Add the molarities of your trials and divide by the number of trials.', `(${idx(2).map(i => cvv('C_' + i)).join(' + ')}) ÷ ${nK(2)}`]},
-  C7: {lab: 'Average molarity of citric acid in 7 Up® (M)', want: () => L.use('Cavg', avgC()) / 10, sf: () => [CALC.Cavg.sf()[0]], hints: () => ['“6 Down” is about 10 times more concentrated in citric acid than 7 Up®, so divide by 10.', `${cvv('Cavg')} M ÷ 10`],
-    wrong: v => close(v, L.use('Cavg', avgC()) * 10) ? 'Divide by 10: 7 Up® is the less concentrated one.' : null},
+  C7: {lab: 'Average molarity of citric acid in 7 Up® (M)', want: () => L.use('Cavg', avgC()) / 10, sf: () => [CALC.Cavg.sf()[0]], hints: () => ['A liter of “6 Down” has about 10 times as much citric acid as a liter of 7 Up®. So divide by 10.', `${cvv('Cavg')} M ÷ 10`],
+    wrong: v => close(v, L.use('Cavg', avgC()) * 10) ? 'Divide by 10. 7 Up® is the less concentrated one.' : null},
   g7: {lab: 'Grams of citric acid in one 355-mL can of 7 Up® (g)', want: () => L.use('C7', L.use('Cavg', avgC()) / 10) * CAN_L * MM_CIT, sf: [3, 4],
     hints: () => ['mol = M × L, using 355 mL = 0.355 L. Then grams = mol × 192.12 g/mol.', `${cvv('C7')} mol/L × 0.355 L × 192.12 g/mol`],
     wrong: v => { const c = L.use('C7', 0); return close(v, c * 355 * MM_CIT) ? 'Convert 355 mL to liters (0.355 L).' : close(v, c * CAN_L) ? 'That is moles. Multiply by the molar mass of citric acid (192.12 g/mol).' : close(v, c * 10 * CAN_L * MM_CIT) ? 'Use the 7 Up® molarity (÷ 10), not 6 Down.' : null; }}});
@@ -460,7 +461,7 @@ const calcOpen = () => partDone(1) && partDone(2);
 const calcDone = () => calcOpen() && L.calcAll(allKeys());
 function renderCalc(el){ const n = allKeys().filter(L.cdone).length;
   const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded data. Don’t round in the middle; round each answer to the right number of significant figures. For small numbers you can use ×10ⁿ. <span class="pill">${n}/${allKeys().length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded data. Keep all the digits while you work. Round only the answer in each box, to the right number of significant figures. For small numbers you can use ×10ⁿ. <span class="pill">${n}/${allKeys().length}</span></p>
    <h3>Part I: Standardization</h3>${idx(1).map(i => g(`Trial ${i}: ${esc(tr(1, i).w.rec)} g, ${esc(tr(1, i).init)} → ${esc(tr(1, i).final)} mL`, ['n1_' + i, 'v1_' + i, 'M1_' + i])).join('')}
    ${L.calcAll(keys1()) ? g('Average', ['M1avg']) : fb('Finish every Part I trial to unlock the average.', 'info')}
    ${L.cdone('M1avg') ? `<h3>Part II: Determination</h3><p class="tip">NaOH concentration (from standardization): <b>${cvv('M1avg')} M</b>. Volume of soda: 10.00 mL.</p>${idx(2).map(i => g(`Trial ${i}: ${esc(tr(2, i).init)} → ${esc(tr(2, i).final)} mL`, ['v2_' + i, 'n2_' + i, 'C_' + i])).join('')}` : ''}
@@ -477,24 +478,26 @@ function trialRows(p){ return kept(p).slice(0, 4).map((t, i) => { const need = e
   return `<tr><td>Trial ${i + 1}</td><td>${need.toFixed(2)}</td><td>${net.toFixed(2)}</td><td>${(d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2)} mL (${Math.abs(d / env().drop) < 0.5 ? 'within half a drop' : 'about ' + Math.round(Math.abs(d / env().drop)) + ' drop' + (Math.round(Math.abs(d / env().drop)) === 1 ? '' : 's') + (d > 0 ? ' over' : ' under')})</td><td>${esc(t.end)}</td></tr>`; }).join(''); }
 function causes(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), out = [], all = [...K1, ...K2], has = (A, re) => A.filter(t => t.notes.some(n => re.test(n)));
   const dil = K => K.length ? (1 - L.mean(K.map(t => t.c)) / s.env.M) * 100 : 0;
-  if (b.na < 3) out.push(`<b>NaOH rinses: ${b.na} of 3.</b> Water left on the buret walls diluted your first fill of NaOH. Each refill mixed in fresh NaOH, so the dilution shrank: in your kept trials the NaOH was ${dil(K1).toFixed(2)} % weaker than the bottle in Part I and ${dil(K2).toFixed(2)} % weaker in Part II. Weaker NaOH in Part I means more volume and a low NaOH molarity. Because Part II used less-diluted NaOH than your Part I average describes, your citric acid comes out low by about the difference.`);
+  if (b.na < 3) out.push(`<b>NaOH rinses: ${b.na} of 3.</b> Water on the buret walls diluted your first fill of NaOH. Each refill added fresh NaOH, so the NaOH got less diluted each time. In Part I it was ${dil(K1).toFixed(2)} % weaker than the bottle. In Part II it was ${dil(K2).toFixed(2)} % weaker. Weaker NaOH in Part I took more volume, so your NaOH molarity came out low. Your NaOH in Part II was stronger than that number says. So your citric acid result is low.`);
   const bub = all.filter(t => t.bub > 0); bub.forEach(t => out.push(`<b>Air bubble</b> left the tip during ${t.p === 1 ? 'Part I' : 'Part II'} Trial ${kept(t.p).indexOf(t) + 1}: the reading dropped ${t.bub.toFixed(2)} mL more than the NaOH delivered, so that volume reads high${t.p === 1 ? ' and that NaOH molarity reads low (citric acid low)' : ' and that citric acid molarity reads high'}.`));
   if (b.bubble > 0 && b.filled) out.push('An air bubble is still in your buret tip. It never came out during a kept trial.');
   const off = (K, sign) => K.filter(t => sign * ((+t.final - +t.init) - eqMol(t, true) / t.c * 1000) > 1.5 * s.env.drop);
   const ov1 = off(K1, 1), ov2 = off(K2, 1), un1 = off(K1, -1), un2 = off(K2, -1), pl = a => `${a.length} trial${a.length > 1 ? 's' : ''}`;
-  if (ov1.length) out.push(`<b>Past the endpoint in Part I</b> (${pl(ov1)}): extra NaOH volume makes the NaOH molarity low, which carries into a low citric acid result.`);
-  if (un1.length) out.push(`<b>Stopped before the equivalence point in Part I</b> (${pl(un1)}): too little NaOH volume makes the NaOH molarity high, which carries into a high citric acid result.`);
-  if (ov2.length) out.push(`<b>Past the endpoint in Part II</b> (${pl(ov2)}): extra NaOH volume makes the citric acid high.`);
-  if (un2.length) out.push(`<b>Stopped early in Part II</b> (${pl(un2)}): too little NaOH volume makes the citric acid low.`);
-  const sp = has(K1, /spilled/); if (sp.length) out.push(`<b>Spilled crystals</b> (${sp.length} trial${sp.length > 1 ? 's' : ''}): the mass you recorded was more than what reached the flask, so the moles of NaOH you calculated were too big. NaOH molarity high, citric acid high.`);
-  const ts = has(K1, /Tared with some/); if (ts.length) out.push('<b>Tared with crystals on the paper:</b> the recorded mass was less than the real mass in the flask. NaOH molarity low.');
-  const ud = has(K1, /undissolved/); if (ud.length) out.push(`<b>Undissolved oxalic acid</b> (${ud.length} trial${ud.length > 1 ? 's' : ''}): acid still in the crystals cannot react yet, so the solution turns pink too early. Stopping there gives too little NaOH volume (NaOH molarity high). Swirl until it dissolves, and swirl and watch before you read the final volume.`);
-  const ns = has(all, /without swirling|before the flask was swirled/); if (ns.length) out.push(`<b>Not swirling</b> (${ns.length} trial${ns.length > 1 ? 's' : ''}): NaOH pooled where it landed and showed pink before the whole flask was ready, so the color was a poor guide.`);
-  const wp = has(all, /No white paper/); if (wp.length) out.push(`<b>No white paper</b> (${wp.length} trial${wp.length > 1 ? 's' : ''}): the first faint pink is harder to see, so those endpoints tend to run a little long.`);
-  const bl = has(K2, /Blew out/); if (bl.length) out.push(`<b>Blown-out pipet</b> (${bl.length} trial${bl.length > 1 ? 's' : ''}): extra soda went into the flask, so the citric acid reads high.`);
-  const wt = has(K2, /wet with DI/); if (wt.length) out.push('<b>Pipet not rinsed with soda</b>: water inside the pipet diluted the first sample, so that citric acid reads low.');
-  const pr = has(all, /eye not level/); if (pr.length) out.push(`<b>Parallax</b> in ${pr.length} trial${pr.length > 1 ? 's' : ''}: a reading taken above or below the meniscus is off by a few hundredths of a mL.`);
-  const dr = has(K1, /doors open/); if (dr.length) out.push(`<b>Balance doors open</b> (${dr.length} weighing${dr.length > 1 ? 's' : ''}): air currents make the last digit jump by a few tenths of a milligram.`);
+  if (ov1.length) out.push(`<b>Past the endpoint in Part I</b> (${pl(ov1)}). The NaOH volume was too big, so your NaOH molarity came out too low. Part II uses that molarity, so your citric acid result is low too.`);
+  if (un1.length) out.push(`<b>Stopped before the endpoint in Part I</b> (${pl(un1)}). The NaOH volume was too small, so your NaOH molarity came out too high. Part II uses that molarity, so your citric acid result is high too.`);
+  if (ov2.length) out.push(`<b>Past the endpoint in Part II</b> (${pl(ov2)}). The extra NaOH volume makes the citric acid result high.`);
+  if (un2.length) out.push(`<b>Stopped early in Part II</b> (${pl(un2)}). Too little NaOH volume makes the citric acid result low.`);
+  const sp = has(K1, /spilled/); if (sp.length) out.push(`<b>Spilled crystals</b> (${sp.length} trial${sp.length > 1 ? 's' : ''}). The mass you recorded was more than what reached the flask. So the moles of NaOH you calculated were too big. Your NaOH molarity came out high, and so did your citric acid.`);
+  const ts = has(K1, /Tared with some/); if (ts.length) out.push('<b>Tared with crystals on the paper.</b> The recorded mass was less than the real mass in the flask. So your NaOH molarity came out low.');
+  const ud = has(K1, /undissolved/); if (ud.length) out.push(`<b>Undissolved oxalic acid</b> (${ud.length} trial${ud.length > 1 ? 's' : ''}). Acid still in the crystals cannot react yet, so the solution turns pink too early. Stopping there gives too little NaOH volume, so your NaOH molarity came out high. Swirl until the solid dissolves. Swirl and watch before you read the final volume.`);
+  const ns = has(all, /without swirling|before the flask was swirled/); if (ns.length) out.push(`<b>Not swirling</b> (${ns.length} trial${ns.length > 1 ? 's' : ''}). The NaOH stayed where it landed and turned pink there first. The rest of the flask was not ready yet. So the pink came too early, and you could not trust it. Swirl after every addition.`);
+  const wp = has(all, /No white paper/); if (wp.length) out.push(`<b>No white paper</b> (${wp.length} trial${wp.length > 1 ? 's' : ''}). The first faint pink is harder to see, so those trials tend to use a little too much NaOH.`);
+  const bl = has(K2, /Blew out/); if (bl.length) out.push(`<b>Blown-out pipet</b> (${bl.length} trial${bl.length > 1 ? 's' : ''}). A volumetric pipet is made to leave its last drop in the tip (it is marked TD, “to deliver”). Blowing it out added extra soda, so the citric acid result is high.`);
+  const wt = has(K2, /wet with DI/); if (wt.length) out.push('<b>Pipet not rinsed with soda.</b> Water inside the pipet diluted the first sample, so that citric acid result is low.');
+  const pr = has(all, /eye not level/); if (pr.length) out.push(`<b>Parallax</b> in ${pr.length} trial${pr.length > 1 ? 's' : ''}. A reading taken with the eye above or below the meniscus is off by a few hundredths of a mL.`);
+  const mr = has(all, /a misread/); if (mr.length) out.push(`<b>Misread buret</b> in ${mr.length} trial${mr.length > 1 ? 's' : ''}. A recorded reading did not match where the meniscus was. The notes in your report list each one.`);
+  const lv = has(all, /Started with the buret level/); if (lv.length) out.push(`<b>Buret level outside 0–3 mL</b> at the start of ${lv.length} trial${lv.length > 1 ? 's' : ''}. Above the 0.00 mark there is no scale, so the reading cannot be right. A low start can run out of scale before the endpoint.`);
+  const dr = has(K1, /doors open/); if (dr.length) out.push(`<b>Balance doors open</b> (${dr.length} weighing${dr.length > 1 ? 's' : ''}). Moving air makes the last digit jump by a few tenths of a milligram.`);
   return out; }
 function detHTML(){ const v = S().calc.v, T = trueVals();
   const row = (l, k, tv, unit) => { const y = L.readNum(v[k]).v; return `<tr><td>${l}</td><td>${L.cv(k)} ${unit}</td><td>${sfmt(tv, 4)} ${unit}</td><td>${isFinite(y) ? sgn(pct(y, tv)) : '—'}</td></tr>`; };
@@ -504,12 +507,15 @@ function detHTML(){ const v = S().calc.v, T = trueVals();
    <h3>Trial by trial</h3><p class="tip">“Needed” is the NaOH that exactly reacted with the acid in that flask (the equivalence point).</p>
    <div class="tablewrap"><table class="t"><tr><th>Part I</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(1)}
    <tr><th>Part II</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(2)}</table></div>
-   <h3>What moved your numbers</h3>${C.length ? `<ul>${C.map(c => `<li>${c}</li>`).join('')}</ul>` : '<p>Nothing stood out: careful technique. The small differences that are left come from reading the buret and judging the faint pink, about one drop (0.05 mL) per trial.</p>'}`; }
+   <h3>What moved your numbers</h3>${C.length ? `<ul>${C.map(c => `<li>${c}</li>`).join('')}</ul>` : '<p>Nothing stood out. The small differences that are left come from reading the buret and judging the faint pink. In real labs that is about one or two drops (0.05 to 0.1 mL) per trial.</p>'}
+   <details class="panel"><summary><b>📈 Titration curves for your kept trials</b></summary><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>${[1, 2].map(p => kept(p).slice(0, 4).map((t, i) => `<h4 style="margin:8px 0 0">${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</h4>${curveSVG(t)}`).join('')).join('')}</details>`; }
 function techList(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), all = [...K1, ...K2], L2 = [], chk = (ok, good, bad) => L2.push([!!ok, ok ? good : bad]), n = f => all.filter(f).length;
   chk(b.di >= 3 && b.na >= 3, 'Buret rinsed 3× with DI water and 3× with NaOH', `Buret rinses: ${b.di}× DI water, ${b.na}× NaOH`);
   chk(!s.notes.some(x => /air bubble was left/.test(x)) && !all.some(t => t.bub > 0), 'Air bubble cleared from the buret tip', 'Air bubble left in the buret tip');
-  const fp = n(t => t.end === 'faint pink'); chk(fp === all.length, `All ${all.length} endpoints faint pink`, `${fp} of ${all.length} endpoints faint pink`);
+  const fp = n(t => t.end === 'faint pink'); chk(fp === all.length, `All ${all.length} kept trials ended faint pink`, `${fp} of ${all.length} kept trials ended faint pink`);
   const sw = n(t => t.notes.some(x => /without swirling|before the flask was swirled/.test(x))); chk(!sw, 'Swirled while adding NaOH', `Did not swirl in ${sw} trial(s)`);
+  const mr = n(t => t.notes.some(x => /a misread/.test(x))); chk(!mr, 'Buret readings match the scale', `A buret reading did not match the scale in ${mr} trial(s)`);
+  const lv = n(t => t.notes.some(x => /Started with the buret level/.test(x))); chk(!lv, 'Every trial started between 0 and 3 mL', `Started outside 0–3 mL in ${lv} trial(s)`);
   const wp = n(t => !t.white); chk(!wp, 'White paper under every flask', `No white paper in ${wp} trial(s)`);
   const ud = K1.filter(t => !t.dissolved).length; chk(!ud, 'Oxalic acid dissolved before titrating', `Crystals undissolved at the start in ${ud} trial(s)`);
   const sp = K1.filter(t => t.notes.some(x => /spilled/.test(x))).length; chk(!sp, 'No spills when pouring the solid', `Spilled crystals in ${sp} trial(s)`);
@@ -549,7 +555,7 @@ function calcHTML(){ const c1 = tcols(1), c2 = tcols(2), hd = c => c.map(i => `<
    <h2>Additional Calculations</h2><table><tr><td>Average Molarity in 7 Up® Soda (M)</td><td>${cv('C7')}${SA('C7')}</td></tr><tr><td>Grams Citric Acid in one can of 7 Up® (355 mL)</td><td>${cv('g7')} g${SA('g7')}</td></tr></table>
    <h2>Calculations for Part II: Determination (Trial 1)</h2><p>Net Volume NaOH used: (${esc(u1.final)} mL − ${esc(u1.init)} mL) × (1 L ÷ 1000 mL) = <b>${cv('v2_1')} L</b><br>
    Moles of citric acid: ${cv('v2_1')} L × ${cv('M1avg')} mol NaOH/L × (1 mol H₃C₆H₅O₇ ÷ 3 mol NaOH) = <b>${cv('n2_1')} mol</b><br>
-   Molarity of citric acid in 6 Down: ${cv('n2_1')} mol ÷ 0.01000 L = <b>${cv('C_1')} M</b><br>Molarity of citric acid in 7 Up®: ${cv('Cavg')} M ÷ 10 = <b>${cv('C7')} M</b> (“6 Down” is about 10 times more concentrated than 7 Up®)<br>
+   Molarity of citric acid in 6 Down: ${cv('n2_1')} mol ÷ 0.01000 L = <b>${cv('C_1')} M</b><br>Molarity of citric acid in 7 Up®: ${cv('Cavg')} M ÷ 10 = <b>${cv('C7')} M</b> (a liter of “6 Down” has about 10 times as much citric acid as a liter of 7 Up®)<br>
    Grams citric acid in one can: ${cv('C7')} mol/L × 0.355 L × 192.12 g/mol = <b>${cv('g7')} g</b></p></section>
   <section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>`; }
 
@@ -568,10 +574,12 @@ L.start({id: '12b', code: 'Exp 12b', title: 'Determination of Citric Acid in Sod
     payload: () => ({env: S().env, bur: S().bur, p1: S().p1.trials, p2: S().p2.trials, calc: S().calc.v, as: S().calc.as, notes: S().notes, technique: techList()})},
   refs: `<div class="ref"><b>Reactions</b><br>H₂C₂O₄ + 2 NaOH → Na₂C₂O₄ + 2 H₂O<br>H₃C₆H₅O₇ + 3 NaOH → Na₃C₆H₅O₇ + 3 H₂O</div>
    <div class="ref"><b>Molar masses</b><table><tr><td>H</td><td>1.008</td></tr><tr><td>C</td><td>12.01</td></tr><tr><td>O</td><td>16.00</td></tr><tr><td>Citric acid H₃C₆H₅O₇</td><td>192.12 g/mol</td></tr></table></div>
-   <div class="ref"><b>Reading a buret</b><br>0.00 is at the top; numbers increase downward. Small lines are 0.1 mL, so record 2 decimal places. Net volume = final − initial.</div>
-   <div class="ref"><b>Endpoint</b><br>Phenolphthalein is colorless in acid and pink in base. Stop at the first faint pink that lasts. Bright pink means you overshot: redo that trial.</div>
-   <div class="ref"><b>Soda</b><br>Sample: 10.00 mL (volumetric pipet). “6 Down” is about 10 times more concentrated in citric acid than 7 Up®. One can = 355 mL.</div>`,
-  sources: '<p>Procedure and report follow Exp 12b in the FCC CHEM 3A Lab Manual (Fall 2026). Each bench gets its own NaOH molarity (0.096–0.102 M) and soda concentration. The buret keeps track of the NaOH concentration inside it (rinsing matters), phenolphthalein’s shade follows the excess hydroxide in the flask, and the curve comes from the real acid dissociation constants of oxalic and citric acid.</p>',
+   <div class="ref"><b>Reading a buret</b><br>0.00 is at the top. The numbers get bigger going down. Small lines are 0.1 mL, so record 2 decimal places. Net volume = final − initial.</div>
+   <div class="ref"><b>Endpoint</b><br>Phenolphthalein is colorless in acid and pink in base. The endpoint is the first faint pink that stays. If the flask turns bright pink, you added too much NaOH. Redo that trial.</div>
+   <div class="ref"><b>Soda</b><br>Sample: 10.00 mL (volumetric pipet). A liter of “6 Down” has about 10 times as much citric acid as a liter of 7 Up®. One can = 355 mL.</div>`,
+  sources: '<p>This lab follows Exp 12b in the FCC CHEM 3A Lab Manual. Your NaOH and your soda are a little different from your classmates’. How you rinse the buret, swirl, and judge the pink changes your results, just like at a real bench. The Lab detective shows what happened after you finish the calculations.</p>',
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Acid dissociation constants of oxalic and citric acid (for the titration curve): standard values, as listed in general chemistry references.', '7 Up® is a trademark of its owner. It is named here only to identify the soda. “6 Down” is the manual’s made-up name for the class soda sample.'],
   videos: [{id: 'Ca7o0AjwhcY', title: 'Acid-base titration stoichiometry: finding molarity (Dr. Dan)'}, {id: 'auELinUz1R4', title: 'Solution stoichiometry (Dr. Dan)'}]});
 
 /* ---------------- self test ---------------- */
@@ -603,6 +611,16 @@ window.selfTest = () => { const out = [];
     t2.pip.vol = 10.03; const hi = eqMol(t2, true, E); t2.pip.vol = 10; t2.pip.dil = 0.98; const lo = eqMol(t2, true, E); t2.pip.dil = 1; const mid = eqMol(t2, true, E);
     if (!(hi > mid && lo < mid)) out.push('pipet directions');
   }
+  /* endpoint offset: mean about 0.04 mL, spread about 0.1 mL, inside the cut-offs */
+  { const e = [...Array(600)].map(endOffset), m = L.mean(e), sd = L.stdev(e); if (Math.abs(m - 0.04) > 0.02 || sd < 0.07 || sd > 0.12 || Math.min(...e) < -0.12 || Math.max(...e) > 0.28) out.push('endpoint offset ' + m.toFixed(3) + ' ' + sd.toFixed(3)); }
+  /* careful bench (rinsed, drop by drop to the first lasting pink, eye-level readings): citric acid within 2.5 % of the bench's true value,
+     NaOH trials inside the class range 0.083-0.103 M (MOM FA26/SU26 p10-p90) */
+  for (let k = 0; k < 40; k++){ const E = fresh().env, rd = R => +(R + gauss() * 0.008).toFixed(2);
+    const run = t => { const eq = eqMol(t, true, E) / t.c * 1000; t.added = 0; t.mol = 0; addNaOH(t, eq - 1 - rnd(0, 1)); let i = 0; while (look(t, E).k === 0 && i++ < 200) addNaOH(t, E.drop); const R0 = rnd(0.3, 2.8); return rd(R0 + t.added) - rd(R0); };
+    const Ms = [0, 1, 2].map(() => { const m = +rnd(0.1, 0.12).toFixed(4), t = newTrialT(1); Object.assign(t, {water: 10, ind: 2, c: E.M, eo: endOffset()}); t.w.solid = m; return 2 * m / MM_OX / (run(t) / 1000); });
+    if (Ms.some(M => M < 0.083 || M > 0.103)) out.push('careful NaOH outside the class range');
+    const Ma = L.mean(Ms), C = L.mean([0, 1, 2].map(() => { const t = newTrialT(2); Object.assign(t, {ind: 2, c: E.M, eo: endOffset()}); t.pip.vol = E.pip; return Ma * run(t) / 1000 / 3 / (V_SODA / 1000); }));
+    if (Math.abs(C / E.C6 - 1) > 0.025) out.push('careful citric acid off by ' + ((C / E.C6 - 1) * 100).toFixed(1) + ' %'); }
   return out.length ? [...new Set(out)] : 'OK'; };
 function newTrialT(p){ return {p, w: {solid: 0, lost: 0}, water: 0, dissolved: true, undiss0: 0, ind: 0, white: true, pip: {vol: 0, dil: 1}, c: 0, added: 0, mol: 0, eo: 0, swirlT: 0}; }
 </script>

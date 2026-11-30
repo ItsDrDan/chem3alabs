@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 0a Lab Exploration · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 0a: find 20 pieces of lab equipment, practice with a buret, and make a stock solution and a dilution with volumetric glassware.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 0a Lab Exploration (FCC CHEM 3A Lab Manual, department edition). Part 1 scavenger hunt (20 items); Part 2 buret
      (fill, flush, read, deliver ~5 mL, dropwise ~1 mL, half drop); Part 3 NaCl stock in a 50-mL volumetric flask and a
      10.00 mL -> 50 mL dilution. Physics: buret column level tracks every bit of liquid (air bubble in the tip, funnel drips),
@@ -22,7 +23,6 @@
 .valve{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:4px 0 2px}.valve small{font-weight:700;color:var(--muted);font-size:12.5px}
 .valve input{width:100%;height:44px;accent-color:var(--teal)}.vtx{font-weight:800;margin:0 0 4px}
 .scock{position:absolute;cursor:ew-resize;touch-action:none;border-radius:10px}.scock:hover,.scock.on{outline:2px solid rgba(15,118,110,.75);background:rgba(15,118,110,.07)}
-@media(max-width:900px){.bench.titr .scene{position:sticky;top:0;z-index:3}.bench.titr .scene svg{max-height:34vh}}
 .hold[aria-pressed="true"]{background:#d9f2ee;box-shadow:inset 0 0 0 3px var(--teal)}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid #0003}
 .live{font-weight:700;margin:6px 0 0}
@@ -30,7 +30,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -69,7 +69,7 @@ const ITEMS = [
   art: k => `${k.hose('M27 86 Q16 86 8 92')}${k.burner(50, 92, {lit: true, h: 30, w: 13})}`},
  {id: 'fun', name: 'Funnel', use: 'guides liquid into a narrow opening without spilling.', look: 'wide glass cone that narrows into a short stem',
   art: k => `${k.glass('M14 14 H86 L56 52 V92 H44 V52 Z', {sw: 2})}${k.rim(14, 86, 14, {sw: 3})}<path d="M24 19 L44 44" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>${k.hl(46.5, 56, 88, 1.6)}`},
- {id: 'wb', name: 'Wash bottle', use: 'squirts DI water for rinsing and for filling to a mark.', look: 'soft plastic squeeze bottle with a bent spout tube',
+ {id: 'wb', name: 'Wash bottle', use: 'squirts DI water (deionized water: very pure water with the ions taken out). Use it for rinsing and for filling to a mark.', look: 'soft plastic squeeze bottle with a bent spout tube',
   art: k => `${k.washBottle(28, 16)}`},
  {id: 'ct', name: 'Crucible tongs', use: 'pick up hot crucibles and other small hot items.', look: 'two long metal arms crossed at a hinge with curved tips',
   art: k => `<path d="M18 92 L52 40 Q57 28 49 16 Q45 10 38 13" fill="none" stroke="#4d5864" stroke-width="4.6" stroke-linecap="round"/><path d="M82 92 L48 40 Q43 28 51 16 Q55 10 62 13" fill="none" stroke="#5f6b78" stroke-width="4.6" stroke-linecap="round"/><path d="M19 90 L50 42 M81 90 L50 42" stroke="#dfe5ea" stroke-width="1.2" stroke-linecap="round" opacity=".9"/><circle cx="50" cy="43" r="5" fill="${k.metalV()}" stroke="#2b333b" stroke-width="1.4"/>`},
@@ -83,7 +83,7 @@ const ITEMS = [
   art: k => `<rect x="28" y="18" width="22" height="64" rx="3" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.6"/><path d="M39 22 V78" stroke="#4d5864" stroke-width="2.5"/><rect x="44" y="40" width="46" height="20" rx="3" fill="${k.metalV()}" stroke="#5d6874" stroke-width="1.6"/><path d="M50 50 H86" stroke="#4d5864" stroke-width="2.5"/><path d="M39 18 V7 M31 7 H47" stroke="#2b333b" stroke-width="4.5" stroke-linecap="round"/><path d="M70 60 V73 M62 73 H78" stroke="#2b333b" stroke-width="4.5" stroke-linecap="round"/>`}];
 const IT = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 const nm = it => /^(Bunsen|Erlenmeyer)/.test(it.name) ? it.name : it.name[0].toLowerCase() + it.name.slice(1);
-const icon = it => { const k = Art.kit(), body = it.art(k); return `<svg viewBox="0 0 100 100" aria-hidden="true">${k.defs()}${body}</svg>`; };
+const icon = it => { const k = Art.kit(), body = it.art(k).replace(/<text[\s\S]*?<\/text>/g, ''); /* no visible text inside the icon: the button's name is the description */ return `<svg viewBox="0 0 100 100" aria-hidden="true">${k.defs()}${body}</svg>`; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------------- colors ---------------- */
@@ -95,11 +95,13 @@ const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((v, 
 /* R = true position of the bottom of the meniscus on the buret scale (mL). Liquid leaving the tip lowers the column;
    an air bubble trapped in the tip comes out during the first fast flow (the column drops more than the liquid delivered);
    a funnel left on top drains a few drops into the buret after the initial reading (the column rises). */
+/* scale factor: a Class A 50-mL buret is within ±0.05 mL (ASTM E287), so each buret's lines are off by up to 0.1 % (env.bcal) */
+const BK = () => 1 + ((L.S && S().env && S().env.bcal) || 0);
 function outflow(B, dv, fast){ let drop = dv, popped = false;
   if (fast && B.bubble > 0){ drop += B.bubble; B.popped = B.bubble; B.bubble = 0; popped = true; }
   if (B.funnel && !B.dripped){ B.R -= B.drip; B.dripped = true; }
-  B.R += drop; B.toFlask += dv; return popped; }
-function tipGrow(B, dv){ if (B.funnel && !B.dripped){ B.R -= B.drip; B.dripped = true; } B.R += dv; B.tip += dv; }
+  B.R += drop * BK(); B.toFlask += dv; return popped; }
+function tipGrow(B, dv){ if (B.funnel && !B.dripped){ B.R -= B.drip; B.dripped = true; } B.R += dv * BK(); B.tip += dv; }
 function tipIn(B){ B.toFlask += B.tip; B.tip = 0; }
 
 /* ---------------- salt transfer ---------------- */
@@ -110,36 +112,26 @@ const BST = ['color', 'fill', 'funnel', 'flush', 'adjust', 'init', 'cyl', 'xfer'
 const FST = ['empty', 'salt', 'wet', 'pour', 'rinse', 'color', 'mark', 'inv', 'full', 'pip', 'mark2', 'inv2', 'cmp', 'done'];
 const fresh = () => ({
   env: {mF1: +rnd(57.5, 67.0).toFixed(4), /* 50-mL volumetric flask + stopper: class data 57.9-66.8 g (MOM FA26/SU26) */ mBk: +rnd(29.5, 33.8).toFixed(4), fA: +(50 + rnd(-0.04, 0.04)).toFixed(3), fB: +(50 + rnd(-0.04, 0.04)).toFixed(3),
-        pip: +(10 + rnd(-0.015, 0.015)).toFixed(3), drop: +rnd(0.045, 0.055).toFixed(4)},
+        pip: +(10 + rnd(-0.015, 0.015)).toFixed(3), drop: +rnd(0.045, 0.055).toFixed(4), bcal: +rnd(-0.001, 0.001).toFixed(5)},
   H: {order: shuffle(ITEMS.map(x => x.id)), shelf: shuffle(ITEMS.map(x => x.id)), found: [], miss: 0, missBy: {}},
   B: {st: 'color', bc: '', open: Math.random() < 0.5, pours: 0, R: null, bubble: 0, popped: 0, funnel: false, drip: 0, dripped: false, toFlask: 0, tip: 0,
       init: '', Ri: null, cyl: 0, cylRec: '', inFlask: 0, fc: '', five: 0, drops: 0, half: 0, halfFell: 0, final: '', Rf: null, spill: false},
-  F: {st: 'empty', empty: '', salt: 0, saltRec: '', wet: false, vol: 0, left: 0, rinses: 0, direct: 0, swirled: false, color: false, near: false, level: null, inverts: 0, mixed: true,
-      full: '', pip: 'empty', plev: 0, blown: false, deliv: 0, near2: false, level2: null, inverts2: 0, cmp: '', cmpTries: 0}});
+  F: {st: 'empty', empty: '', salt: 0, saltRec: '', wet: false, vol: 0, left: 0, rinses: 0, direct: 0, swirled: false, color: false, near: false, level: null, inverts: 0, mixed: true, mix: 1,
+      full: '', pip: 'empty', plev: 0, blown: false, deliv: 0, near2: false, level2: null, inverts2: 0, mixed2: true, cmp: '', cmpK: ''}});
 
 const bIdx = () => BST.indexOf(S().B.st), fIdx = () => FST.indexOf(S().F.st);
 const bPast = x => bIdx() > BST.indexOf(x), fPast = x => fIdx() > FST.indexOf(x);
 function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol class="steps">${list.map(([ok, t], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${t}</li>`).join('')}</ol>`; }
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 
-/* ---------------- press-and-hold (stopcock) ---------------- */
-let HOLD = null;
-function stopHold(){ if (!HOLD) return; const H0 = HOLD, {btn, h, id} = H0; HOLD = null; clearInterval(id); const dt = Math.min(0.2, (performance.now() - H0.last) / 1000); if (dt > 0) h.tick(dt); btn.setAttribute('aria-pressed', 'false'); h.stop(); }
-function wireHold(btn, h){ if (!btn) return;
-  const start = () => { if (HOLD) return; btn.setAttribute('aria-pressed', 'true'); if (h.start) h.start();
-    const H0 = HOLD = {btn, h, last: performance.now(), id: 0}; H0.id = setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - H0.last) / 1000); H0.last = t; h.tick(dt); }, 50); };
-  btn.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); /* stops the iOS long-press gesture, which otherwise eats the next tap */
-  btn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} start(); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
-  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
-  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
-  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault()); btn.onclick = e => e.preventDefault(); }
-window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
+/* press-and-hold buttons (stopcock, inverting a flask) use the shared Lab.hold: pointer, touch, held Space/Enter, and a plain
+   click (screen reader, Voice Control, Switch Control) counts as a 0.3 s hold */
+const HOLDTIP = 'Press and hold (or hold Space or Enter).';
 
 /* =============== Station 1: scavenger hunt =============== */
 const huntDone = () => S().H.found.length >= ITEMS.length;
 function renderHunt(el){ const H = S().H; const target = H.order.find(id => !H.found.includes(id));
-  el.innerHTML = `<h2>🔎 Scavenger hunt</h2><p class="tip">Find each item on the lab shelf. These are the 20 pieces of equipment from the Equipment List page of your lab manual.</p>
+  el.innerHTML = `<h2>🔎 Scavenger hunt</h2><p class="tip">Find each item on the lab shelf. Your lab manual lists all 20 of them, so you will use them all semester.</p>
    <div class="findbar">${target ? `<span class="big">Find the ${esc(nm(IT[target]))}.</span>` : '<span class="big">✓ All 20 found.</span>'}<span class="pill">${H.found.length}/20 found</span><span class="pill ${H.miss ? 'warn' : ''}">${H.miss} wrong pick${H.miss === 1 ? '' : 's'}</span></div>
    ${L.obsHTML('Tap the drawing that matches the name.')}
    <div class="shelf" role="group" aria-label="Lab shelf with 20 pieces of equipment">${H.shelf.map((id, i) => { const it = IT[id], f = H.found.includes(id);
@@ -200,7 +192,7 @@ const vRate = v => { const p = v / 100; if (p < 0.06) return {k: 'closed'}; if (
 const vText = v => { const R = vRate(v); return R.k === 'closed' ? 'Closed' : R.k === 'drops' ? `Dripping: about ${R.per < 1 ? 'one drop every ' + (1 / R.per).toFixed(1) + ' s' : (Math.round(R.per) === 1 ? 'one drop' : Math.round(R.per) + ' drops') + ' each second'}` : R.mL > 0.65 ? 'Wide open: a fast stream' : 'Open: a steady stream'; };
 const valveHTML = () => `<div class="grp">Stopcock: turn it (drag the slider, or drag the stopcock in the picture)</div>
   <div class="valve"><small>Closed</small><input type="range" id="valve" min="0" max="100" step="1" value="${VALVE}" aria-label="Stopcock: how far it is turned open" aria-valuetext="${esc(vText(VALVE))}"><small>Wide open</small></div>
-  <p class="vtx" id="vtx" aria-live="polite">${esc(vText(VALVE))}</p>`;
+  <p class="vtx" id="vtx">${esc(vText(VALVE))}</p>`;
 /* each step decides what the flow means: onFlow(dv mL, stream?) and onDrop() when a drop falls; onClose() when the valve is turned shut */
 function wireValve(B, e, h){ const vi = $('valve'); if (!vi) return;
   const set = v => { const was = VALVE; VALVE = clamp(Math.round(v), 0, 100); if (+vi.value !== VALVE) vi.value = VALVE; vi.setAttribute('aria-valuetext', vText(VALVE)); const vt = $('vtx'); if (vt) vt.textContent = vText(VALVE);
@@ -222,7 +214,10 @@ function wireValve(B, e, h){ const vi = $('valve'); if (!vi) return;
   hz.onpointerup = hz.onpointercancel = () => { d0 = null; hz.classList.remove('on'); save(); }; hz.onlostpointercapture = () => { if (d0){ d0 = null; hz.classList.remove('on'); save(); } };
   hz.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, {passive: false}); }
 const about = v => (Math.round(v * 2) / 2).toFixed(1).replace(/\.0$/, '');
-const soFar = v => v < 0.25 ? 'Added so far: just a few drops' : 'Added so far: about ' + about(v) + ' mL';
+/* 🗣 neutral words for the buret and the cylinder (position only, no verdict); every use is logged on the report */
+function buretWords(){ const B = S().B; if (B.R == null) return 'The buret is empty.';
+  return L.posWords(clamp(B.R, 0, 50), {minor: 0.1, unit: 'mL', down: true}).replace('The bottom of the curved surface', 'In the buret, the bottom of the curved surface') + (B.bubble > 0 ? ' An air bubble sits in the tip.' : '') + (B.tip > 0 ? ' A drop hangs from the tip.' : ''); }
+const cylWords = () => S().B.cyl > 0 ? L.posWords(S().B.cyl, {minor: 1, unit: 'mL'}).replace('The bottom of the curved surface', 'In the graduated cylinder, the bottom of the curved surface') : 'The graduated cylinder is empty.';
 
 function buretNotebook(){ const B = S().B; const c = v => esc(v || '');
   return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table class="t"><tr><th>Part 2: Using a buret</th><th>mL</th></tr>
@@ -230,7 +225,7 @@ function buretNotebook(){ const B = S().B; const c = v => esc(v || '');
   <tr><td>Skill check: adding dropwise</td><td>${bPast('drop') ? B.drops + ' drops' : ''}</td></tr><tr><td>Skill check: partial drop</td><td>${bPast('rinse') ? 'done' : ''}</td></tr></table></div></div>`; }
 
 function renderBuret(el){ const s = S(), B = s.B, e = s.env; const st = B.st;
-  const steps = [[bPast('color'), 'Make colored water: about 30 mL of DI water + 1 drop of food coloring.'], [bPast('fill'), 'Check that the stopcock is closed. Fill the buret through a funnel.'],
+  const steps = [[bPast('color'), 'Make colored water: about 30 mL of DI water (very pure water) + 1 drop of food coloring.'], [bPast('fill'), 'Check that the stopcock is closed. Fill the buret through a funnel.'],
     [bPast('adjust'), 'Remove the funnel and flush the air out of the tip over a waste beaker. The level must sit between 0 and 10 mL.'], [bPast('init'), 'Read the initial buret reading.'],
     [bPast('cyl'), 'Measure 20 to 30 mL of DI water in the 100-mL graduated cylinder and read it.'], [bPast('fcolor'), 'Pour it into an Erlenmeyer flask and add a different color.'],
     [bPast('five'), 'Open the stopcock all the way and add about 5 mL while swirling.'], [bPast('drop'), 'Skill check: add about 1 mL dropwise.'],
@@ -239,87 +234,94 @@ function renderBuret(el){ const s = S(), B = s.B, e = s.env; const st = B.st;
   const cock = `<p class="tip">Stopcock: <b>${B.open ? 'open' : 'closed'}</b> (handle ${B.open ? 'points along the buret' : 'is across the buret'}).</p>`;
   let ctl = '';
   if (st === 'color') ctl = `<div class="grp">Pick a food coloring for the buret water</div>${colorBtns('bcl')}`;
-  else if (st === 'fill') ctl = `${cock}<div class="btnrow"><button class="btn ${B.open ? 'go' : ''}" id="cockT">${B.open ? 'Close the stopcock' : 'Open the stopcock'}</button>
-     <button class="btn ${B.open ? '' : 'go'}" id="pour">${B.pours ? 'Mix more colored water and pour some in' : 'Pour the colored water in through the funnel'}</button></div>`;
-  else if (st === 'funnel') ctl = `<div class="btnrow"><button class="btn go" id="fOff">Remove the funnel</button><button class="btn" id="fLeave">Leave the funnel on and go on</button></div>`;
-  else if (st === 'flush') ctl = `<div class="btnrow"><button class="btn go" id="flush">Open the stopcock briefly over the waste beaker</button><button class="btn" id="noflush">Skip it: the tip looks fine</button></div>`;
+  else if (st === 'fill') ctl = `${cock}<div class="btnrow"><button class="btn" id="cockT">${B.open ? 'Close the stopcock' : 'Open the stopcock'}</button>
+     <button class="btn" id="pour">${B.pours ? 'Mix more colored water and pour some in' : 'Pour the colored water in through the funnel'}</button></div>`;
+  else if (st === 'funnel') ctl = `<div class="btnrow"><button class="btn" id="fOff">Remove the funnel</button><button class="btn" id="fLeave">Go on to the tip</button></div>`;
+  else if (st === 'flush') ctl = `<div class="btnrow"><button class="btn" id="flush">Open the stopcock briefly over the waste beaker</button><button class="btn" id="noflush">Go on to the reading</button></div>`;
   else if (st === 'adjust') ctl = `<div class="btnrow">${B.R <= 0.05 ? `<button class="btn go" id="drain">Drain a little into the waste beaker</button>` : `<button class="btn go" id="addm">Add a little more colored water</button>`}</div>`;
   else if (st === 'init') ctl = `<div class="btnrow"><button class="btn go" id="rdI">🔍 Read the initial buret reading</button></div><p class="tip">Use the black card to make the bottom of the meniscus stand out.</p>`;
-  else if (st === 'cyl') ctl = `<div class="grp">100-mL graduated cylinder (target 20 to 30 mL)</div><div class="btnrow"><button class="btn ${B.cyl < 17 ? 'go' : ''}" id="cP">Pour in DI water</button><button class="btn ${B.cyl >= 17 && B.cyl < 20 ? 'go' : ''}" id="cD">Add some with a transfer pipet</button><button class="btn ${B.cyl > 30 ? 'go' : ''}" id="cB" ${B.cyl > 0 ? '' : 'disabled'}>Pour a little back</button></div>
-     <div class="btnrow"><button class="btn ${B.cyl >= 20 && B.cyl <= 30 ? 'go' : ''}" id="rdC" ${B.cyl > 0 ? '' : 'disabled'}>🔍 Read the graduated cylinder</button></div>`;
+  else if (st === 'cyl') ctl = `<div class="grp">100-mL graduated cylinder (the procedure asks for 20 to 30 mL)</div><div class="btnrow"><button class="btn" id="cP">Pour in DI water</button><button class="btn" id="cD">Add some with a transfer pipet</button><button class="btn" id="cB" ${B.cyl > 0 ? '' : 'disabled'}>Pour a little back</button></div>
+     <div class="btnrow"><button class="btn" id="rdC" ${B.cyl > 0 ? '' : 'disabled'}>🔍 Read the graduated cylinder</button>${L.descBtn('cylinder', 'Describe the cylinder in words')}</div>`;
   else if (st === 'xfer') ctl = `<div class="btnrow"><button class="btn go" id="xf">Pour the water into a clean Erlenmeyer flask</button></div>`;
   else if (st === 'fcolor') ctl = `<div class="grp">Add 1 drop of a different color to the flask</div>${colorBtns('fcl', B.bc)}`;
-  else if (st === 'five') ctl = `<p class="tip">Open the stopcock all the way and add about 5 mL while swirling, then close it.</p>${valveHTML()}
-     <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn ${VALVE ? '' : 'go'} hold" id="hold" aria-pressed="false">Hold: stopcock wide open</button></div><p class="live" id="live">${B.five ? soFar(B.five) : ''}</p>
-     <div class="btnrow"><button class="btn ${B.five >= 4 ? 'go' : ''}" id="d5" ${B.five > 0 ? '' : 'disabled'}>Done: about 5 mL added</button></div>`;
+  else if (st === 'five') ctl = `<p class="tip">Open the stopcock all the way and add about 5 mL while you swirl. Then close it. Watch the level in the buret to judge how much went in.</p>${valveHTML()}
+     <div class="grp">Or press and hold this button (or hold Space or Enter)</div><div class="btnrow"><button class="btn hold" id="hold" aria-pressed="false">Hold: stopcock wide open</button>${L.descBtn('buret', 'Describe the buret in words')}</div><p class="live" id="live"></p>
+     <div class="btnrow"><button class="btn" id="d5" ${B.five > 0 ? '' : 'disabled'}>Done: about 5 mL added</button></div>`;
   else if (st === 'drop') ctl = `<p class="tip">Skill check 1. Open the stopcock just barely, so the water comes out one drop at a time. Add about 1 mL (about 20 drops), then close it.</p>${valveHTML()}
-     <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn ${VALVE ? '' : 'go'} hold" id="hold" aria-pressed="false">Hold: stopcock barely open</button></div><p class="live" id="live" aria-live="polite">Drops: ${B.drops}</p>
+     <div class="grp">Or press and hold this button (or hold Space or Enter)</div><div class="btnrow"><button class="btn hold" id="hold" aria-pressed="false">Hold: stopcock barely open</button>${L.descBtn('buret', 'Describe the buret in words')}</div><p class="live" id="live">Drops: ${B.drops}</p>
      <div class="btnrow"><button class="btn" id="d1" ${B.drops ? '' : 'disabled'}>Done: about 1 mL added</button></div>`;
   else if (st === 'half') ctl = `<p class="tip">Skill check 2. Open the stopcock a crack. A drop grows on the tip. Close it when the drop is about <b>half</b> size, before it falls.</p>${valveHTML()}
-     <div class="grp">Or press and hold</div><div class="btnrow"><button class="btn ${VALVE ? '' : 'go'} hold" id="hold" aria-pressed="false">Hold: open a crack</button></div><p class="live" id="live"></p>`;
+     <div class="grp">Or press and hold this button (or hold Space or Enter)</div><div class="btnrow"><button class="btn hold" id="hold" aria-pressed="false">Hold: open a crack</button>${L.descBtn('buret', 'Describe the buret in words')}</div><p class="live" id="live"></p>`;
   else if (st === 'rinse') ctl = `<div class="btnrow"><button class="btn go" id="rin">Rinse the hanging drop into the flask with the wash bottle</button></div>`;
   else if (st === 'final') ctl = `<div class="btnrow"><button class="btn go" id="rdF">🔍 Read the final buret reading</button></div>`;
   el.innerHTML = `<h2>🧪 Using a buret</h2><p class="tip">Practice reading and controlling a buret. Read the bottom of the meniscus at eye level, one digit past the 0.1 mL lines.</p>
-   <div class="bench${['five', 'drop', 'half'].includes(st) ? ' titr' : ''}"><div class="scene" id="scn">${buretSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+   <div class="bench${['five', 'drop', 'half'].includes(st) ? ' titr' : ''}"><div class="scene" id="scn">${buretSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${buretNotebook()}${buretDone() ? fb('✅ Buret practice done. Your volume delivered is a calculation in the Calculations station.', 'good') + L.nextBtn('flask', 'Go to pipets and volumetric flasks') : ''}`;
   const go = st2 => { B.st = st2; VALVE = 0; save(); L.render(); };   /* a new step starts with the stopcock closed */
   const needAdj = () => B.R <= 0.05 || B.R >= 10;
   el.querySelectorAll('[data-bcl]').forEach(b => b.onclick = () => { B.bc = b.dataset.bcl; L.say(`About 30 mL of DI water in a 50-mL beaker with 1 drop of ${B.bc} food coloring, swirled to mix.`, ''); go('fill'); });
-  on('cockT', () => { B.open = !B.open; L.say(B.open ? 'Stopcock open.' : 'Stopcock closed: the handle is now across the buret.', ''); save(); L.render(); });
-  on('pour', () => { if (B.open){ if (!B.spill){ B.spill = true; s.notes.push('Part 2: started filling the buret with the stopcock open; some colored water ran out of the tip.'); }
-      L.say('Colored water is running straight out of the tip onto the bench. Close the stopcock before you fill the buret.', 'bad'); return; }
+  on('cockT', () => { B.open = !B.open; L.say(B.open ? 'Stopcock open.' : 'Stopcock closed. The handle is now across the buret.', ''); save(); L.render(); });
+  on('pour', () => { if (B.open){ if (!B.spill){ B.spill = true; L.note('Part 2: started filling the buret with the stopcock open. Some colored water ran out of the tip.'); }
+      L.say('Colored water is running straight out of the tip onto the bench.', 'warn'); return; }
     B.funnel = true; B.pours++;
     if (B.pours === 1){ B.R = +rnd(19, 24).toFixed(3); B.bubble = +rnd(0.08, 0.2).toFixed(3); L.say('All 30 mL went in, but the level is below the 10 mL line. A 50-mL buret needs more. Mix more colored water (same color) and pour in a little more.', 'warn'); save(); L.render(); return; }
     B.R = +rnd(-2.4, 5.5).toFixed(3); L.say(B.R < 0 ? 'The level is above the 0 mL line. That is fine for now: you will drain some out.' : 'The buret is filled. The level is below the 0 mL line.', ''); go('funnel'); });
-  on('fOff', () => { B.funnel = false; L.say('Funnel removed. (A funnel left on top can drip into the buret later and change the reading.)', ''); go('flush'); });
-  on('fLeave', () => { B.drip = +rnd(0.04, 0.1).toFixed(3); s.notes.push('Part 2: left the funnel on top of the buret.'); L.say('You left the funnel in the buret.', 'warn'); go('flush'); });
-  on('flush', () => { B.R = +(B.R + rnd(0.4, 1.0) + B.bubble).toFixed(3); const had = B.bubble > 0; B.bubble = 0; L.say(had ? 'A burst of water and an air bubble shot out of the tip into the waste beaker. The tip is full of liquid now.' : 'The tip is full of liquid.', 'ok'); go(needAdj() ? 'adjust' : 'init'); });
-  on('noflush', () => { s.notes.push('Part 2: did not flush the air out of the buret tip.'); L.say('There is still an air bubble in the tip.', 'warn'); go(needAdj() ? 'adjust' : 'init'); });
-  on('drain', () => { B.R = +(B.R + rnd(0.4, 1.4) + B.bubble).toFixed(3); if (B.bubble > 0){ B.bubble = 0; L.say('Drained into the waste beaker. An air bubble came out with it.', ''); } else L.say('Drained a little into the waste beaker.', '');
-    if (!needAdj()){ L.say('The level is now between 0 and 10 mL. Never waste time trying to land exactly on 0.00.', 'ok'); go('init'); } else { save(); L.render(); } });
+  on('fOff', () => { B.funnel = false; L.say('You took the funnel off the top of the buret.', ''); go('flush'); });
+  on('fLeave', () => { B.drip = +rnd(0.04, 0.1).toFixed(3); L.note('Part 2: left the funnel on top of the buret.'); L.say('The funnel is still on top of the buret.', ''); go('flush'); });
+  on('flush', () => { B.R = +(B.R + rnd(0.4, 1.0) + B.bubble).toFixed(3); const had = B.bubble > 0; B.bubble = 0; L.say(had ? 'A burst of water and an air bubble came out of the tip into the waste beaker. The tip is full of liquid now.' : 'The tip is full of liquid.', ''); go(needAdj() ? 'adjust' : 'init'); });
+  on('noflush', () => { if (B.bubble > 0) L.note('Part 2: did not flush the air out of the buret tip.'); L.say(B.bubble > 0 ? 'An air bubble is still in the tip.' : 'The tip is full of liquid.', ''); go(needAdj() ? 'adjust' : 'init'); });
+  on('drain', () => { B.R = +(B.R + rnd(0.4, 1.4) + B.bubble).toFixed(3); if (B.bubble > 0){ B.bubble = 0; const i = s.notes.indexOf('Part 2: did not flush the air out of the buret tip.'); if (i >= 0){ s.notes.splice(i, 1); save(); } L.say('Drained into the waste beaker. An air bubble came out with it.', ''); } else L.say('Drained a little into the waste beaker.', '');
+    if (!needAdj()){ L.say('The level is now between 0 and 10 mL. You do not need to land exactly on 0.00.', ''); go('init'); } else { save(); L.render(); } });
   on('addm', () => { B.R = +(B.R - rnd(2, 5)).toFixed(3); if (!needAdj()) go('init'); else { save(); L.render(); } });
   on('rdI', () => L.readScale({title: 'Initial buret reading', value: B.R, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, barOption: true, tint: COLORS[B.bc][1]}, (raw, v, info) => {
-    B.init = raw; B.Ri = B.R; if (info.parallax) s.notes.push('Part 2: initial buret reading taken with the eye not level with the meniscus.');
-    L.say(`Initial buret reading recorded: <b>${esc(raw)} mL</b>.`, 'ok'); go('cyl'); }));
-  const cyl = d => { B.cyl = +clamp(B.cyl + d, 0, 100).toFixed(2); L.say(B.cyl > 30 ? 'That is more than 30 mL. Pour a little back.' : B.cyl >= 20 ? 'Somewhere between 20 and 30 mL. Read it when you are ready.' : 'Keep going: you need 20 to 30 mL.', B.cyl > 30 ? 'warn' : ''); save(); L.render(); };
-  on('cP', () => cyl(rnd(4, 8))); on('cD', () => cyl(rnd(0.3, 1.0))); on('cB', () => cyl(-rnd(1.5, 4)));
-  on('rdC', () => { if (B.cyl < 20 || B.cyl > 30){ L.say(`Measure 20 to 30 mL first. It looks like about ${Math.round(B.cyl)} mL.`, 'warn'); return; }
-    L.readScale({title: '100-mL graduated cylinder', value: B.cyl, unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1, tint: '#cfe8ff'}, (raw, v, info) => {
-      B.cylRec = raw; if (info.parallax) s.notes.push('Part 2: graduated cylinder read with the eye not level with the meniscus.'); L.say(`Graduated cylinder recorded: <b>${esc(raw)} mL</b>.`, 'ok'); go('xfer'); }); });
+    B.init = raw; B.Ri = B.R; if (info.parallax) L.note('Part 2: initial buret reading taken with the eye not level with the meniscus.');
+    L.say(`Initial buret reading recorded: <b>${esc(raw)} mL</b>.`, ''); go('cyl'); }));
+  const cyl = (d, t) => { B.cyl = +clamp(B.cyl + d, 0, 100).toFixed(2); L.say(t, ''); save(); L.render(); };
+  on('cP', () => cyl(rnd(4, 8), 'You poured some DI water into the cylinder.')); on('cD', () => cyl(rnd(0.3, 1.0), 'You added a little water with the transfer pipet.')); on('cB', () => cyl(-rnd(1.5, 4), 'You poured a little back.'));
+  on('rdC', () => L.readScale({title: '100-mL graduated cylinder', value: B.cyl, unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1, tint: '#cfe8ff'}, (raw, v, info) => {
+      if (v < 20 || v > 30){ L.say(`You read <b>${esc(raw)} mL</b>. The procedure asks for 20 to 30 mL. Add or pour back some water, then read it again.`, 'warn'); save(); L.render(); return; }
+      B.cylRec = raw; if (info.parallax) L.note('Part 2: graduated cylinder read with the eye not level with the meniscus.'); L.say(`Graduated cylinder recorded: <b>${esc(raw)} mL</b>.`, ''); go('xfer'); }));
   on('xf', () => { B.inFlask = +(B.cyl - rnd(0.1, 0.2)).toFixed(2); L.say('Poured into the Erlenmeyer flask. A thin film of water stays on the cylinder walls, which is normal.', ''); go('fcolor'); });
   el.querySelectorAll('[data-fcl]').forEach(b => b.onclick = () => { if (b.dataset.fcl === B.bc){ L.say('Use a different color than the one in your buret, so you can see the buret water mixing in.', 'warn'); return; }
     B.fc = b.dataset.fcl; L.say(`One drop of ${B.fc} food coloring in the flask. Place the flask under the buret tip.`, ''); go('five'); });
   const hb = $('hold');
-  if (st === 'five') wireHold(hb, {tick: dt => { const dv = 0.9 * dt * rnd(0.95, 1.05); if (outflow(B, dv, true)) L.say('A bubble of air popped out of the tip as the water rushed out.', 'warn'); B.five += dv; redrawBuret(); const lv = $('live'); if (lv) lv.textContent = 'Flowing… ' + soFar(B.five); },
-    stop: () => { save(); if (B.five > 7) L.say(`That was about ${about(B.five)} mL, more than 5 mL. That is OK: your two readings give the real total.`, 'warn'); const y = scrollY; L.render(); scrollTo(0, y); }});
-  const rerKeep = () => { const y = scrollY; L.render(); scrollTo(0, y); };
-  if (st === 'five') wireValve(B, e, {onFlow: dv => { if (outflow(B, dv, true)) L.say('A bubble of air popped out of the tip as the water rushed out.', 'warn'); B.five += dv; }, onDrop: () => { B.five += e.drop; },
-    live: () => { const lv = $('live'); if (lv) lv.textContent = 'Flowing… ' + soFar(B.five); }, onClose: () => { save(); if (B.five > 7) L.say(`That was about ${about(B.five)} mL, more than 5 mL. That is OK: your two readings give the real total.`, 'warn'); rerKeep(); }});
-  if (st === 'drop') wireValve(B, e, {onDrop: () => { B.drops++; }, onFlow: dv => { outflow(B, dv, false); B.drops += dv / e.drop; if (!B.streamNoted){ B.streamNoted = 1; L.say('That is a stream, not drops. Turn it back until single drops fall.', 'warn'); } },
-    live: () => { const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + Math.round(B.drops); }, onClose: () => { B.drops = Math.round(B.drops); save(); rerKeep(); }});
-  if (st === 'half') wireValve(B, e, {onDrop: () => { B.halfFell++; L.say('The drop got too big and fell into the flask. Keep going: the next one starts growing.', 'warn'); },
-    onFlow: dv => { outflow(B, dv, false); }, onClose: () => { const f = B.tip / e.drop; save();
-      if (f < 0.2){ L.say('Only a tiny bead so far. Open it a crack again, then close it at half a drop.', ''); redrawBuret(); return; }
-      B.half = f; L.say(`About ${f > 0.7 ? 'three quarters of' : f < 0.35 ? 'a third of' : 'half'} a drop hangs from the tip. Now rinse it into the flask.`, 'ok'); go('rinse'); }});
-  on('d5', () => { if (B.five < 3.5){ L.say('Add a bit more: about 5 mL.', 'warn'); return; } L.say('Stopcock closed. You swirled the flask as the water went in.', 'ok'); go('drop'); });
-  let tacc = 0;
-  if (st === 'drop') wireHold(hb, {start: () => { tacc = 0; }, tick: dt => { tacc += dt; if (tacc >= 0.5){ tacc -= 0.5; outflow(B, e.drop, false); B.drops++; const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + B.drops; redrawBuret(); } },
+  const flowing = () => { const lv = $('live'); if (lv) lv.textContent = 'Flowing…'; };
+  if (st === 'five') L.hold(hb, {tick: dt => { const dv = 0.9 * dt * rnd(0.95, 1.05); if (outflow(B, dv, true)) L.say('A bubble of air popped out of the tip as the water rushed out.', ''); B.five += dv; redrawBuret(); flowing(); },
     stop: () => { save(); const y = scrollY; L.render(); scrollTo(0, y); }});
-  on('d1', () => { const v = B.drops * e.drop; if (v < 0.6){ L.say(`That is only ${B.drops} drops. About 20 drops make 1 mL. Keep going.`, 'warn'); return; }
-    L.say(v > 1.6 ? `${B.drops} drops is more than 1 mL. Fine for practice; next time stop sooner.` : `${B.drops} drops, about 1 mL, added one at a time. Nice control.`, v > 1.6 ? 'warn' : 'ok'); go('half'); });
+  const rerKeep = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+  if (st === 'five') wireValve(B, e, {onFlow: dv => { if (outflow(B, dv, true)) L.say('A bubble of air popped out of the tip as the water rushed out.', ''); B.five += dv; }, onDrop: () => { B.five += e.drop; },
+    live: flowing, onClose: () => { save(); rerKeep(); }});
+  if (st === 'drop') wireValve(B, e, {onDrop: () => { B.drops++; }, onFlow: dv => { outflow(B, dv, false); B.drops += dv / e.drop; if (!B.streamNoted){ B.streamNoted = 1; L.say('The water is coming out in a stream, not in drops.', ''); } },
+    live: () => { const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + Math.round(B.drops); }, onClose: () => { B.drops = Math.round(B.drops); save(); rerKeep(); }});
+  if (st === 'half') wireValve(B, e, {onDrop: () => { B.halfFell++; L.say('A whole drop fell into the flask. The next one starts growing.', ''); },
+    onFlow: dv => { outflow(B, dv, false); }, onClose: () => { const f = B.tip / e.drop; save();
+      if (f < 0.2){ L.say('A tiny bead hangs from the tip. Open the stopcock a crack again to let it grow.', ''); redrawBuret(); return; }
+      B.half = f; if (f > 0.7 || f < 0.35) L.note(`Part 2: the partial drop was about ${f > 0.7 ? 'three quarters' : 'a third'} of a drop.`);
+      L.say(`About ${f > 0.7 ? 'three quarters of' : f < 0.35 ? 'a third of' : 'half'} a drop hangs from the tip. Now rinse it into the flask.`, ''); go('rinse'); }});
+  /* how much to add is the student's call: no minimum, no verdict; an amount far from the target is noted for the Lab detective */
+  on('d5', () => { if (B.five < 3.5 || B.five > 7) L.note(`Part 2: the "about 5 mL" step delivered about ${about(B.five)} mL.`); L.say('Stopcock closed. You swirled the flask as the water went in.', ''); go('drop'); });
+  let tacc = 0;
+  const oneDrop = () => { outflow(B, e.drop, false); B.drops++; const lv = $('live'); if (lv) lv.textContent = 'Drops: ' + B.drops; redrawBuret(); };
+  if (st === 'drop') L.hold(hb, {start: () => { tacc = 0; oneDrop(); },   /* the first drop falls right away, so a quick tap gives one drop */ tick: dt => { tacc += dt; if (tacc >= 0.5){ tacc -= 0.5; oneDrop(); } },
+    stop: () => { save(); const y = scrollY; L.render(); scrollTo(0, y); }});
+  on('d1', () => { const v = B.drops * e.drop; if (v < 0.6 || v > 1.6) L.note(`Part 2: the dropwise skill check added ${B.drops} drops (about ${v.toFixed(1)} mL).`);
+    L.say(`${B.drops} drops added, one at a time.`, ''); go('half'); });
   let fell = false;
-  if (st === 'half') wireHold(hb, {start: () => { fell = false; }, tick: dt => { tipGrow(B, e.drop * dt / 1.3); if (B.tip >= e.drop){ tipIn(B); B.halfFell++; fell = true; } redrawBuret(); },
+  if (st === 'half') L.hold(hb, {start: () => { fell = false; }, tick: dt => { tipGrow(B, e.drop * dt / 1.3); if (B.tip >= e.drop){ tipIn(B); B.halfFell++; fell = true; } redrawBuret(); },
     stop: () => { const f = B.tip / e.drop; save();
-      if (fell && (f < 0.2 || f > 0.9)){ L.say('A whole drop fell into the flask. That still counts as delivered. Try again and let go sooner.', 'warn'); const y = scrollY; L.render(); scrollTo(0, y); return; }
-      if (f < 0.2){ L.say('Only a tiny bead so far. Hold a little longer.', ''); redrawBuret(); return; }
-      B.half = f; L.say(`${fell ? 'One whole drop fell first, but now a' : 'A'}bout ${f > 0.7 ? 'three quarters of' : f < 0.35 ? 'a third of' : 'half'} a drop hangs from the tip. Now rinse it into the flask.`, 'ok'); go('rinse'); }});
-  on('rin', () => { tipIn(B); B.inFlask = +(B.inFlask + rnd(0.5, 1.5)).toFixed(2); L.say('A quick squirt from the wash bottle rinsed the partial drop down the flask wall into the solution.', 'ok'); go('final'); });
+      if (fell && (f < 0.2 || f > 0.9)){ L.say('A whole drop fell into the flask. The next one starts growing.', ''); const y = scrollY; L.render(); scrollTo(0, y); return; }
+      if (f < 0.2){ L.say('A tiny bead hangs from the tip. Hold a little longer to let it grow.', ''); redrawBuret(); return; }
+      B.half = f; if (f > 0.7 || f < 0.35) L.note(`Part 2: the partial drop was about ${f > 0.7 ? 'three quarters' : 'a third'} of a drop.`);
+      L.say(`${fell ? 'One whole drop fell first. Now a' : 'A'}bout ${f > 0.7 ? 'three quarters of' : f < 0.35 ? 'a third of' : 'half'} a drop hangs from the tip. Now rinse it into the flask.`, ''); go('rinse'); }});
+  on('rin', () => { tipIn(B); B.inFlask = +(B.inFlask + rnd(0.5, 1.5)).toFixed(2); L.say('A quick squirt from the wash bottle rinsed the partial drop down the flask wall into the solution.', ''); go('final'); });
   on('rdF', () => L.readScale({title: 'Final buret reading', value: B.R, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, barOption: true, tint: COLORS[B.bc][1]}, (raw, v, info) => {
-    B.final = raw; B.Rf = B.R; if (info.parallax) s.notes.push('Part 2: final buret reading taken with the eye not level with the meniscus.'); L.say(`Final buret reading recorded: <b>${esc(raw)} mL</b>.`, 'ok'); go('done'); }));
+    B.final = raw; B.Rf = B.R; if (info.parallax) L.note('Part 2: final buret reading taken with the eye not level with the meniscus.'); L.say(`Final buret reading recorded: <b>${esc(raw)} mL</b>.`, ''); go('done'); }));
 }
 
 /* =============== Station 3: volumetric flasks and pipets =============== */
 const flaskDone = () => S().F.st === 'done';
+const CMP = {s: 'The stock solution is darker. The diluted solution is lighter.', d: 'The diluted solution is darker. The stock solution is lighter.', e: 'The two solutions look the same.'};
+const flaskWords = () => { const F = S().F; return `Flask 1 (stock) is a deep red${F.mixed === false ? ', with darker streaks near the bottom' : ''}. Flask 2 (diluted) is a pale pink${F.mixed2 === false ? ', with darker streaks near the bottom' : ''}. Behind them is a white card.`; };
 let PAN = null;
 function offPan(){ PAN = null; const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; } }
 const saltIn = () => S().F.salt - S().F.left;
@@ -334,6 +336,11 @@ function flask(k, x, y, sc, fill, tint, op, lab){ const h = 120 * sc; const lvl 
   const yl = lvl > 0 ? y - (lvl < 0.9 ? lvl / 0.9 * h * 0.5 : h * 0.5 + (lvl - 0.9) / 0.1 * h * 0.28) : null;
   return k.volFlask({x, y, sc, yl, tint, op}) + k.label(x, y + 16, lab === '1' ? 'stock' : 'diluted'); }
 const DYE = '#dc2626';
+/* unmixed: dye and salt stay dense near the bottom; the streaks fade with each inversion (same model as Exp 9a) */
+const streak = (x, y, sc, tint, m) => m >= 1 ? '' : `<g aria-hidden="true" opacity="${(0.9 * (1 - m)).toFixed(2)}"><ellipse cx="${x}" cy="${y - 9 * sc}" rx="${(36 - 12 * m) * sc}" ry="${(9 + 6 * m) * sc}" fill="${Art.dark(tint, .5)}" opacity=".7"/><path d="M${x - 22 * sc} ${y - 12 * sc} C${x - 10 * sc} ${y - 40 * sc} ${x + 6 * sc} ${y - 18 * sc} ${x + 4 * sc} ${y - 46 * sc}" stroke="${Art.dark(tint, .5)}" stroke-width="${4 * sc}" fill="none" stroke-linecap="round" opacity=".65"/></g>`;
+const redrawFlask = () => { const sc = $('scn'), sv = sc && sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = flaskSVG(); };
+const invHTML = n => `<p class="tip">${HOLDTIP} Each turn flips the stoppered flask upside down and back. Let go and tap Done mixing when you decide it is mixed.</p>
+  <div class="btnrow"><button class="btn hold" id="invH" aria-pressed="false">Hold: invert the flask</button><button class="btn" id="invDone" ${n ? '' : 'disabled'}>Done mixing</button></div><p class="live" id="invN">Inversions: ${n}</p>`;
 function flaskSVG(){ const s = S(), F = s.F; const st = F.st; const k = Art.kit();
   let o = k.room(420, 260, 226);
   o += k.balance({x: 12, y: 196, w: 98, h: 30, lcdId: F.st === 'salt' ? 'salt' : 'ana', text: L.balanceShown(F.st === 'salt' ? 'salt' : 'ana') || '0.0000', lcd: {x: 26, y: 204, w: 70, h: 15, fs: 10}, pan: {cx: 61, y: 191, w: 56}});
@@ -349,16 +356,20 @@ function flaskSVG(){ const s = S(), F = s.F; const st = F.st; const k = Art.kit(
   const f1 = fPast('mark') ? 1 : F.near ? 0.985 : clamp(F.vol / 50, 0, 1) * 0.9;
   const t1 = F.color ? DYE : '#e0f2fe', o1 = 0.85;
   o += flask(k, 270, 226, 1, f1, t1, o1, '1');
+  const m1 = !(F.color && fPast('mark')) ? 1 : st === 'inv' ? Math.min(1, F.inverts / 10) : F.mixed ? 1 : 0.5;
+  o += streak(270, 226, 1, t1, m1);
   /* flask 2 */
   const delivered = F.pip === 'delivered'; const f2 = fPast('mark2') ? 1 : F.near2 ? 0.985 : delivered ? 0.2 * 0.9 : 0;
   const op2 = delivered ? (fPast('mark2') || F.near2 ? 0.85 * F.deliv / 50 * 1.3 : 0.85) : 0.85;
   o += flask(k, 360, 226, 1, f2, F.color ? DYE : '#e0f2fe', clamp(op2, 0.12, 0.85), '2');
+  const m2 = !(F.color && fPast('mark2')) ? 1 : st === 'inv2' ? Math.min(1, F.inverts2 / 10) : F.mixed2 === false ? 0.5 : 1;
+  o += streak(360, 226, 1, '#f87171', m2);
   if (st === 'pip'){ const pg0 = o.length; const PP = 'M358 20 V64 Q350 68 350 80 Q350 92 358 96 V140 L360 148 L362 140 V96 Q370 92 370 80 Q370 68 362 64 V20 Z';
     if (F.pip !== 'empty' && F.pip !== 'delivered') o += `<path d="M358.6 40 V64 Q351 68 351 80 Q351 92 358.6 96 V140 L360 147 L361.4 140 V96 Q369 92 369 80 Q369 68 361.4 64 V40 Z" fill="${k.liq(DYE, .62)}"/><path d="M358.6 40.8 Q360 42.2 361.4 40.8" stroke="#7f1d1d" stroke-width=".7" fill="none"/>`;
     o += k.glass(PP, {sw: 1.3}) + `<path d="M353 74 Q352 80 353.6 86" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>` + k.mark(360, 44, 3, {ry: 1, sw: 1.2});
     o += `<ellipse cx="360" cy="14" rx="7" ry="9" fill="${k.rubber()}" stroke="#6e1410" stroke-width=".8"/><ellipse cx="357.6" cy="11" rx="1.8" ry="3.4" fill="#fff" opacity=".35"/>`;
     if (F.pip === 'empty' || F.pip === 'above') o = o.slice(0, pg0) + `<g transform="translate(-90 0)">${o.slice(pg0)}</g>`; }   /* drawing up stock: the pipet is in flask 1; once set on its line it moves over flask 2 */
-  const desc = `Bench with an analytical balance, a beaker${grains && fPast('pour') ? ' with a few salt crystals left in it' : ''}, NaCl, flask 1 (stock)${F.color ? ' colored deep red' : ''} and flask 2 (diluted)${fPast('mark2') ? ' colored pale pink' : ''}.`;
+  const desc = `Bench with an analytical balance, a beaker${grains && fPast('pour') ? ' with a few salt crystals left in it' : ''}, NaCl, flask 1 (stock)${F.color ? ' colored deep red' : ''}${m1 < 1 ? ', with darker streaks near the bottom' : ''} and flask 2 (diluted)${fPast('mark2') ? ' colored pale pink' : ''}${m2 < 1 ? ', with darker streaks near the bottom' : ''}.`;
   return `<svg viewBox="0 0 420 260" role="img" aria-label="${esc(desc)}">${k.defs()}${o}</svg>`; }
 
 function flaskNotebook(){ const F = S().F; const c = v => esc(v || '');
@@ -373,40 +384,40 @@ function renderFlask(el){ const s = S(), F = s.F, e = s.env; const st = F.st;
     [fPast('full'), 'Weigh the flask + stopper + stock solution.'], [fPast('pip'), 'Pipet 10.00 mL of stock into a second 50-mL volumetric flask.'],
     [fPast('mark2'), 'Fill the second flask to the mark.'], [fPast('inv2'), 'Stopper and invert at least 10 times.'], [fPast('cmp'), 'Compare the colors of the two solutions.']];
   let ctl = '', wireB = null;
-  if (st === 'empty'){ PAN = 'F0'; BAL.label = 'Mass of empty 50-mL flask + stopper'; BAL.onRecord = (raw, v, info) => { if (!anaGuard()) return; F.empty = raw; if (info.doors === 'open') s.notes.push('Part 3: weighed the empty flask with the balance doors open.'); offPan(); L.say(`Recorded <b>${esc(raw)} g</b>.`, 'ok'); F.st = 'salt'; save(); L.render(); };
-    ctl = `<p class="tip">The balance reads 0.0000 g with an empty pan. Close the doors for a steady reading.</p>` + L.balanceHTML(BAL); wireB = BAL; }
+  if (st === 'empty'){ PAN = 'F0'; BAL.label = 'Mass of empty 50-mL flask + stopper'; BAL.onRecord = (raw, v, info) => { if (!anaGuard()) return; F.empty = raw; if (info.doors === 'open') L.note('Part 3: weighed the empty flask with the balance doors open.'); offPan(); L.say(`Recorded <b>${esc(raw)} g</b>.`, ''); F.st = 'salt'; save(); L.render(); };
+    ctl = `<p class="tip">The balance reads 0.0000 g with an empty pan.</p>` + L.balanceHTML(BAL); wireB = BAL; }
   else if (st === 'salt'){ PAN = null; const Bs = L.balanceState('salt') || (L.balanceHTML(SBAL), L.balanceState('salt'));
     if (!saltBalInit){ saltBalInit = true; if (F.salt > 0){ Bs.on = true; Bs.tare = e.mBk; } }
     const ready = Bs.on && Math.abs(Bs.tare - e.mBk) < 1e-9;
     SBAL.onRecord = (raw, v, info) => { const m = t => { const x = $('bf_salt'); if (x) x.innerHTML = fb(t, 'bad'); };
       if (!ready || F.salt <= 0) return m('Tare the balance with the empty beaker on the pan, then add the salt. The display should show only the salt.');
       if (v < 4 || v > 6) return m(`The procedure asks for 4 to 6 g of NaCl. The display shows ${esc(raw)} g.`);
-      F.saltRec = raw; if (info.doors === 'open') s.notes.push('Part 3: weighed the NaCl with the balance doors open.'); Bs.on = false; Bs.recent = []; L.say(`Recorded <b>${esc(raw)} g</b> of NaCl.`, 'ok'); F.st = 'wet'; save(); L.render(); };
-    ctl = `<p class="tip">${ready ? 'Beaker tared. Scoop in 4 to 6 g of NaCl.' : 'Put the dry beaker on the pan, then tap 0 Tare so it reads 0.0000 g.'}</p>${L.balanceHTML(SBAL)}
-     <div class="btnrow"><button class="btn ${ready && F.salt < 4 ? 'go' : ''}" id="sc" ${ready ? '' : 'disabled'}>Scoop NaCl</button><button class="btn" id="tpi" ${ready ? '' : 'disabled'}>Tap in a little</button><button class="btn" id="lto" ${ready && F.salt > 0 ? '' : 'disabled'}>Take a little out</button></div>`; wireB = SBAL; }
-  else if (st === 'wet') ctl = `<div class="btnrow"><button class="btn go" id="wet">Add about 10 mL of DI water to the beaker and swirl</button></div>`;
+      F.saltRec = raw; if (info.doors === 'open') L.note('Part 3: weighed the NaCl with the balance doors open.'); Bs.on = false; Bs.recent = []; L.say(`Recorded <b>${esc(raw)} g</b> of NaCl.`, ''); F.st = 'wet'; save(); L.render(); };
+    ctl = `<p class="tip">${ready ? 'Beaker tared. Scoop in 4 to 6 g of NaCl.' : 'Put the dry beaker on the pan. Then tap Tare (zero) so it reads 0.0000 g.'}</p>${L.balanceHTML(SBAL)}
+     <div class="btnrow"><button class="btn" id="sc" ${ready ? '' : 'disabled'}>Scoop NaCl</button><button class="btn" id="tpi" ${ready ? '' : 'disabled'}>Tap in a little</button><button class="btn" id="lto" ${ready && F.salt > 0 ? '' : 'disabled'}>Take a little out</button></div>`; wireB = SBAL; }
+  else if (st === 'wet') ctl = `<div class="btnrow"><button class="btn go" id="wet">Wet the salt: squirt about 10 mL of DI water into the beaker, then swirl</button></div>`;
   else if (st === 'pour') ctl = `<div class="btnrow"><button class="btn go" id="pr">Pour the wet salt into the flask</button></div>`;
   else if (st === 'rinse') ctl = `<p class="tip">Flask is about ${Math.round(F.vol / 50 * 4) / 4 >= 0.75 ? '¾' : F.vol >= 23 ? '½' : F.vol >= 15 ? '⅓' : '¼'} full. Beaker rinsed into the flask: ${F.rinses} time${F.rinses === 1 ? '' : 's'}.</p>
-     <div class="btnrow"><button class="btn ${F.rinses < 3 ? 'go' : ''}" id="rn" ${F.vol > 40 ? 'disabled' : ''}>Rinse the beaker into the flask (wash bottle)</button><button class="btn" id="dw" ${F.vol > 40 ? 'disabled' : ''}>Squirt water straight into the flask</button></div>
-     <div class="btnrow"><button class="btn ${F.rinses >= 3 && F.vol >= 25 ? 'go' : ''}" id="swl">Stopper and swirl to dissolve</button></div>`;
+     <div class="btnrow"><button class="btn" id="rn" ${F.vol > 40 ? 'disabled' : ''}>Rinse the beaker into the flask (wash bottle)</button><button class="btn" id="dw" ${F.vol > 40 ? 'disabled' : ''}>Squirt water straight into the flask</button></div>
+     <div class="btnrow"><button class="btn" id="swl">Stopper and swirl to dissolve</button></div>`;
   else if (st === 'color') ctl = `<div class="btnrow"><button class="btn go" id="dye">Add 1 drop of food coloring</button></div>`;
   else if (st === 'mark'){ if (!F.near) ctl = `<div class="btnrow"><button class="btn go" id="nl">Fill with the wash bottle until close to the line</button></div>`;
     else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
        <div class="btnrow"><button class="btn go" id="fm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
-  else if (st === 'inv') ctl = `<div class="btnrow"><button class="btn go" id="inv">Invert the flask (${F.inverts}/10)</button><button class="btn" id="skip">Done mixing</button></div>`;
-  else if (st === 'full'){ PAN = 'F1'; BAL.label = 'Mass of flask + stopper + stock solution'; BAL.onRecord = (raw, v, info) => { if (!anaGuard()) return; F.full = raw; if (info.doors === 'open') s.notes.push('Part 3: weighed the flask + stock solution with the balance doors open.'); offPan(); L.say(`Recorded <b>${esc(raw)} g</b>. This is your stock solution.`, 'ok'); F.st = 'pip'; save(); L.render(); };
+  else if (st === 'inv') ctl = invHTML(F.inverts);
+  else if (st === 'full'){ PAN = 'F1'; BAL.label = 'Mass of flask + stopper + stock solution'; BAL.onRecord = (raw, v, info) => { if (!anaGuard()) return; F.full = raw; if (info.doors === 'open') L.note('Part 3: weighed the flask + stock solution with the balance doors open.'); offPan(); L.say(`Recorded <b>${esc(raw)} g</b>. This is your stock solution.`, ''); F.st = 'pip'; save(); L.render(); };
     ctl = L.balanceHTML(BAL); wireB = BAL; }
   else if (st === 'pip'){
     if (F.pip === 'empty') ctl = `<div class="grp">10-mL volumetric pipet and bulb</div><div class="btnrow"><button class="btn go" id="pd">Draw stock solution above the line with the bulb</button></div>`;
     else if (F.pip === 'above') ctl = `<div class="grp">Set the meniscus on the line</div><p class="tip">Ease your finger to let the stock drain until the bottom of the meniscus sits on the pipet’s line.</p><div class="btnrow"><button class="btn go" id="pz">🔍 Set the pipet to the mark (zoom in)</button></div>`;
-    else ctl = `<div class="grp">Deliver into the second flask</div><div class="btnrow"><button class="btn go" id="pdr">Let it drain, then touch the tip to the inside wall</button><button class="btn" id="pbl">Blow out the last drop</button></div>`; }
+    else ctl = `<div class="grp">Deliver into the second flask</div><div class="btnrow"><button class="btn" id="pdr">Let it drain, then touch the tip to the inside wall</button><button class="btn" id="pbl">Blow out the last drop</button></div>`; }
   else if (st === 'mark2'){ if (!F.near2) ctl = `<div class="btnrow"><button class="btn go" id="nl2">Fill with the wash bottle until close to the line</button></div>`;
     else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
        <div class="btnrow"><button class="btn go" id="fm2">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
-  else if (st === 'inv2') ctl = `<div class="btnrow"><button class="btn go" id="inv2">Invert the flask (${F.inverts2}/10)</button></div>`;
-  else if (st === 'cmp') ctl = `<div class="grp">Compare the two flasks</div><div class="btnrow"><button class="btn" data-cmp="s">The stock solution is darker</button><button class="btn" data-cmp="d">The diluted solution is darker</button><button class="btn" data-cmp="e">They look the same</button></div>`;
-  el.innerHTML = `<h2>⚗️ Pipets and volumetric flasks</h2><p class="tip">Make a NaCl stock solution in a 50-mL volumetric flask, then dilute 10.00 mL of it to 50 mL.</p>
-   <div class="bench"><div class="scene" id="scn">${flaskSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the highlighted step.')}</div></div>
+  else if (st === 'inv2') ctl = invHTML(F.inverts2);
+  else if (st === 'cmp') ctl = `<div class="grp">Compare the two flasks against a white background</div><div class="btnrow" id="cmpG"><button class="btn" data-cmp="s">The stock solution is darker</button><button class="btn" data-cmp="d">The diluted solution is darker</button><button class="btn" data-cmp="e">They look the same</button></div><div class="btnrow">${L.descBtn('flasks', 'Describe the two flasks in words')}</div>`;
+  el.innerHTML = `<h2>⚗️ Pipets and volumetric flasks</h2><p class="tip">Make a NaCl stock solution in a 50-mL volumetric flask. Then dilute 10.00 mL of it to 50 mL.</p>
+   <div class="bench"><div class="scene" id="scn">${flaskSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${flaskNotebook()}${flaskDone() ? fb('✅ Part 3 done.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (wireB) L.wireBalance(wireB, L.render);
   if (st === 'salt'){ const z = document.querySelector('[data-bz="salt"]'); if (z) z.onclick = () => { const B = L.balanceState('salt');
@@ -414,22 +425,23 @@ function renderFlask(el){ const s = S(), F = s.F, e = s.env; const st = F.st;
       else B.tare = B.on ? e.mBk : 0;
       B.recent = []; save(); L.render(); }; }
   const go = x => { F.st = x; save(); L.render(); };
-  const salt = d => { F.salt = +Math.max(0, F.salt + d).toFixed(4); if (F.salt > 6) L.say('That is more than 6 g. Take a little out.', 'warn'); else if (F.salt >= 4) L.say('Between 4 and 6 g. Close the doors, wait for a steady reading, and record it.', ''); else L.say('', ''); save(); L.render(); };
+  const salt = d => { F.salt = +Math.max(0, F.salt + d).toFixed(4); L.say('', ''); save(); L.render(); };   /* the display shows the mass; no verdict */
   on('sc', () => salt(rnd(0.8, 1.6))); on('tpi', () => salt(rnd(0.02, 0.15))); on('lto', () => salt(-rnd(0.05, 0.3)));
   on('wet', () => { F.wet = true; L.say('About 10 mL of DI water added. You swirled to wet the salt.', ''); go('pour'); });
   on('pr', () => { F.left = +leftAfterPour(F.salt).toFixed(5); F.vol = +rnd(9.2, 10).toFixed(2); L.say('Poured into the flask. Wet salt crystals are still stuck to the beaker. Not all the salt comes out on the first pour.', ''); go('rinse'); });
   on('rn', () => { F.left = +rinseLeft(F.left).toFixed(6); F.rinses++; F.vol = +(F.vol + rnd(4.5, 6.5)).toFixed(2);
     L.say(F.rinses >= 3 ? 'Rinsed again with the beaker spout in the flask neck. The beaker looks clean now.' : 'Rinsed the beaker into the flask. Most of the leftover salt went in.', ''); save(); L.render(); });
   on('dw', () => { F.direct++; F.vol = +(F.vol + rnd(5, 8)).toFixed(2); L.say('Water added straight into the flask. (This does not rinse the beaker.)', ''); save(); L.render(); });
-  on('swl', () => { if (F.vol < 23){ L.say('Fill the flask about ½ to ¾ full first.', 'warn'); return; }
-    if (F.rinses < 3) s.notes.push(`Part 3: rinsed the beaker into the flask ${F.rinses} time${F.rinses === 1 ? '' : 's'}; some salt stayed in the beaker.`);
-    if (F.vol > 40) s.notes.push('Part 3: filled the flask more than ¾ full before dissolving the salt.');
-    F.swirled = true; L.say(F.rinses < 3 ? 'The salt in the flask dissolved. A few salt crystals are still stuck inside the beaker.' : 'Stoppered and swirled until all the NaCl crystals dissolved.', F.rinses < 3 ? 'warn' : 'ok'); go('color'); });
+  /* about 18 mL of water dissolves 6 g of NaCl at room temperature (solubility about 36 g per 100 mL) */
+  on('swl', () => { if (F.vol < 18){ L.say('Some salt crystals stay at the bottom of the flask. There is not enough water yet to dissolve them all.', ''); return; }
+    if (F.rinses < 3) L.note(`Part 3: rinsed the beaker into the flask ${F.rinses} time${F.rinses === 1 ? '' : 's'}. Some salt stayed in the beaker.`);
+    if (F.vol > 40) L.note('Part 3: filled the flask more than ¾ full before dissolving the salt.');
+    F.swirled = true; L.say(F.left > 0.003 ? 'The salt in the flask dissolved. A few salt crystals are still stuck inside the beaker.' : 'You stoppered and swirled the flask until all the NaCl crystals dissolved.', ''); go('color'); });
   on('dye', () => { F.color = true; L.say('One drop of food coloring. The solution turns red.', ''); go('mark'); });
   on('nl', () => { F.near = true; F.level = +(-rnd(0.25, 0.6)).toFixed(3); L.say('Close to the line. Now go slowly.', ''); save(); L.render(); });
   const fillTo = (k, title, tint, next, remake) => L.fillMark({title, label: '50-mL flask neck', tint, px: 260, level: F[k], kind: 'flask', tol: 0.035, rate: 0.45,
     onLevel: l => { F[k] = l; save(); }, onClose: () => L.render(), onOver: remake,
-    done: (l, info) => { F[k] = l; if (info.parallax) s.notes.push(`Part 3: judged the ${next === 'inv' ? 'stock' : 'diluted'} flask's mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the mark. Stopper it and mix.', 'ok'); go(next); }});
+    done: (l, info) => { F[k] = l; if (info.parallax) L.note(`Part 3: judged the ${next === 'inv' ? 'stock' : 'diluted'} flask's mark with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('You stopped adding water. Stopper the flask and mix it.', ''); go(next); }});
   on('fm', () => fillTo('level', 'Fill the stock flask to the mark', '#f87171', 'inv', l => { const F0 = fresh().F;
     Object.assign(F, F0, {st: 'salt', empty: F.empty}); saltBalInit = false; const Bs = L.balanceState('salt'); if (Bs){ Bs.on = false; Bs.tare = 0; Bs.recent = []; }
     s.notes.push(`Part 3: filled the stock flask ${l.toFixed(2)} mL past the mark, so it was poured out and made again.`);
@@ -438,23 +450,29 @@ function renderFlask(el){ const s = S(), F = s.F, e = s.env; const st = F.st;
     Object.assign(F, F0, {st: 'salt', empty: F.empty}); saltBalInit = false; const Bs = L.balanceState('salt'); if (Bs){ Bs.on = false; Bs.tare = 0; Bs.recent = []; }
     s.notes.push(`Part 3: filled the second flask ${l.toFixed(2)} mL past the mark, so the stock and the dilution were made again, starting from weighing the salt.`);
     L.say('The second flask was filled past the line. You poured out both flasks, rinsed and dried them, and are starting the stock again from weighing the salt, then the dilution. (Your empty-flask mass still counts.)', 'warn'); save(); L.render(); }));
-  on('inv', () => { F.inverts++; if (F.inverts >= 10){ F.mixed = true; L.say('Mixed: 10 inversions. The color is even all the way through.', 'ok'); go('full'); return; } save(); L.render(); });
-  on('skip', () => { F.mixed = false; s.notes.push(`Part 3: inverted the stock only ${F.inverts} times.`); L.say('The color is streaky near the bottom: the stock is not evenly mixed yet.', 'warn'); go('full'); });
+  /* inverting: one press-and-hold gesture that counts turns; the student decides when it is mixed (fewer than 10 stays streaky) */
+  if (st === 'inv' || st === 'inv2'){ const k = st === 'inv' ? 'inverts' : 'inverts2'; let acc = 0;
+    const turn = () => { F[k]++; const n = $('invN'); if (n) n.textContent = 'Inversions: ' + F[k]; const dn = $('invDone'); if (dn) dn.disabled = false; redrawFlask(); };
+    L.hold($('invH'), {start: () => { acc = 0; turn(); }, tick: dt => { acc += dt; if (acc >= 0.7){ acc -= 0.7; turn(); } }, stop: () => save()}); }
+  on('invDone', () => { if (st === 'inv'){ F.mixed = F.inverts >= 10; if (!F.mixed){ F.mix = +(1 + rnd(-0.06, 0.06) * (1 - F.inverts / 10)).toFixed(4); L.note(`Part 3: inverted the stock ${F.inverts} time${F.inverts === 1 ? '' : 's'} before using it.`); }
+      L.say(F.mixed ? 'The color looks even all the way through.' : 'The color is streaky near the bottom of the flask.', ''); go('full'); return; }
+    F.mixed2 = F.inverts2 >= 10; if (!F.mixed2) L.note(`Part 3: inverted the diluted solution ${F.inverts2} time${F.inverts2 === 1 ? '' : 's'}.`);
+    L.say((F.mixed2 ? 'The color looks even all the way through. ' : 'The color is streaky near the bottom of the flask. ') + 'Now compare the two flasks side by side against a white background.', ''); go('cmp'); });
   on('pd', () => { F.pip = 'above'; F.plev = +rnd(0.05, 0.12).toFixed(3); L.say('Stock drawn above the line slowly, finger over the top. (Never draw liquid into the bulb.)', ''); save(); L.render(); });
   on('pz', () => L.fillMark({title: 'Set the 10-mL pipet to the mark', label: '10-mL pipet', tint: '#f87171', px: 900, level: F.plev, kind: 'pipet', hi: 0.006, lo: 0.004,
     onLevel: l => { F.plev = l; save(); }, onClose: () => L.render(),
     onUnder: () => { F.pip = 'empty'; L.say('Below the line: let it drain back, then draw it up again.', 'warn'); save(); L.render(); },
-    done: (l, info) => { F.plev = l; F.pip = 'set'; if (info.parallax) s.notes.push(`Part 3: set the pipet to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('On the line. Now deliver it into the second flask.', 'ok'); save(); L.render(); }}));
-  const deliver = blow => { F.blown = blow; F.deliv = +(e.pip + F.plev + (blow ? 0.03 : 0)).toFixed(4); F.pip = 'delivered';
-    if (blow) s.notes.push('Part 3: blew out the last drop of the volumetric pipet (a TD pipet is calibrated to leave it).');
-    L.say(blow ? 'You blew out the last drop. A volumetric pipet is marked TD (to deliver): it is calibrated to leave that drop, so a little extra went in.' : '10.00 mL delivered. The drop left in the tip is supposed to stay there.', blow ? 'warn' : 'ok'); go('mark2'); };
+    done: (l, info) => { F.plev = l; F.pip = 'set'; if (info.parallax) L.note(`Part 3: set the pipet to its line with the eye ${info.eye < 0 ? 'above' : 'below'} the line (parallax).`); L.say('You stopped draining. Now deliver it into the second flask.', ''); save(); L.render(); }}));
+  /* drainage: even a careful drain and touch-off varies by a few thousandths of a mL (inside the Class A ±0.02 mL, ASTM E969) */
+  const deliver = blow => { F.blown = blow; F.deliv = +(e.pip + F.plev + rnd(-0.005, 0.005) + (blow ? 0.03 : 0)).toFixed(4); F.pip = 'delivered';
+    if (blow) L.note('Part 3: blew out the last drop of the volumetric pipet (a TD pipet is calibrated to leave it).');
+    L.say(blow ? 'You blew the last drop out into the second flask.' : 'The pipet drained into the second flask. A small drop stays in the tip.', ''); go('mark2'); };
   on('pdr', () => deliver(false)); on('pbl', () => deliver(true));
   on('nl2', () => { F.near2 = true; F.level2 = +(-rnd(0.25, 0.6)).toFixed(3); save(); L.render(); });
-
-  on('inv2', () => { F.inverts2++; if (F.inverts2 >= 10){ L.say('Mixed. Now compare the two flasks side by side against a white background.', 'ok'); go('cmp'); return; } save(); L.render(); });
-  el.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { const k = b.dataset.cmp;
-    if (k !== 's'){ F.cmpTries++; save(); L.say('Look again. Hold both flasks against something white. One is a deep red and the other is a pale pink.', 'warn'); return; }
-    F.cmp = 'The stock solution is darker; the diluted solution is lighter.'; L.say('Right: the stock solution is darker and the diluted solution is lighter.', 'ok'); go('done'); });
+  /* the comparison is the student's own observation: recorded as chosen, and noted when it does not match the flasks */
+  el.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { const k = b.dataset.cmp; F.cmpK = k; F.cmp = CMP[k];
+    if (k !== 's') L.note(`Part 3: recorded "${CMP[k]}" for the visual comparison.`);
+    L.say(`Recorded: ${esc(CMP[k])}`, ''); go('done'); });
 }
 
 /* =============== Station 4: calculations =============== */
@@ -464,54 +482,82 @@ function D(){ const B = S().B, F = S().F; const vDel = +B.final - +B.init, mStoc
 const CALC = {
   vDel: {lab: 'Volume delivered by the buret (mL)', want: () => D().vDel, dec: 2, sci: false,
     hints: () => [`Volume delivered = final reading − initial reading.`, `Use your readings: ${esc(S().B.final)} mL − ${esc(S().B.init)} mL. Keep 2 decimal places.`],
-    wrong: v => close(v, -D().vDel) ? 'Subtract the other way: final − initial. Buret numbers get bigger as liquid leaves.' : close(v, +S().B.final) ? 'Subtract the initial reading.' : null},
+    wrong: v => close(v, -D().vDel) ? 'Subtract the other way: final − initial. Buret numbers get bigger as liquid leaves.' : close(v, +S().B.final) ? 'Subtract the initial reading.' : close(v, +S().B.final + +S().B.init) ? 'Subtract the two readings. Do not add them.' : null},
   mStock: {lab: 'Mass of stock solution made (g)', want: () => D().mStock, dec: 4, sci: false,
     hints: () => ['Mass of stock solution = (flask + stopper + stock solution) − (empty flask + stopper).', `Use your masses: ${esc(S().F.full)} g − ${esc(S().F.empty)} g. Keep all 4 decimal places.`],
     wrong: v => close(v, +S().F.full) ? 'Subtract the empty flask + stopper.' : close(v, +S().F.full - +S().F.empty - +S().F.saltRec) ? 'That is the water only. The stock solution is salt + water.' : null},
   mWater: {lab: 'Mass of water used to make the stock (g)', want: () => D().mWater, dec: 4, sci: false,
     hints: () => ['Mass of water = mass of stock solution − mass of NaCl.', `Use your numbers: your mass of stock solution − ${esc(S().F.saltRec)} g.`],
-    wrong: v => close(v, D().mWater + 2 * +S().F.saltRec) ? 'Subtract the salt; don’t add it.' : close(v, L.use('mStock', D().mStock)) ? 'Subtract the mass of NaCl.' : null}};
-
-function detective(){ const s = S(), B = s.B, F = s.F; const real = B.toFlask, appar = B.Rf - B.Ri; const water = stockMass() - saltIn();
-  const why = [];
-  if (B.popped) why.push(`An air bubble (about ${B.popped.toFixed(2)} mL) stayed in the tip and came out during the first fast delivery. The level dropped by that much extra, so the readings say more was delivered than really went into the flask.`);
-  if (B.dripped && B.drip) why.push(`The funnel was left on top. About ${B.drip.toFixed(2)} mL drained from it into the buret after your initial reading, so the readings say less was delivered than really went in.`);
-  const pr = Math.abs(+B.init - B.Ri) + Math.abs(+B.final - B.Rf);
-  if (!why.length) why.push('The tip was flushed and the funnel removed, so the level change matches the liquid that went into the flask.');
-  why.push(`Your readings differ from the true meniscus positions (${B.Ri.toFixed(2)} and ${B.Rf.toFixed(2)} mL) by ${pr.toFixed(2)} mL in total. A difference of a few hundredths is the normal estimated digit${pr > 0.06 ? '; more than that usually means the eye was not level' : ''}.`);
-  if (F.left > 0.001) why.push(`About ${F.left.toFixed(4)} g of NaCl stayed in the beaker (rinsed ${F.rinses} time${F.rinses === 1 ? '' : 's'}). Your calculation assumes all ${esc(F.saltRec)} g went into the flask, so your mass of water comes out low by about that much.`);
-  else why.push('Rinsing the beaker three or more times moved essentially all of the salt into the flask, so your mass of water is right.');
-  if (F.blown) why.push(`Blowing out the pipet delivered about ${F.deliv.toFixed(2)} mL instead of 10.00 mL, so the diluted solution is a little more concentrated than intended.`);
-  return `<div class="panel"><h3>🕵️ Lab detective: what really happened</h3><div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Your result</th><th>What the simulation knows</th></tr>
-   <tr><td>Volume delivered by the buret (mL)</td><td>${L.cv('vDel')}</td><td>${real.toFixed(2)} went into the flask (level change ${appar.toFixed(2)})</td></tr>
-   <tr><td>NaCl in the flask (g)</td><td>${esc(F.saltRec)} recorded</td><td>${saltIn().toFixed(4)}</td></tr>
-   <tr><td>Mass of water in the stock (g)</td><td>${L.cv('mWater')}</td><td>${water.toFixed(4)}</td></tr></table></div>
-   <ul class="tip">${why.map(w => `<li>${w}</li>`).join('')}</ul></div>`; }
+    wrong: v => close(v, D().mWater + 2 * +S().F.saltRec) ? 'Subtract the salt. Do not add it.' : close(v, L.use('mStock', D().mStock)) ? 'Subtract the mass of NaCl.' : null}};
 
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length; const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded numbers. <span class="pill">${n}/${KEYS.length}</span></p>
    ${g('Part 2: buret', ['vDel'])}${g('Part 3: stock solution', L.cdone('mStock') ? ['mStock', 'mWater'] : ['mStock'])}
-   ${calcDone() ? fb('✅ All calculations done.', 'good') + detective() + L.nextBtn('q', 'Answer the questions') : ''}`;
+   ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Go to the questions') : ''}`;
   L.wireCalc(el); }
 
 /* =============== Station 5: questions =============== */
-function QUESTIONS(){ const B = S().B, v = S().calc.v; return [
+function QUESTIONS(){ const B = S().B; return [
   {t: 'Which is darker?', q: 'Which of your two solutions was darker, the stock or the diluted solution? Explain why, using what you did with the 10-mL pipet and the second flask.',
    hint: 'You moved 10.00 mL of stock into a 50-mL flask and filled it to the mark. Is the same amount of dye now in more water or less water?',
    ideas: [['Says the stock is darker (diluted is lighter)', /stock[^.]*(dark|deep|more color)|dilut[^.]*(light|pale|less color)/i], ['Same dye spread through more water (a larger volume)', /more (water|volume|liquid)|larger volume|spread|same (amount|dye)|less concentrated|dilut/i], ['Mentions 10 mL into 50 mL (5 times)', /10[^.]*50|five|5\s*(times|x|×)|1\s*\/\s*5|fifth/i]],
-   sample: 'The stock solution was darker and the diluted solution was lighter. I used the pipet to move only 10.00 mL of the stock into the second flask, then added water up to 50.00 mL. The same amount of dye from those 10 mL was spread through five times as much volume, so its concentration and its color were about one fifth as strong.'},
+   sample: 'The stock solution was darker. The diluted solution was lighter. I used the pipet to move only 10.00 mL of the stock into the second flask. Then I added water up to 50.00 mL. The dye from those 10 mL spread through five times as much volume. So its color was about one fifth as strong.'},
   {t: 'Exact volumes', q: 'Why do we use a volumetric flask or a volumetric pipet, not a graduated cylinder, when we need an exact volume such as 50.00 mL or 10.00 mL?',
-   hint: 'Compare the number of decimal places you could record: your graduated cylinder reading had 1 decimal place. A volumetric flask is made for one single volume.',
+   hint: 'Compare the number of decimal places you could record. Your graduated cylinder reading had 1 decimal place. A volumetric flask is made for one single volume.',
    ideas: [['Volumetric glassware is made and calibrated for one exact volume (one line)', /one (exact |single )?(volume|line|mark)|single volume|calibrat|etch|exact/i], ['It is more precise (2 decimal places, ±0.05 mL or better)', /precis|accura|decimal|0\.0\d|±|uncertain/i], ['A graduated cylinder is less precise (only 1 decimal place, wide lines)', /(graduated )?cylinder[^.]*(less|only|not as|1 decimal|one decimal|0\.1)/i]],
-   sample: `A volumetric flask or pipet is made to hold or deliver one exact volume, marked by a single etched line, and it is calibrated to about ±0.05 mL or better, so I can record two decimal places (50.00 mL, 10.00 mL). The 100-mL graduated cylinder has 1-mL lines, so I could only record one decimal place (${B.cylRec || 'my reading'} mL). It is fine for an approximate volume but not precise enough when an exact volume matters.`},
+   sample: `A volumetric flask or pipet is made for one exact volume. It has a single etched line. It is accurate to about 0.05 mL or better, so I can record two decimal places (50.00 mL, 10.00 mL). The 100-mL graduated cylinder only has 1-mL lines. So I could record just one decimal place (${B.cylRec || 'my reading'} mL). A cylinder is fine for a rough volume. It is not precise enough when an exact volume matters.`},
   {t: 'Reading a meniscus', q: 'Why should you read the bottom of the meniscus with your eye level with it? What happens to a reading if your eye is above or below the liquid?',
    hint: `Think about moving your eye up and down when you read your buret (${esc(B.init || '…')} mL and ${esc(B.final || '…')} mL). The glassware is calibrated to the bottom of the curved surface.`,
    ideas: [['Glassware is marked (calibrated) for the bottom of the curve', /bottom[^.]*(curve|meniscus)|calibrat|marked for/i], ['Eye not level makes the line look shifted (parallax)', /parallax|angle|shift|look[s]? (higher|lower)|appear/i], ['Says the reading comes out too high or too low', /too (high|low|big|small)|higher|lower|wrong|off/i]],
-   sample: 'Water curves up at the glass, and glassware is calibrated so that the bottom of that curved surface sits on the line. If my eye is above or below the liquid, the lines behind the meniscus look shifted (parallax), so I would read a number that is too high or too low. With my eye level, the ring lines look flat and I read the true position.'}]; }
+   sample: 'The top of the water is curved. It is higher at the glass and lowest in the middle. Glassware is marked so that the bottom of that curve sits on the line. If my eye is above or below the liquid, the lines look shifted (parallax). Then I read a number that is too high or too low. With my eye level, the lines look flat and I read the true position.'}]; }
 const qDone = () => L.discDone(QUESTIONS());
-function renderQ(el){ const Q = QUESTIONS();
-  el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${qDone() ? fb('✅ All answered.', 'good') + L.nextBtn('report', 'Make my report') : ''}</div>`;
-  L.wireDisc(el, Q, () => { $('qNext').innerHTML = qDone() ? fb('✅ All answered.', 'good') + L.nextBtn('report', 'Make my report') : ''; L.wireGo($('qNext')); }); }
+function renderQ(el){ const Q = QUESTIONS(), nx = () => qDone() ? fb('✅ All answered.', 'good') + L.nextBtn('det', 'Go to the Lab detective') : '';
+  el.innerHTML = `<h2>💬 Questions</h2><p class="tip">Answer in complete sentences, using your own results.</p>${L.discHTML(Q)}<div id="qNext">${nx()}</div>`;
+  L.wireDisc(el, Q, () => { $('qNext').innerHTML = nx(); L.wireGo($('qNext')); }); }
+
+/* =============== Station 6: Lab detective =============== */
+/* the hidden true values next to the student's own data, and what their technique did (from S.notes and the saved state) */
+function techList(){ const s = S(), B = s.B, F = s.F, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad]);
+  chk(!B.spill, 'Stopcock closed before filling the buret', 'Started filling the buret with the stopcock open');
+  chk(!B.drip, 'Funnel taken off before the first reading', 'Funnel left on top of the buret');
+  chk(!B.popped, 'Air flushed out of the buret tip', 'Air bubble left in the buret tip');
+  chk(!has(/eye not level|parallax/), 'Scales and lines read with the eye level', 'Eye not level for a reading or a line');
+  chk(!has(/misread/), 'Readings recorded as they looked on the scale', 'A reading was recorded far from where the scale was (a misread)');
+  chk(!has(/doors open/), 'Balance doors closed for every weighing', 'Balance doors open for a weighing');
+  chk(F.rinses >= 3, `Beaker rinsed into the flask ${F.rinses} times`, `Beaker rinsed into the flask ${F.rinses} time${F.rinses === 1 ? '' : 's'}`);
+  chk(!has(/stopped with the bottom of the meniscus/), 'Flasks and pipet stopped on their lines', 'A flask or the pipet stopped off its line');
+  chk(!has(/past the mark/), 'No flask filled past the line', 'A flask was filled past the line and made again');
+  chk(F.mixed !== false && F.mixed2 !== false, 'Both flasks inverted at least 10 times', `Flasks inverted ${F.inverts} and ${F.inverts2} times`);
+  chk(!F.blown, 'Pipet drained, not blown out', 'Pipet blown out');
+  chk(!F.cmpK || F.cmpK === 's', 'Color comparison matches the flasks', 'Color comparison does not match the flasks');
+  return T; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique: ${T.filter(x => x[0]).length} of ${T.length}.</p>`; };
+function detHTML(){ const s = S(), B = s.B, F = s.F, e = s.env; const real = B.toFlask, appar = B.Rf - B.Ri, water = stockMass() - saltIn(), Vst = e.fA + (F.level || 0);
+  const why = [];
+  if (B.popped) why.push(`An air bubble (about ${B.popped.toFixed(2)} mL) stayed in the buret tip. It came out during the first fast delivery. The level dropped by that much extra. So your readings say more went into the flask than really did.`);
+  if (B.dripped && B.drip) why.push(`The funnel stayed on top. About ${B.drip.toFixed(2)} mL drained from it into the buret after your first reading. So your readings say less went into the flask than really did.`);
+  if (!B.popped && !(B.dripped && B.drip)) why.push('The tip had no air bubble when you delivered, and the funnel was off. So the change in level matches the water that went into the flask.');
+  const pr = Math.abs(+B.init - B.Ri) + Math.abs(+B.final - B.Rf);
+  why.push(`Your two buret readings differ from the true meniscus positions (${B.Ri.toFixed(2)} and ${B.Rf.toFixed(2)} mL) by ${pr.toFixed(2)} mL in all. A few hundredths is the normal estimated digit.${pr > 0.06 ? ' More than that usually means the eye was not level or a line was miscounted.' : ''}`);
+  why.push(`No buret is perfect. The lines on yours are off by about ${Math.abs((e.bcal || 0) * 50).toFixed(3)} mL over the full 50 mL (Class A glassware is within 0.05 mL).`);
+  if (F.left > 0.001) why.push(`About ${F.left.toFixed(4)} g of NaCl stayed in the beaker (you rinsed it ${F.rinses} time${F.rinses === 1 ? '' : 's'}). Your calculation assumes all ${esc(F.saltRec)} g went into the flask. So your mass of water comes out low by about that much.`);
+  else why.push(`Rinsing the beaker ${F.rinses} times moved almost all of the salt into the flask. Less than 0.001 g stayed behind.`);
+  why.push(`Your 50-mL flask really holds ${e.fA.toFixed(3)} mL to its line. You stopped ${Math.abs(F.level || 0) < 0.0005 ? 'right at' : Math.abs(F.level).toFixed(3) + ' mL ' + (F.level > 0 ? 'above' : 'below')} the line. So your stock is ${Vst.toFixed(3)} mL, not exactly 50.00 mL.`);
+  why.push(`The pipet delivered ${F.deliv.toFixed(3)} mL of stock${F.blown ? ', more than 10 mL, because you blew out the last drop. A volumetric pipet is marked TD (to deliver) and is made to leave that drop in the tip' : ''}.`);
+  if (F.mixed === false) why.push(`The stock was inverted only ${F.inverts} time${F.inverts === 1 ? '' : 's'} before you pipetted it. The 10 mL you took had about ${Math.abs((F.mix - 1) * 100).toFixed(1)} % ${F.mix >= 1 ? 'more' : 'less'} salt and dye than the average of the flask.`);
+  if (F.cmpK && F.cmpK !== 's') why.push('The stock really was darker. Each mL of it has five times as much dye as the diluted solution.');
+  return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Your result</th><th>What really happened</th></tr>
+   <tr><td>Volume delivered by the buret (mL)</td><td>${L.cv('vDel')}</td><td>${real.toFixed(2)} went into the flask (the level changed by ${appar.toFixed(2)})</td></tr>
+   <tr><td>NaCl in the flask (g)</td><td>${esc(F.saltRec)} recorded</td><td>${saltIn().toFixed(4)}</td></tr>
+   <tr><td>Volume of stock solution (mL)</td><td>50.00 (the flask's line)</td><td>${Vst.toFixed(3)}</td></tr>
+   <tr><td>Mass of water in the stock (g)</td><td>${L.cv('mWater')}</td><td>${water.toFixed(4)}</td></tr>
+   <tr><td>Stock delivered by the pipet (mL)</td><td>10.00</td><td>${F.deliv.toFixed(3)}</td></tr>
+   <tr><td>Darker solution</td><td>${esc(F.cmp)}</td><td>The stock</td></tr></table></div>
+   <h3>What moved your numbers</h3><ul class="tip">${why.map(w => `<li>${w}</li>`).join('')}</ul>
+   ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
+function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here are the hidden true values for your bench, and what your technique did to your numbers.</p>${detHTML()}
+   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* =============== Report =============== */
 const cv = L.cv, SA = L.SA;
@@ -536,30 +582,36 @@ function dataHTML(){ const s = S(), H = s.H, B = s.B, F = s.F;
   <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Pipet technique</td><td>Completed in simulation${F.blown ? ' (blew out the last drop)' : ''}</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
 function calcHTML(){ const s = S(), B = s.B, F = s.F;
-  return L.reportHeader('Calculations, Results & Questions') + `<section><h2>CALCULATIONS</h2><p>
+  return L.reportHeader('Calculations, Results and Questions') + `<section><h2>CALCULATIONS</h2><p>
   Volume delivered by buret: ${esc(B.final)} mL − ${esc(B.init)} mL = <b>${cv('vDel')} mL</b>${SA('vDel')}<br>
   Mass of stock solution: ${esc(F.full)} g − ${esc(F.empty)} g = <b>${cv('mStock')} g</b>${SA('mStock')}<br>
   Mass of water: ${cv('mStock')} g − ${esc(F.saltRec)} g = <b>${cv('mWater')} g</b>${SA('mWater')}</p></section>
-  <section><h2>RESULTS</h2><table><tr><td>Volume delivered by the buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr><tr><td>Mass of stock solution made</td><td>${cv('mStock')} g${SA('mStock')}</td></tr><tr><td>Mass of water in the stock solution</td><td>${cv('mWater')} g${SA('mWater')}</td></tr><tr><td>Darker solution</td><td>${F.cmp ? 'Stock (the diluted solution is lighter)' : ''}</td></tr></table></section>
-  ${calcDone() ? '<section>' + detective().replace('<div class="panel">', '').replace(/<\/div>$/, '') + '</section>' : ''}` + L.answersHTML(QUESTIONS()); }
+  <section><h2>RESULTS</h2><table><tr><td>Volume delivered by the buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr><tr><td>Mass of stock solution made</td><td>${cv('mStock')} g${SA('mStock')}</td></tr><tr><td>Mass of water in the stock solution</td><td>${cv('mWater')} g${SA('mWater')}</td></tr><tr><td>Darker solution (your observation)</td><td>${esc(F.cmp)}</td></tr></table></section>`
+  + L.answersHTML(QUESTIONS()) + (calcDone() && qDone() ? `<section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>` : ''); }
 
 L.setCalc(CALC);
 L.start({id: '0a', code: 'Exp 0a', title: 'Lab Exploration', key: 'chem3a.0a.v1', source: 'CHEM 3A Lab Manual (department and Dr. Dan editions)',
   blurb: 'Find the equipment you will use all semester, practice with a buret, and make a solution and a dilution with volumetric glassware.', fresh,
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
+  credits: ['Salt-water (NaCl solution) densities: match standard handbook values (CRC Handbook of Chemistry and Physics) near 20 °C.',
+    'Glassware limits: Class A tolerances from ASTM E287 (burets), E288 (volumetric flasks) and E969 (volumetric pipets).',
+    'Starting masses: sized to FCC CHEM 3A class data (MyOpenMath data reports, Summer and Fall 2026; class ranges only, no student data).'],
+  describe: {buret: buretWords, cylinder: cylWords, flasks: flaskWords},
   stations: [
     {id: 'hunt', title: 'Scavenger hunt', short: 'Find 20 items', done: huntDone, open: () => true, render: renderHunt},
     {id: 'buret', title: 'Using a buret', short: 'Read, deliver, drops', done: buretDone, open: huntDone, render: renderBuret},
-    {id: 'flask', title: 'Pipets & flasks', short: 'Stock and dilution', done: flaskDone, open: buretDone, render: renderFlask},
+    {id: 'flask', title: 'Pipets and flasks', short: 'Stock and dilution', done: flaskDone, open: buretDone, render: renderFlask},
     {id: 'calc', title: 'Calculations', short: 'Volume and masses', done: calcDone, open: flaskDone, render: renderCalc},
     {id: 'q', title: 'Questions', short: 'Explain your results', done: qDone, open: calcDone, render: renderQ},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => !!S().detSeen && calcDone() && qDone(), open: () => calcDone() && qDone(), render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => calcDone() && qDone(), render: el => L.reportStation(el)}],
   report: {data: dataHTML, calc: calcHTML, summary: () => `Hunt: ${S().H.miss} wrong picks; buret ${S().calc.v.vDel} mL; stock ${S().calc.v.mStock} g; water ${S().calc.v.mWater} g`,
     payload: () => ({H: {found: S().H.found.length, miss: S().H.miss}, B: S().B, F: S().F, env: S().env, calc: S().calc.v, as: S().calc.as, ans: S().ans, ansAssist: S().ansAssist, notes: S().notes})},
   refs: `<div class="ref"><b>Reading analog scales</b><br>Read the bottom of the meniscus at eye level. Record one digit past the smallest line.<table><tr><th>Smallest line</th><th>Record to</th><th>Example</th></tr><tr><td>0.1 mL (buret)</td><td>0.01 mL</td><td>8.23 mL</td></tr><tr><td>1 mL (100-mL cylinder)</td><td>0.1 mL</td><td>8.2 mL</td></tr><tr><td>10 mL (beaker)</td><td>1 mL</td><td>8 mL</td></tr></table></div>
-   <div class="ref"><b>Buret</b><br>0 mL is at the top; numbers increase downward. Volume delivered = final − initial.</div>
+   <div class="ref"><b>Buret</b><br>0 mL is at the top. The numbers increase going down. Volume delivered = final − initial.</div>
    <div class="ref"><b>Volumetric glassware</b><br>50-mL flask: 50.00 mL · 10-mL pipet: 10.00 mL. Let a pipet drain, touch the tip to the wall, and do not blow out the last drop.</div>
-   <div class="ref"><b>Analytical balance</b><br>Tare with the pan empty (or with the container on it when weighing what you add). Close the doors. Record all 4 decimals.</div>`,
-  sources: '<p>Procedure and report follow Exp 0a in the FCC CHEM 3A Lab Manual (department and Dr. Dan editions). Buret readings come from the true liquid level, which changes with every drop, an air bubble left in the tip, or a funnel left on top. Stock masses come from the real density of NaCl(aq) and Class A tolerances; salt left in the beaker depends on how many times you rinse it.</p>',
+   <div class="ref"><b>Analytical balance</b><br>Tare (zero) with the pan empty, or with the container on it when you weigh what you add. Record all 4 decimals.</div>`,
+  sources: '<p>This lab follows Exp 0a in the CHEM 3A Lab Manual. The buret level follows every drop that leaves it. An air bubble left in the tip, or a funnel left on top, changes your readings the way it would at the bench. The salt water has the real density of salt water. Each flask, pipet and buret is as exact as real Class A glassware: very close, but not perfect. How many times you rinse the beaker decides how much salt reaches the flask.</p>',
   videos: [{id: '8kCMJML2hrg', title: 'Acing your CHEM 3A lab practical, part 1 (Dr. Dan)'}, {id: 'c3m2L5Ni3wk', title: 'Significant figures (Dr. Dan)'}]});
 
 window.selfTest = () => { const out = [];
@@ -567,13 +619,16 @@ window.selfTest = () => { const out = [];
   const m5 = solnMass(5, 50); if (m5 < 52.5 || m5 > 54.5) out.push('stock mass for 5 g NaCl in 50 mL: ' + m5.toFixed(3));
   const mk = o => Object.assign({R: 3.21, bubble: 0, popped: 0, funnel: false, drip: 0, dripped: false, toFlask: 0, tip: 0}, o);
   const run = B => { const r0 = B.R; for (let i = 0; i < 110; i++) outflow(B, 0.05, true); for (let i = 0; i < 20; i++) outflow(B, 0.05, false); tipGrow(B, 0.025); tipIn(B); return {app: B.R - r0, real: B.toFlask}; };
-  const g = run(mk({})); if (Math.abs(g.app - g.real) > 0.005) out.push('perfect buret: level change ≠ delivered');
-  const b = run(mk({bubble: 0.12})); if (!(b.app - b.real > 0.1)) out.push('bubble should make the reading change larger');
-  const f = run(mk({funnel: true, drip: 0.08})); if (!(f.real - f.app > 0.07)) out.push('funnel drip should make the reading change smaller');
+  /* careful: flushed tip, funnel off. The level change matches the delivery within the buret's own Class A error (0.1 %) */
+  const g = run(mk({})); if (Math.abs(g.app - g.real) > g.real * 0.0011 + 1e-9) out.push('careful buret: level change should match delivery within 0.1 %');
+  const b = run(mk({bubble: 0.12})); if (!(b.app - b.real > 0.1)) out.push('sloppy (no flush): bubble should make the reading change larger');
+  const f = run(mk({funnel: true, drip: 0.08})); if (!(f.real - f.app > 0.07)) out.push('sloppy (funnel left on): drip should make the reading change smaller');
   for (let i = 0; i < 200; i++){ const l0 = leftAfterPour(5) / 5; if (l0 < 0.03 || l0 > 0.06) { out.push('0 rinses should leave 3–6 %'); break; }
-    let l = leftAfterPour(5); for (let k = 0; k < 3; k++) l = rinseLeft(l); if (l / 5 > 0.0005){ out.push('3 rinses should leave ~0 %'); break; } }
-  const left0 = 0.2, stockT = solnMass(5 - left0, 50), trueW = stockT - (5 - left0), calcW = stockT - 5; if (!(trueW - calcW > 0.19)) out.push('salt left behind should make the calculated water low by about that mass');
+    let l = leftAfterPour(5); for (let k = 0; k < 3; k++) l = rinseLeft(l); if (l / 5 > 0.0005){ out.push('careful (3 rinses) should leave about 0 %'); break; } }
+  const left0 = 0.2, stockT = solnMass(5 - left0, 50), trueW = stockT - (5 - left0), calcW = stockT - 5; if (!(trueW - calcW > 0.19)) out.push('sloppy (salt left behind) should make the calculated water low by about that mass');
   const perfW = solnMass(5, 50) - 5; if (perfW < 47 || perfW > 49.5) out.push('water in a 5 g stock should be about 48 g');
+  /* realistic scatter: a careful pipet delivery stays within Class A ±0.02 mL but is not exactly 10.000 */
+  const dl = Array.from({length: 300}, () => 10 + rnd(-0.015, 0.015) + rnd(-0.005, 0.005)); if (Math.max(...dl.map(v => Math.abs(v - 10))) > 0.02 || L.stdev(dl) < 0.003) out.push('careful pipet scatter');
   return out.length ? out : 'OK'; };
 </script>
 </body></html>

@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CHEM 3A Virtual Lab Hub · Fresno City College</title>
-<meta name="description" content="Interactive simulations and practice for every CHEM 3A lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
-<link rel="stylesheet" href="shared/lab.css?v=18"><link rel="stylesheet" href="shared/fcc.css?v=3"><script src="shared/badges.js?v=1"></script>
+<meta name="description" content="Interactive simulations of every CHEM 3A lab at Fresno City College, for make-ups and practice. Students collect their own data, do the calculations, and print a lab report. Free and openly licensed (CC BY 4.0).">
+<meta name="author" content="Daniel Kwasniewski">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="shared/lab.css?v=20"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
 <script src="shared/art.js?v=7"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
@@ -56,12 +58,14 @@
 .fac h2{margin:0 0 4px}.fac p{margin:0;color:#3d4b57}
 .fac a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;background:#b3261e;color:#fff;font-weight:700;text-decoration:none}
 @media(max-width:640px){.fac{grid-template-columns:1fr}}
+a.sr:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;clip:auto;overflow:visible;z-index:1000;background:#fff;color:#0b3a6a;padding:10px 16px;border-radius:10px;border:3px solid #0b3a6a;font-weight:800;text-decoration:none}
 </style></head><body>
 <a class="sr" href="#labs">Skip to the labs</a>
-<div class="fccstrip"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></div>
+<nav class="fccstrip" aria-label="Fresno City College"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></nav>
 <header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true" id="hubLogo"></span><span>CHEM 3A Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
  <nav aria-label="Hub"><a href="#labs" aria-current="page">All labs</a><a href="#skills">Lab skills</a><a href="faculty.html">For instructors</a></nav></div></header>
 
+<main id="main">
 <section class="hero"><div class="in"><div>
  <div class="kick">CHEM 3A · Introductory General Chemistry</div>
  <h1>Every CHEM 3A lab, as an interactive simulation</h1>
@@ -70,21 +74,23 @@
  <div class="facts"><div><b id="nLabs">15</b><span>experiments</span></div><div><b id="nSims">16</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
  <div class="art" aria-hidden="true" id="heroArt"></div></div></section>
 
-<main class="wrap">
+<div class="wrap">
  <div class="sect"><div><h2>How a virtual lab works</h2><p>Same procedure, data tables and calculations as the lab manual.</p></div></div>
  <div class="how"><div><b>Do the procedure</b><span>Each station walks through the manual’s steps, one at a time.</span></div><div><b>Record your own data</b><span>Read the balance, scales and meniscus yourself. Mistakes change your data, like the real lab.</span></div><div><b>Calculate and explain</b><span>Checked step by step. Answers open only after 3 honest tries.</span></div><div><b>Print your report</b><span>Two PDFs that match the manual’s Data and Results pages.</span></div></div>
 
  <div class="sect" id="labs"><div><h2>Labs</h2><p>In lab-manual order. Labs from both the department edition and Dr. Dan’s edition are included.</p></div>
   <div class="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="sim">Full simulations</button><button aria-pressed="false" data-f="dept">Department manual</button><button aria-pressed="false" data-f="dk">Dr. Dan’s manual</button></div></div>
+ <p class="sr" role="status" id="labCount"></p>
  <div class="grid" id="grid"></div>
 
  <div class="sect" id="skills"><div><h2>Lab skills and references</h2><p>Practice the skills every lab uses.</p></div></div>
  <div class="skills" id="skillGrid"></div>
 
- <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3A section. Assign a lab with one link, optionally collect copies in your own Google Sheet, and see exactly where students used help.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
+ <section class="fac"><div><h2>For instructors</h2><p>For make-ups after an excused absence, and for practice and review. A virtual lab never counts as a hands-on experiment and cannot replace the safety orientation or the lab practical. Assign a lab with one link and see exactly where students used help.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
+</div>
 </main>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3A');</script>
-<footer class="site">FCC CHEM 3A Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Procedures follow the FCC CHEM 3A Lab Manual (Fall 2026). Free for instructors and students to use.<br><span class="tm">The Fresno City College name and logos belong to Fresno City College.</span></footer>
+<footer class="site">FCC CHEM 3A Virtual Lab Hub · Written by Daniel Kwasniewski (Dr. Dan), Fresno City College, for CHEM 3A, with AI assistance; reviewed by the author. · Procedures follow the FCC CHEM 3A lab manuals (Fall 2026). The wording is new. · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> unless otherwise indicated (code: MIT). · <a href="credits.html">Credits &amp; license</a> · <a href="accessibility.html">Accessibility</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered by this license. Linked videos are not covered.</span></footer>
 <script>
 'use strict';
 const G = 'https://itsdrdan.github.io/';
@@ -118,8 +124,10 @@ function card(L){ const sim = !!L.sim;
   return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><span class="ic" aria-hidden="true">${(L.sim && Badges.lab(L.sim.split('/')[1])) || Art.icon(L.ic)}</span><div class="hd"><div class="row"><span class="code">${L.c}</span><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div><h3>${L.t}</h3></div></div>
   <p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
   <div class="links">${sim ? `<a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a>` : ''}${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div></article>`; }
-function draw(f){ document.getElementById('grid').innerHTML = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))).map(card).join(''); }
-document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); });
+const fName = {all: '', sim: ' (full simulations)', dept: ' (department manual)', dk: ' (Dr. Dan’s manual)'};
+function draw(f, say){ const list = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))); document.getElementById('grid').innerHTML = list.map(card).join('');
+  if (say) document.getElementById('labCount').textContent = `${list.length} ${list.length === 1 ? 'lab' : 'labs'} shown${fName[f]}.`; }
+document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f, true); });
 draw('all');
 /* hero: a tidy bench drawn with the same glassware art the labs use */
 function heroSVG(){ const k = Art.kit(); let o = k.room(420, 260, 214);

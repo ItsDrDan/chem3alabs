@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 6a Molecular Modeling · CHEM 3A Virtual Lab Hub</title>
-<meta name="description" content="Virtual Exp 6a: build ball-and-stick models with a virtual model kit, draw Lewis structures, turn each model in 3-D, and name its electron group and molecular geometry. Ends with five unknown models.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Daniel Kwasniewski">
+<meta name="description" content="Draw Lewis structures, build ball-and-stick models with a virtual model kit, turn them in 3-D, and name each electron group and molecular geometry.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 6a Molecular Modeling (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same lab).
      No instruments, no class data: the model kit is the instrument. Kit (manual Table 1): white H 1 hole x4, black C 4 holes x3,
      red O 2 x2, green Cl 1 x2, orange Br 1 x2, purple I 1 x2, blue N 3 x2 (a 4-hole ball with one hole plugged); 5 short rigid
@@ -61,7 +63,8 @@ body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{out
 .a3svg{position:absolute;inset:0;pointer-events:none}
 .ab.b3{background:transparent!important;border-color:transparent!important;box-shadow:none;color:transparent}
 .ab.b3:hover{border-color:#94a3b8aa!important}.ab.b3.sel{outline:4px solid #f59e0b;outline-offset:1px}
-.a3 .bh{width:24px;height:24px;font-size:13px;background:rgba(255,255,255,.7);border-color:#94a3b8;color:#475569}.a3 .bh:hover,.a3 .bh:focus-visible{background:#fff;border-color:#334155}
+.a3 .bh{width:24px;height:24px;font-size:13px;background:rgba(255,255,255,.7);border-color:#94a3b8;color:#475569}.a3 .bh::before{inset:-10px} /* a clear ring makes every bond handle a 44 px target; the look stays the same */
+.pkwrap{margin:6px 0}.pkwrap>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}.a3 .bh:hover,.a3 .bh:focus-visible{background:#fff;border-color:#334155}
 .blist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.blist .btn{flex:0 1 auto;padding:5px 10px;font-size:14px;min-height:44px;touch-action:manipulation}
 /* 3-D viewer */
 .v3{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#f7fafc,#e8eef3);padding:8px;margin:8px 0}
@@ -91,7 +94,7 @@ body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{out
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, clamp} = L;
@@ -228,7 +231,7 @@ function checkModel(g, Tg, f){ const b = baseCheck(g, Tg, f, 'model'); if (b) re
   const h = holesText(g); if (h.tot) return {msg: `Holes left: ${h.tot} (${h.txt}). A correct model has every hole filled.`};
   if (iso(g, Tg, true)) return {ok: true};
   return {msg: ISOMER, isomer: true}; }
-const BONDRULE = 'Count how many bonds each atom usually makes: C 4, N 3, O 2, H and the halogens 1 (the same as the holes on the kit balls).';
+const BONDRULE = 'Each atom usually makes this many bonds: C makes 4, N makes 3, O makes 2, and H and the halogens (F, Cl, Br, I) make 1. This is the same as the number of holes in each kit ball.';
 function checkLewis(g, Tg, f, VE){ const b = baseCheck(g, Tg, f, 'structure'); if (b) return b;
   if (!iso(g, Tg, false)) return {msg: 'Check which atoms are bonded to which. Read the formula left to right: it shows which atoms are bonded.', skeleton: true};
   const u = usedE(g), short = g.a.map((x, i) => i).filter(i => elec(g, i) < capOf(g.a[i].el));
@@ -502,17 +505,18 @@ const fresh = () => ({introSeen: 0, mol: {}, ck: {}, cur: {p1: null, p2: null, u
 const mol = id => S().mol[id] || (S().mol[id] = {g: G0(), notes: [], built: 0, seen: 0, given: 0});
 const note = (id, t) => { const n = mol(id).notes; if (t && !n.includes(t) && n.length < 14) n.push(t); };
 const CK = k => S().ck[k] || (S().ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []});
-function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
-function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); if (/^[LMF]_/.test(k)) L.toast('✅ ' + String(msg || 'Correct.').replace(/<[^>]+>/g, '')); }
-function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' (marked as Show Answer in your report)', 'info'); }
-const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+/* feedback is spoken through the engine's one live region (L.announce), not a live region in each box */
+function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); L.announce(c.fb); }
+function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); if (/^[LMF]_/.test(k)) L.toast('✅ ' + String(msg || 'Correct.').replace(/<[^>]+>/g, '')); L.announce(c.fb); }
+function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' Your report marks this “(shown)”.', 'info'); L.announce(c.fb); }
+const SAk = k => CK(k).as ? ' <i>(shown)</i>' : '';
 const HINTS = {}, CHECKS = {}, SHOWS = {}, CHOICE = {};
-function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
-  return `<div class="btnrow">${label ? `<button type="button" class="btn primary" data-kc="${k}">${label}</button>` : ''}<button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
+function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div id="kf_${k}">${c.fb}</div>`;
+  return `<div class="btnrow">${label ? `<button type="button" class="btn primary" data-kc="${k}">${label}</button>` : ''}<button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div id="kf_${k}">${c.fb}</div>`; }
 function wireFoot(root){
   root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at the 📋 References panel.']; c.h = Math.min(H.length, (c.h || 0) + 1);
-    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); });
-  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc; CHECKS[k](); save(); rer(); refocus(`[data-kc="${k}"]`); });
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); L.announce(c.fb); });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc; CHECKS[k](); save(); rer(); refocus(`[data-kc="${k}"]`); L.announce(CK(k).fb); });
   root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHOWS[b.dataset.ks](); save(); rer(); refocus(); }); }
 /* keep keyboard focus in the work area after a full re-render */
 function refocus(sel){ const el = (sel && document.querySelector('#station ' + sel)) || document.querySelector('#mw input.num:not([readonly]), #mw .chips .btn:not([disabled]), #mw .bld [data-add], #mw .bld [data-a], #mw .btn.go, #mw .v3box'); if (el) el.focus({preventScroll: true}); }
@@ -543,7 +547,7 @@ function veDef(getG, getF){ return {lab: 'Valence electrons', want: () => veOf(g
     return v > veOf(g) ? 'Too many. Check the valence electrons of each element.' : 'Too few. Check the valence electrons of each element and count every atom.'; }}; }
 function grDef(D){ const X = aroundTxt(D), x = () => vsepr(D.g, D.c);
   return {lab: `Electron groups around ${X}`, want: () => x().n, dec: 0, tolAbs: 0, sci: false,
-    hints: () => [`Count the electron groups around ${X}: each atom bonded to it is one group, whatever the bond (single, double or triple), and each lone pair on it is one group.`, 'Turn on “Show lone pairs” in the 3-D view to see the lone pairs.'],
+    hints: () => [`Count the electron groups around ${X}. Each atom bonded to ${X} is one group. A single, double or triple bond all count as one group. Each lone pair on ${X} is also one group.`, 'Turn on “Show lone pairs” in the 3-D view to see the lone pairs.'],
     wrong: v => { const z = x(), bo = bsum(D.g, D.c); if (v === z.nb && z.lp) return `You counted the atoms bonded to ${X}. Lone pairs on ${X} count as electron groups too.`;
       if (v === bo + z.lp && bo !== z.nb) return 'A double or triple bond counts as one electron group, not two or three.';
       if (v === z.nb + 2 * z.lp && z.lp) return 'A lone pair is two electrons but only one electron group.';
@@ -619,7 +623,7 @@ function builderHTML(ctx){ const g = mol(ctx.id).g, U = ui(ctx.key), mode = ctx.
   const b3 = model && !!S().b3d, area = (model ? `<div class="v3seg bview" role="group" aria-label="Work area view"><button type="button" class="btn" data-b3="0" aria-pressed="${!b3}">▦ Flat board</button><button type="button" class="btn" data-b3="1" aria-pressed="${b3}">🧊 Build in 3-D</button></div>` : '') + (b3 ? stageHTML(ctx, g, U) : areaHTML(ctx, g, U));
   const lists = g.a.length ? `<div class="lab2" id="bl_${ctx.key}">Bonds ${U.tool === 'rm' ? '(tap one to remove it)' : mode === 'lp' ? '' : '(tap one to change it)'}</div><div class="blist" role="group" aria-labelledby="bl_${ctx.key}">${g.b.length ? g.b.map((b, bi) => `<button type="button" class="btn" data-b="${bi}" data-w="list">${nm(g, b.i)}–${nm(g, b.j)}: ${BW[b.o]}</button>`).join('') : '<span class="tip">No bonds yet.</span>'}</div>
     <div class="lab2" id="al_${ctx.key}">Atoms</div><div class="blist" role="group" aria-labelledby="al_${ctx.key}">${g.a.map((x, i) => `<button type="button" class="btn" data-a="${i}" data-w="list" aria-pressed="${U.sel === i}">${nm(g, i)}: ${model ? `${Math.max(0, holesLeft(g, i))} open` : `${x.lp || 0} pair${x.lp === 1 ? '' : 's'}, ${elec(g, i)} e⁻`}<span class="sr">. ${esc(atomAria(g, i, mode, U.sel === i))}</span></button>`).join('')}</div>` : '';
-  return `<div class="bld" id="bld_${ctx.key}">${tray}${tools}<div class="bstat" aria-live="polite">${stat}</div><div class="bmsg ${U.cls}" role="status">${U.msg}</div>
+  return `<div class="bld" id="bld_${ctx.key}">${tray}${tools}<div class="bstat">${stat}</div><div class="bmsg ${U.cls}">${U.msg}</div>
    ${area}<p class="btip">${b3 && U.tool === 'bond' ? TIP3 : TIPS[U.tool]}</p>${footHTML(ctx.ck, ctx.label)}${lists}${clr}</div>`; }
 function areaHTML(ctx, g, U){ const model = ctx.mode === 'model';
   if (!g.a.length) return `<div class="area empty" role="group" aria-label="Work area">${model ? 'Tap a ball in the kit to put an atom here.' : 'Tap an atom above to put it here.'}</div>`;
@@ -748,6 +752,7 @@ function bApply(ctx, r, focus){ const U = ui(ctx.key), m = mol(ctx.id);
   if (r.g){ U.hist.push(cp(m.g)); if (U.hist.length > 40) U.hist.shift(); m.g = r.g; }
   U.msg = r.msg || ''; U.cls = r.note ? 'warn' : ''; save(); bRebuild(ctx, focus); }
 function bRebuild(ctx, focus){ const host = $('bld_' + ctx.key); if (!host) return; const t = document.createElement('div'); t.innerHTML = builderHTML(ctx); const nb = t.firstElementChild; host.replaceWith(nb); wireBuilder(ctx);
+  const U = ui(ctx.key); if (U.msg && U.msg !== U.said){ U.said = U.msg; L.announce(U.msg); }   /* a new builder message goes to the engine's one live region */
   if (focus){ const el = nb.querySelector(focus) || nb.querySelector('[data-add]') || nb.querySelector('[data-a]'); if (el) el.focus({preventScroll: true}); } }
 function wireBuilder(ctx){ const root = $('bld_' + ctx.key); if (!root) return; const U = ui(ctx.key), m = () => mol(ctx.id), cfg = cfgOf(ctx);
   root.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const el = b.dataset.add, sel = U.tool === 'bond' ? U.sel : null, r = opAdd(m().g, el, cfg, sel); U.tool = 'bond';
@@ -831,7 +836,10 @@ function wireMolWork(el, id){ const m = mol(id), D = MOL[id];
   on('givenBtn', () => { m.given = 1; save(); rer(); focusWork(); });
   on('builtBtn', () => { m.built = 1; save(); rer(); focusWork(); }); }
 const focusWork = () => { const w = $('mw'); if (!w) return; const t = w.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) scrollBy(0, t - 10); const f = w.querySelector('input.num:not([readonly]), .bld [data-add], .bld [data-a], .v3box, .btn.go'); if (f) f.focus({preventScroll: true}); };
-function pickerHTML(ids, cur){ let h = '', sec = '';
+/* the molecule list folds away (fewer buttons on screen while you build); it opens to pick another molecule */
+function pickerHTML(ids, cur){ const n = ids.filter(molDone).length, D0 = MOL[cur];
+  return `<details class="pkwrap" id="pkw"><summary>🧪 Molecules: ${n} of ${ids.length} done. Now: #${D0.n} ${fm(D0.f)}. Tap to choose another.</summary>${pickerList(ids, cur)}</details>`; }
+function pickerList(ids, cur){ let h = '', sec = '';
   ids.forEach(id => { const D = MOL[id]; if (D.sec !== sec){ if (sec) h += '</div>'; sec = D.sec; h += `<p class="pkh">${esc(sec)}</p><div class="pk" role="group" aria-label="${esc(sec)}">`; }
     const dn = molDone(id); h += `<button type="button" class="btn ${dn ? 'dn' : ''}" data-pick="${id}" aria-current="${id === cur}"><b>#${D.n} ${fm(D.f)}</b><small>${dn ? '✓ done' : started(id) ? 'in progress' : D.cl ? 'around ' + esc(D.cl) : ' '}</small></button>`; });
   return h + '</div>'; }
@@ -900,18 +908,18 @@ function dataHTML(){ return L.reportHeader('Data')
   + `<section><h2>Notebook notes (kit limits and holes)</h2>${notesHTML([...P1, ...P2])}</section>`; }
 function helpList(){ const lab = {ve: 'valence electrons', gr: 'electron groups', EG: 'electron group geometry', MG: 'molecular geometry', L: 'Lewis structure', M: 'model', F: 'formula'};
   const ks = Object.keys(S().calc.as).filter(k => S().calc.as[k]);
-  return ks.length ? '<ul>' + ks.map(k => { const [t, id] = k.split('_'); const who = /^u/.test(id) ? 'Unknown #' + (+id.slice(1) + 1) : MOL[id] ? '#' + MOL[id].n + ' ' + fm(MOL[id].f) : id; return `<li>${who}: ${lab[t] || t}</li>`; }).join('') + '</ul>' : '<p>No Show Answer used.</p>'; }
+  return ks.length ? '<ul>' + ks.map(k => { const [t, id] = k.split('_'); const who = /^u/.test(id) ? 'Unknown #' + (+id.slice(1) + 1) : MOL[id] ? '#' + MOL[id].n + ' ' + fm(MOL[id].f) : id; return `<li>${who}: ${lab[t] || t}</li>`; }).join('') + '</ul>' : '<p>No answers shown.</p>'; }
 function calcHTML(){ return L.reportHeader('Unknown Models and Summary')
   + `<section><h2>Unknown molecular models</h2><table class="rt"><thead><tr><th>Molecule</th><th>Molecular model</th><th>Chemical formula</th><th>Valence electrons</th><th>Lewis structure</th></tr></thead>${[0, 1, 2, 3, 4].map(i => { const u = 'u' + i, T0 = UT(i);
     return `<tr><td>#${i + 1}</td><td>${snapSVG(T0.g, `Unknown model #${i + 1}`, 160, 120)}</td><td>${CK('F_' + u).ok ? fm(CK('F_' + u).v) + SAk('F_' + u) : '—'}</td><td>${L.cdone('ve_' + u) ? L.cv('ve_' + u) + L.SA('ve_' + u) : '—'}</td><td>${CK('L_' + u).ok ? drawSVG(mol(u).g, 'lewis', {label: lewisLabel(mol(u).g, T0.f), max: 130}) + SAk('L_' + u) : '—'}</td></tr>`; }).join('')}</table>
     ${notesHTML([0, 1, 2, 3, 4].map(i => 'u' + i)).replace('<p>None: no kit-limit or hole errors.</p>', '')}</section>`
   + `<section><h2>Summary</h2><p>Part 1: ${P1.filter(molDone).length} of ${P1.length} molecules done. Part 2: ${P2.filter(molDone).length} of ${P2.length}. Unknown models: ${[0, 1, 2, 3, 4].filter(unkDone).length} of 5.</p>
-    <p><b>Help used (Show Answer):</b></p>${helpList()}</section>`; }
+    <p><b>Help used (answers shown):</b></p>${helpList()}</section>`; }
 
 /* ======================= start ======================= */
 L.start({id: '6a', code: 'Exp 6a', title: 'Molecular Modeling', key: 'chem3a.6a.v1', source: 'CHEM 3A Lab Manual',
   blurb: 'Build ball-and-stick models with a virtual model kit, draw Lewis structures, turn each model in 3-D, and name its electron group and molecular geometry.', fresh,
-  howto: '<li>Read the intro, then work through Part 1, Part 2 and the unknown models. Each one unlocks the next.</li><li>The model kit has real limits: 4 H, 3 C, 2 each of the others, 5 short and 4 long connectors.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Read the intro, then work through Part 1, Part 2 and the unknown models. Each one unlocks the next.</li><li>The model kit has real limits: 4 H, 3 C, 2 each of the others, 5 short and 4 long connectors.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   stations: [
     {id: 'intro', title: 'Intro and the kit', short: 'Kit, VSEPR, #0', done: () => !!S().introSeen, open: () => true, render: renderIntro},
     {id: 'p1', title: 'Part 1', short: 'Lewis first', done: p1Done, open: () => !!S().introSeen, render: el => renderPart(el, 1)},
@@ -924,7 +932,8 @@ L.start({id: '6a', code: 'Exp 6a', title: 'Molecular Modeling', key: 'chem3a.6a.
    <div class="ref"><b>Model kit</b> (Table 1)<table><tr><th>Ball</th><th>Holes</th><th>Kit</th></tr>${ELS.map(e => `<tr><td>${EL[e].color} ${e}</td><td>${EL[e].holes}</td><td>${EL[e].kit}</td></tr>`).join('')}</table><small>Short connector = single bond (5). Long connectors (4): 2 for a double bond, 3 for a triple bond.</small></div>
    <div class="ref"><b>Table 2: VSEPR</b><div class="tablewrap"><table><tr><th>Groups</th><th>EG geometry</th><th>0 LP</th><th>1 LP</th><th>2 LP</th></tr><tr><td>2</td><td>Linear, 180°</td><td>Linear</td><td></td><td></td></tr><tr><td>3</td><td>Trigonal planar, 120°</td><td>Trigonal planar</td><td>Bent</td><td></td></tr><tr><td>4</td><td>Tetrahedral, 109.5°</td><td>Tetrahedral</td><td>Trigonal pyramidal</td><td>Bent</td></tr></table></div><small>LP = lone pairs on the atom. A double or triple bond is one electron group.</small></div>
    <div class="ref"><b>Lewis rules</b><br>Use exactly the valence electrons. Every atom except H gets an octet (8 electrons around it); H gets a duet (2). Each bond is 2 shared electrons.</div>`,
-  sources: '<p>Procedure, data tables and molecules follow Exp 6a in the FCC CHEM 3A Lab Manual (Fall 2026), department and Dr. Dan editions (the same lab). The 3-D models use VSEPR with ideal angles (180°, 120°, 109.5°); real molecules with lone pairs squeeze a little (water is about 104.5°). Ball and connector colors follow the kit in Table 1.</p>',
+  sources: '<p>This lab follows Exp 6a in the FCC CHEM 3A Lab Manual (Fall 2026). The department and Dr. Dan editions have the same lab. The 3-D models use ideal VSEPR angles (180°, 120° and 109.5°). Real molecules with lone pairs squeeze a little. For example, the angle in water is about 104.5°. The ball and connector colors follow the kit in Table 1 of the manual.</p>',
+  manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
   videos: [{id: 'oxbd7aS8ROg', title: 'How to count valence electrons and draw Lewis structures (Dr. Dan)'}, {id: 'CGmbd2YwflY', title: 'How to draw Lewis structures (Dr. Dan)'}, {id: 'wD3b-7J0Xy0', title: 'Introduction to VSEPR theory (Dr. Dan)'}]});
 window.lab6a = {MOL, POOL, vsepr, CHOICE, iso, checkModel, checkLewis, checkFormula, geom3d, angleList, layout2d, opAdd, opBond, opCycle, opLP, T, cp, noLP, UT, mol, CK};
 

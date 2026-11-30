@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Daniel Kwasniewski"><meta name="description" content="Practice reading graduated cylinders, burets, thermometers and beakers to the right decimal place."><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Reading Analog Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Practice reading graduated cylinders, burets, thermometers and beakers to the correct decimal place.">
-<link rel="stylesheet" href="../../shared/lab.css?v=18"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <style>.trainer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:760px){.trainer{grid-template-columns:1fr}}
 .score{font-size:15px;font-weight:700}.inst{display:flex;align-items:center;gap:10px}.inst svg{flex:0 0 40px;width:40px;height:40px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;border-radius:10px;padding:3px}.inst{font-size:20px;font-weight:800;margin:0 0 4px}</style>
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=18"></script>
+<script src="../../shared/lab.js?v=21"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -35,8 +35,8 @@ function renderPractice(el){ const T = L.S.tr; if (!T.cur) T.cur = newItem(); co
  el.innerHTML = `<h2>🎯 Practice</h2><p class="score">Score: ${T.right} / ${T.tried}${T.streak >= 3 ? ` · 🔥 ${T.streak} in a row` : ''}</p>
  <div class="trainer"><div><p class="inst">${Art.icon(k.flat ? 'thermometer' : k.down ? 'buret' : /beaker/.test(k.n) ? 'beaker' : 'cylinder')}${esc(k.n)}</p><p class="tip">First drag the eye 👁 until it is level with ${k.flat ? 'the top of the column' : 'the liquid'}. Smallest line: ${k.minor} ${esc(k.unit)}. Record ${k.dec} decimal place${k.dec === 1 ? '' : 's'}${k.dec === 0 ? ' (whole number)' : ''}.</p>
   <div class="inline"><div><label class="f" for="rd">Your reading (${esc(k.unit)})</label><input class="num" id="rd" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="chk" ${T.answered ? 'disabled' : ''}>Check</button></div>
-  <div id="msg" aria-live="polite">${T.msg}</div><div class="btnrow"><button class="btn ${T.answered ? 'primary' : ''}" id="nx">${T.answered ? 'Next instrument →' : 'Skip this one'}</button></div></div>
-  <div id="eyeHost"></div></div>
+  <div id="msg">${T.msg}</div><div class="btnrow"><button class="btn ${T.answered ? 'primary' : ''}" id="nx">${T.answered ? 'Next instrument →' : 'Skip this one'}</button></div></div>
+  <div id="eyeHost"></div><div id="wordsBox"></div><div class="btnrow">${L.descBtn('trainer')}</div></div>
  <p class="tip">Readings within about a third of the smallest line count as correct: the last digit is an estimate.</p>
  ${T.right >= 10 ? fb('✅ 10 correct readings. Nice work. Keep going if you like.', 'good') : ''}`;
  $('rd').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); (T.answered ? $('nx') : $('chk')).click(); } };
@@ -45,9 +45,10 @@ function renderPractice(el){ const T = L.S.tr; if (!T.cur) T.cur = newItem(); co
   T.tried++; if (ok && dOK){ T.right++; T.streak++; T.msg = fb(`✅ ${esc(raw)} ${esc(k.unit)} is a good reading (about ${ans}).`, 'good'); }
   else { T.streak = 0; const e = T.cur.eye || 0, par = e && Math.abs(r.v - L.apparent(o, e)) <= tol;
    T.msg = fb(!dOK && ok ? `Right value, but record <b>${k.dec} decimal place${k.dec === 1 ? '' : 's'}</b>: ${ans} ${esc(k.unit)}.` : par ? `That is how it looks with your eye <b>${L.eyeText(e, k.flat ? 'the top of the column' : 'the liquid')}</b> (parallax). With your eye level it reads about <b>${ans} ${esc(k.unit)}</b>.` : `This one reads about <b>${ans} ${esc(k.unit)}</b>. ${k.down ? 'Remember: buret numbers increase going down.' : 'Count the small lines up from the last numbered line.'}`, 'bad'); }
-  T.answered = true; T.typed = raw; L.save(); L.render(); const nx = $('nx'); if (nx) nx.focus(); };
+  T.answered = true; T.typed = raw; L.save(); L.render(); L.announce(T.msg); const nx = $('nx'); if (nx) nx.focus(); };
  $('nx').onclick = () => { T.cur = newItem(); T.msg = ''; T.answered = false; T.typed = ''; L.save(); L.render(); const i = $('rd'); if (i) i.focus({preventScroll: true}); };
- L.eyeScale($('eyeHost'), Object.assign({}, o, {eye: T.cur.eye || 0}), e => { T.cur.eye = e; L.save(); });
+ const es = L.eyeScale($('eyeHost'), Object.assign({}, o, {eye: T.cur.eye || 0}), e => { T.cur.eye = e; L.save(); $('wordsBox').innerHTML = ''; });
+ document.querySelector('[data-desc="trainer"]').onclick = () => { const t = es.words(); $('wordsBox').innerHTML = fb('🗣 ' + esc(t), 'info'); L.described('trainer', t); };
  if (T.answered) $('rd').value = T.typed || ''; }
 L.start({id: 'reading', code: 'Lab skill', title: 'Reading Analog Measurements', key: 'chem3a.reading.v1', source: 'CHEM 3A Lab Manual: Recording Analog Measurements',
  blurb: 'Read graduated cylinders, burets, thermometers and beakers to the right decimal place.', fresh,
