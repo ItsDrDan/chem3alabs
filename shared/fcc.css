@@ -83,9 +83,9 @@ footer.site{border-top:4px solid var(--fred)}
 .labhead>div:first-child:not(:has(.lbadge)){display:block}
 @media(max-width:860px){.hero .ram{display:none}}
 main.doc h1,main.doc h2{color:var(--maroon)}main.doc h2{border-bottom:2px solid var(--fline);padding-bottom:4px}
-/* ---------- FCC ram watermark: fixed to the window, so it stays in view as the page scrolls ---------- */
-body:after{content:'';position:fixed;z-index:50;right:-4vw;bottom:-3vh;width:min(560px,58vw);aspect-ratio:1586/1366;
- background:url(../img/brand/ram.png) center/contain no-repeat;opacity:.055;mix-blend-mode:multiply;pointer-events:none}
-@media(max-width:600px){body:after{width:78vw;right:-12vw;bottom:-2vh;opacity:.05}}
+/* ---------- FCC ram watermark: fixed to the window behind all content, so it stays in view as the page scrolls ---------- */
+body:after{content:'';position:fixed;z-index:-1;right:-4vw;bottom:-3vh;width:min(560px,58vw);aspect-ratio:1586/1366;
+ background:url(../img/brand/ram.png) center/contain no-repeat;opacity:.08;pointer-events:none}/* z-index -1: painted behind every card, picture and control; shows only in the page background */
+@media(max-width:600px){body:after{width:78vw;right:-12vw;bottom:-2vh;opacity:.07}}
 .hero .ram{display:none!important}
 @media print{body:after{display:none}}
