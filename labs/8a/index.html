@@ -44,11 +44,12 @@ const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
 
 const freshMg = () => ({ph: 'cut', len: 0, clean: null, oxf: 0, mass: 0, onPaper: false, recs: [], rec: '', doors: '', tared: true, tied: false});
 const freshRx = () => ({ph: 'beaker', acid: 0, fast: false, gap: 0, air: 0, t0: 0, bonus: 0, D: 0, covered: true});
-/* per-bench scatter that careful work cannot remove (calibrated 2026-11-30 to the MOM class data, FA26/SU26, 49 reports: R p10/median/p90 =
-   0.0730/0.0795/0.0827): hydrogen that never collects (dissolves, clings as tiny bubbles) N(2.4 %, 0.9 %), cut at 0.6 % and 4.8 %;
+/* per-bench scatter that careful work cannot remove (calibrated to the MOM class data, FA26/SU26, 49 reports: R p10/median/p90 =
+   0.0730/0.0795/0.0827): hydrogen that never collects (dissolves, clings as tiny bubbles) N(4.0 %, 1.1 %), cut at 1.5 % and 7.5 %
+   (2026-12-01: was N(2.4 %, 0.9 %), cut 0.6-4.8 %; moved so the careful median sits at the class median, about -3 %);
    the tube's own graduation error N(0, 0.07 mL), cut at ±0.18 mL. */
 const fresh = () => ({
-  env: {T: +rnd(20.3, 23.2).toFixed(2), P: +rnd(744.5, 747.2).toFixed(1), lin: +rnd(0.018, 0.023).toFixed(4), loss: +clamp(0.024 + 0.009 * gauss(), 0.006, 0.048).toFixed(4), cal: +clamp(0.07 * gauss(), -0.18, 0.18).toFixed(3),
+  env: {T: +rnd(20.3, 23.2).toFixed(2), P: +rnd(744.5, 747.2).toFixed(1), lin: +rnd(0.018, 0.023).toFixed(4), loss: +clamp(0.040 + 0.011 * gauss(), 0.015, 0.075).toFixed(4), cal: +clamp(0.07 * gauss(), -0.18, 0.18).toFixed(3),
         res: +rnd(0, 0.003).toFixed(4), oxD: +rnd(0.03, 0.06).toFixed(3), paper: +rnd(0.21, 0.34).toFixed(4), Ls: Math.round(rnd(45, 90)), Lf: Math.round(rnd(6, 15))},
   mg: freshMg(), rx: freshRx(), ms: {T: '', P: '', Pw: '', cite: '', V: '', at: null, early: false, Tpar: false, Vpar: false}, runs: 0, detSeen: false, clean: {}, cleanFb: {}});
 
@@ -405,7 +406,7 @@ function factors(){ const E = env(), M = mg(), D = dv(), at = ms().at || {f: 1, 
   const Pw = vpAt(E.T), nS = D.m / MG, nMetal = M.mass * (1 - M.oxf) / MG, nTrue = M.mass / MG;
   const F = [];
   F.push(['Oxide on the ribbon', nMetal / nTrue, M.oxf > 0.01 ? 'The balance weighed MgO along with the Mg, but MgO makes no hydrogen.' : 'A trace of oxide is always left after the steel wool.']);
-  F.push(['Hydrogen that never collected', 1 - (E.loss || 0), 'A little H₂ always dissolves in the water or sticks to the glass as tiny bubbles. It never reaches the gas space. This is why careful results usually come out 1–4 % low.']);
+  F.push(['Hydrogen that never collected', 1 - (E.loss || 0), 'A little H₂ always dissolves in the water or sticks to the glass as tiny bubbles. It never reaches the gas space. This is why careful results usually come out 1–6 % low. In FCC classes the middle result is about 3 % low.']);
   F.push(['Balance reading', nTrue / nS, `Your recorded mass vs. what was really on the pan${M.doors !== 'closed' ? ' (the doors were open, so the last digits jumped around)' : ''}.`]);
   F.push(['Reaction not finished', at.f, at.f < 1 ? `Only ${(at.f * 100).toFixed(1)} % of the Mg had reacted when you read the volume.` : 'You waited until the ribbon was gone.']);
   const H = Math.max(at.VH2, 1e-6);
@@ -514,7 +515,7 @@ window.selfTest = () => { const out = [];
     const M = {mass: m, oxf: E.res}, g = gasState(E, M, X0, 1);
     if (!(g.V < 50)) out.push('ribbon <= 0.040 g overflowed: ' + g.V.toFixed(2));
     const rec = +(m + rnd(-0.0001, 0.0001)).toFixed(4), T = +(E.T + rnd(-0.25, 0.25)).toFixed(1), Pw = VP[Math.round(T)], V = +(g.V + rnd(-0.02, 0.02)).toFixed(2);
-    const R = Rfrom(rec, T, E.P, Pw, V); if (R / RACC - 1 > 0.012 || R / RACC - 1 < -0.055) out.push('careful R off: ' + R.toFixed(5));
+    const R = Rfrom(rec, T, E.P, Pw, V); if (R / RACC - 1 > 0.010 || R / RACC - 1 < -0.085 || R < 0.0730 || R > 0.0827) out.push('careful R off (class p10-p90 0.0730-0.0827): ' + R.toFixed(5));
     /* the 0.040 g limit itself, worst case (25 °C, 748 mmHg) */
     const gL = gasState({...E, T: 23.2, P: 744.5, loss: 0}, {mass: LIMIT, oxf: 0}, X0, 1); if (!(gL.V < 50)) out.push('0.040 g at worst case overflowed');
     /* heavy ribbon (about 0.05 g and up) overflows */

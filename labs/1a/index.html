@@ -8,7 +8,8 @@
      (the manual's density table) or aluminum (about 1 in 4). Cast iron 7.2 and tin 7.3 are Dr. Dan's call (2026-11-27); both Fall 2026
      manuals print cast iron 6.7 and tin 5.8 (open call, see CHEM3A-LABS-AUDIT-2026-11-29). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
      (real volume 0.2–1.2 % under l×w×h). Graduated cylinders: 50 mL (bore 2.13 cm, 3.57 mL/cm), 100 mL (bore 2.67 cm, 5.60 mL/cm),
-     calibration within ±0.4 %. Technique errors modeled: ruler lined up with its end instead of the 0 line (readings short), bar dropped
+     calibration within ±0.4 %. Careful work still reads the displacement a little high: wall drops (wallDrops) and air in the bar's pits
+     (BUB_LEFT), set 2026-12-01 so the careful percent difference centers near the class median −6.3 %. Technique errors modeled: ruler lined up with its end instead of the 0 line (readings short), bar dropped
      straight in (splash, final low), bubbles not removed (final high), water not covering the object (final low), weighing boat not tared
      (shot mass high), balance doors open (noisy last digit), parallax on the cylinder scale. Instructors: ?u=brass, ?u=al-cyl, ?u=lead-rect … fixes the unknown. -->
 <style>
@@ -60,7 +61,7 @@ function genBar(mk, shape){ const rho = METALS[mk].rho * (mk === 'al' ? 1 + rnd(
     if (V < 3.5 || V > 10.5 || mass > 90 || mass < 9) continue;
     return {L: Lc, h, w, d, round: +k.toFixed(4), V: +V.toFixed(4), mass: +mass.toFixed(4), rhoTrue: +rho.toFixed(4)}; }
   return genBar(mk, shape); }
-const freshDisp = () => ({cyl: 0, water: 0, wset: false, init: '', added: false, how: '', splash: 0, bubbles: 0, bub: false, rod: false, final: '', clean: false, problem: '', anyway: false});
+const freshDisp = () => ({cyl: 0, water: 0, drops: 0, wset: false, init: '', added: false, how: '', splash: 0, bubbles: 0, bub: false, rod: false, final: '', clean: false, problem: '', anyway: false});
 const fresh = () => { const u = parseU(); const mk = u.m || (Math.random() < 0.25 ? 'al' : pick(NOT_AL)); const shape = u.s || pick(['rect', 'cyl']);
   return {env: Object.assign({metal: mk, shape, uid: pick('ABCDEFGHJKMNPRSTUVWXYZ'.split('')) + rint(1, 40), off: +rnd(0.2, 0.45).toFixed(2),
       cal: {50: +rnd(-0.004, 0.004).toFixed(4), 100: +rnd(-0.004, 0.004).toFixed(4)}, boat: +rnd(1.6, 2.4).toFixed(4), alRho: +(2.70 * (1 + rnd(-0.003, 0.003))).toFixed(4)}, genBar(mk, shape)),
@@ -84,7 +85,14 @@ function levelAfter(d, o, c){ const w = d.water - d.splash; let sub;
 const reading = (n, v, e) => v * (1 + (e || S().env).cal[n]);
 /* mL of air left on the object after a careful stir with the glass rod (no class data for this alone; set so a careful student's
    aluminum-shot density lands between the class median 2.60 and the true 2.70 g/cm³, MyOpenMath FA26/SU26) */
-const BUB_LEFT = {bar: [0.01, 0.06], shot: [0.05, 0.20]};
+const BUB_LEFT = {bar: [0.10, 0.42], shot: [0.05, 0.20]};   /* 2026-12-01: bar was [0.01, 0.06]; real bars have pits, stamped letters and corners that hold air.
+   The bar range is for 20 cm² of surface (a typical bar) and scales with the bar's own surface area (barArea). */
+const barArea = e => e.shape === 'rect' ? 2 * (e.h * e.w + e.L * (e.h + e.w)) : Math.PI * e.d * e.d / 2 + Math.PI * e.d * e.L;
+const bubLeft = (kind, e) => kind === 'bar' ? rnd(BUB_LEFT.bar[0], BUB_LEFT.bar[1]) * barArea(e) / 20 : rnd(BUB_LEFT.shot[0], BUB_LEFT.shot[1]);
+/* mL of water left as drops on the inside wall above the water when it is poured in. They are not in the initial reading, but they run
+   down (and the tilted cylinder washes them down) before the final reading, so the displacement volume reads high. A careful pour cannot
+   avoid them. Set with BUB_LEFT so a careful bench's percent difference centers near the class median (−6.3 %, MyOpenMath FA26/SU26). */
+const wallDrops = n => +(clamp(0.22 + 0.10 * L.gauss(), 0.03, 0.50) * (n === 50 ? 0.75 : 1)).toFixed(3);
 /* neutral words for the water before the object goes in (for the 🗣 button): where the level sits and how tall the object is */
 function waterWords(which){ const s = S(), d = which === 'bar' ? s.db : s.ds, c = CYL[d.cyl || 100], e = s.env;
   if (!d.water) return 'The cylinder is empty.';
@@ -133,9 +141,11 @@ function sceneBar(){ const e = S().env, on = (L.balanceState('bar') || {}).on; c
 function sceneCyl(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db : s.ds, n = d.cyl || 100, c = CYL[n], o0 = objOf(which);
   const kx = 22, ky = 10.5, base = 250, cx = 140, iw = c.ID * kx, topY = base - c.top / c.A * ky, xl = cx - iw / 2, A = Art.kit();
   let o = `<defs>${grad('mgC', METALS[e.metal].fill, true)}</defs>` + A.room(420, 290, 263);
-  let lvl = d.added ? levelAfter(d, o0, c) : d.water; const ly = Math.max(topY, base - lvl / c.A * ky);
+  let lvl = d.added ? levelAfter(d, o0, c) : d.water - (d.drops || 0); const ly = Math.max(topY, base - lvl / c.A * ky);
   o += A.shadow(cx, 263, 56, 3);
   if (d.water > 0) o += A.liquid({xL: xl, xR: xl + iw, y: ly, yb: base, c: '#bfe0fb', op: .85, d: 3.5, stroke: '#1e3a5f', sw: 1.4});
+  if (!d.added && d.drops > 0.05){ const nd = Math.round(d.drops * 20); for (let i = 0; i < nd; i++){ const yy = ly - 6 - hash(i + 70) * Math.min(60, ly - topY - 6), xx = hash(i + 90) < .5 ? xl + 2.5 + hash(i + 5) * 3 : xl + iw - 2.5 - hash(i + 5) * 3;
+      o += `<ellipse cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" rx="1.3" ry="1.9" fill="#bfe0fbcc" stroke="#64748b" stroke-width=".5"/>`; } }   /* drops on the wall above the water */
   if (d.added && which === 'bar') o += barUp(cx, base, kx, ky, 'mgC', 3);
   if (d.added && which === 'shot'){ const hp = o0.V / PACK / c.A * ky; o += pellets(cx, base, iw, hp, 400, 3.2); }
   if (d.added && d.water > 0) o += A.liquid({xL: xl, xR: xl + iw, y: ly, yb: base, c: '#bfe0fb', op: .22, d: 3.5, surface: false});
@@ -149,7 +159,7 @@ function sceneCyl(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db :
   o += `<line x1="370" y1="263" x2="404" y2="110" stroke="#8ea4b6" stroke-width="4.6" stroke-linecap="round"/><line x1="370" y1="263" x2="404" y2="110" stroke="#e8f1f7" stroke-width="2" stroke-linecap="round"/><line x1="369" y1="262" x2="403" y2="111" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>` + A.label(388, 282, 'glass rod');
   o += A.label(cx, 282, d.cyl ? n + '-mL graduated cylinder' : 'graduated cylinder (not chosen yet)', {fs: 10.5});
   const nm = which === 'bar' ? 'the bar' : 'the aluminum shot';
-  return `<svg viewBox="0 0 420 290" role="img" aria-label="A ${d.cyl ? n + '-mL ' : ''}graduated cylinder${d.water ? ' with water' : ''}${d.added ? ', ' + nm + ' inside' + (d.bubbles > 0.05 ? ', air bubbles clinging to it' : '') : ', ' + nm + ' standing beside it for comparison'}${d.splash ? ', water splashed on the bench' : ''}">${A.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 0 420 290" role="img" aria-label="A ${d.cyl ? n + '-mL ' : ''}graduated cylinder${d.water ? ' with water' : ''}${d.added ? ', ' + nm + ' inside' + (d.bubbles > 0.05 ? ', air bubbles clinging to it' : '') : ', ' + nm + ' standing beside it for comparison'}${!d.added && d.drops > 0.05 ? ', a few water drops on the inside wall above the water' : ''}${d.splash ? ', water splashed on the bench' : ''}">${A.defs()}${o}</svg>`; }
 
 function sceneShotBal(){ const s = S(), B = L.balanceState('shot') || {}, A = Art.kit(); let o = A.room(420, 260, 222) + balanceArt(A, 100, 54, B.on, 'shot');
   if (B.on){ o += `<path d="M140 150 h70 l-7 9 h-56 z" fill="${A.plastic()}" stroke="#94a3b8"/>` + pellets(175, 153, 52, 10, Math.round(s.shot.g * 1.6), 2.6); }
@@ -304,12 +314,12 @@ function dispPart(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db :
     const db0 = document.querySelector('#station [data-desc^="water:"]'); if (db0) db0.onclick = () => { const t = waterWords(which); L.say('🗣 ' + esc(t), 'info'); L.described('water: ' + which, t); };
     const pour = (a, b2) => { d.water = clamp(+(d.water + rnd(a, b2)).toFixed(2), 0, c.top); if (d.water >= c.top) L.say('The cylinder is full to the rim. Pour some out.', 'warn'); else L.say(`About ${Math.round(d.water / 2) * 2} mL of water in the cylinder.`, ''); save(); L.render(); };
     on('w10', () => pour(8.5, 11.5)); on('w2', () => pour(1.5, 2.6)); on('wOut', () => { d.water = Math.max(0, +(d.water - rnd(3, 6)).toFixed(2)); L.say(`About ${Math.round(d.water / 2) * 2} mL of water left.`, ''); save(); L.render(); });
-    on('wOK', () => { if (d.water > c.N){ L.say('The level is above the top line, so you could not read it. Pour some out.', 'warn'); return; } d.wset = true; save(); L.render(); });
-    on('rInit', () => L.readScale({title: `Initial volume (${d.cyl}-mL cylinder)`, value: reading(d.cyl, d.water), unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1}, (raw, v, info) => {
+    on('wOK', () => { if (d.water > c.N){ L.say('The level is above the top line, so you could not read it. Pour some out.', 'warn'); return; } d.wset = true; d.drops = wallDrops(d.cyl); save(); L.render(); });
+    on('rInit', () => L.readScale({title: `Initial volume (${d.cyl}-mL cylinder)`, value: reading(d.cyl, d.water - (d.drops || 0)), unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1}, (raw, v, info) => {
       d.init = raw; if (info.parallax) note(`${which === 'bar' ? 'Bar' : 'Shot'}: initial volume read with the eye off level (parallax).`); L.say(`Initial volume: <b>${esc(raw)} mL</b>.`, ''); save(); L.render(); }));
     const add = drop => { if (o.kind === 'bar' && o.fit > c.ID - 0.1){ d.problem = 'nofit'; note('Bar: it did not fit in the 50-mL cylinder. Switched to the 100-mL cylinder.'); L.say('The bar is too wide to go through the opening of the 50-mL cylinder.', 'warn'); save(); L.render(); return; }
       d.added = true; d.how = drop ? 'drop' : 'slide'; d.splash = drop ? +(o.kind === 'bar' ? rnd(0.5, 1.6) : rnd(0.3, 0.9)).toFixed(2) : 0;
-      d.bubbles = +(o.kind === 'bar' ? rnd(0.2, 0.6) : rnd(0.5, 1.2)).toFixed(3);
+      d.bubbles = +(o.kind === 'bar' ? rnd(0.5, 0.9) * barArea(e) / 20 : rnd(0.5, 1.2)).toFixed(3);   /* before the glass rod; always more than a careful stir leaves (bar was 0.2-0.6 mL until 2026-12-01) */
       const lvl = levelAfter(d, o, c);
       if (lvl > c.N) d.problem = 'over'; else if (!covered(d, o, c)) d.problem = 'uncovered'; else d.problem = '';
       if (drop) note(o.kind === 'bar' ? 'Bar: dropped into the cylinder. Water splashed out.' : 'Shot: poured in fast. Water splashed out.');
@@ -321,7 +331,7 @@ function dispPart(which){ const s = S(), e = s.env, d = which === 'bar' ? s.db :
       Object.assign(d, freshDisp(), {cyl: n}); L.say(n ? '100-mL graduated cylinder on the bench. Start again with fresh water.' : 'Dried off and ready to start again.', ''); save(); L.render(); });
     on('any', () => { d.anyway = true; note(`${which === 'bar' ? 'Bar' : 'Shot'}: final volume read while part of it stuck out of the water.`); L.say('Air bubbles cling to the object too.', ''); save(); L.render(); });
     /* even after a careful stir a few tiny bubbles stay (more between pellets): realistic scatter that a careful student still has */
-    on('rod', () => { d.rod = true; d.bub = true; d.bubbles = +(o.kind === 'bar' ? rnd(BUB_LEFT.bar[0], BUB_LEFT.bar[1]) : rnd(BUB_LEFT.shot[0], BUB_LEFT.shot[1])).toFixed(3); L.say('You tapped and stirred gently with the glass rod. The bubbles rose and popped.', ''); save(); L.render(); });
+    on('rod', () => { d.rod = true; d.bub = true; d.bubbles = +bubLeft(o.kind, e).toFixed(3); L.say('You tapped and stirred gently with the glass rod. The bubbles rose and popped.', ''); save(); L.render(); });
     on('noRod', () => { d.bub = true; note(`${which === 'bar' ? 'Bar' : 'Shot'}: air bubbles were left on it when the final volume was read.`); L.say('The bubbles are still there.', ''); save(); L.render(); });
     on('rFin', () => L.readScale({title: `Final volume (${d.cyl}-mL cylinder)`, value: reading(d.cyl, levelAfter(d, o, c)), unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1}, (raw, v, info) => {
       d.final = raw; if (info.parallax) note(`${which === 'bar' ? 'Bar' : 'Shot'}: final volume read with the eye off level (parallax).`); L.say(`Final volume: <b>${esc(raw)} mL</b>.`, ''); save(); L.render(); }));
@@ -472,7 +482,7 @@ function techList(){ const s = S(), b = s.bar, sh = s.shot, N = s.notes, has = r
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique: ${T.filter(x => x[0]).length} of ${T.length}.</p>`; };
 function detHTML(){ const s = S(), e = s.env, b = s.bar, m = METALS[e.metal], d = D(), st = barStart();
   const dimT = k => trueDim(e, k), ext = isRect() ? e.L * e.h * e.w : Math.PI * e.d * e.d / 4 * e.L;
-  const dispNote = (dd, nm) => { const o = []; if (dd.splash > 0) o.push(`${dd.splash.toFixed(2)} mL splashed out (reads low)`); if (dd.bubbles > 0.005) o.push(`${dd.bubbles.toFixed(2)} mL of air stayed on ${nm} (reads high)`); if (dd.anyway) o.push(`part of ${nm} was out of the water (reads low)`); return o.length ? o.join(', and ') : 'nothing extra'; };
+  const dispNote = (dd, nm) => { const o = []; if (dd.splash > 0) o.push(`${dd.splash.toFixed(2)} mL splashed out (reads low)`); if (dd.drops > 0.005) o.push(`${dd.drops.toFixed(2)} mL of water drops on the cylinder wall ran down after the initial reading (reads high)`); if (dd.bubbles > 0.005) o.push(`${dd.bubbles.toFixed(2)} mL of air stayed on ${nm} (reads high)`); if (dd.anyway) o.push(`part of ${nm} was out of the water (reads low)`); return o.length ? o.join(', and ') : 'nothing extra'; };
   const dRows = DIMS().map(([k, lab]) => `<tr><td>${esc(lab)}</td><td>${esc(b.dims[k] || '—')} cm</td><td>${dimT(k).toFixed(3)} cm. With your line-up, its far end sat at ${(st + dimT(k)).toFixed(3)} cm on the ruler.</td></tr>`).join('');
   return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>What was really there</th></tr>
    <tr><td>Bar ${esc(e.uid)}</td><td>${esc(s.calc.v.metal || '—')}</td><td><b>${m.n}</b> (this piece: ${e.rhoTrue.toFixed(2)} g/cm³)</td></tr>
@@ -485,7 +495,7 @@ function detHTML(){ const s = S(), e = s.env, b = s.bar, m = METALS[e.metal], d 
    <tr><td>Aluminum shot: mass</td><td>${esc(s.shot.mass)} g</td><td>${s.shot.g.toFixed(4)} g of shot${s.shot.boatIn ? ' (your mass also includes the boat)' : ''}</td></tr>
    <tr><td>Aluminum shot: volume</td><td>${L.cv('vshot')} mL</td><td>${(s.shot.g / e.alRho).toFixed(3)} cm³. In your cylinder: ${dispNote(s.ds, 'the shot')}.</td></tr>
    <tr><td>Density of the shot</td><td>${L.cv('dshot')} g/cm³</td><td>${e.alRho.toFixed(2)} g/cm³ (aluminum, 2.70)</td></tr></table></div>
-   <p class="tip">Your bar density was ${(x => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1))((d.db_ - e.rhoTrue) / e.rhoTrue * 100)} % from the true value. Within a few percent is normal for a ruler and a graduated cylinder. In real FCC CHEM 3A classes (2026), 8 of every 10 students had a percent difference between −19 % and +7 %, and an aluminum-shot density between 2.43 and 2.73 g/cm³.</p>
+   <p class="tip">Your bar density was ${(x => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1))((d.db_ - e.rhoTrue) / e.rhoTrue * 100)} % from the true value. Within a few percent is normal for a ruler and a graduated cylinder. Even a careful displacement volume reads a little high: water drops on the cylinder wall run down after the first reading, and tiny air bubbles hide in the bar’s corners and pits. That makes the density a little low and the percent difference negative. In real FCC CHEM 3A classes (2026), the middle percent difference was −6.3 %. 8 of every 10 students had a percent difference between −19 % and +7 %, and an aluminum-shot density between 2.43 and 2.73 g/cm³ (middle 2.60).</p>
    ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
 function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here is what was really on your bench, and what your technique did to your numbers.</p>${detHTML()}
@@ -543,16 +553,17 @@ L.start({id: '1a', code: 'Exp 1a', title: 'Making Measurements', key: 'chem3a.1a
 
 /* ---------------- self test ---------------- */
 /* careful bot: lines the bar up on the 0 line (the real end still shifts up to ±ALIGN_JIT), reads each scale within its estimated
-   digit, slides the bar in and stirs off the bubbles (BUB_LEFT stays). Its results must show a real spread but stay inside the class
-   bands (MyOpenMath FA26/SU26, p10 to p90): percent difference −19 to +7.3 %, aluminum-shot density 2.43 to 2.73 g/cm³. */
+   digit, slides the bar in and stirs off the bubbles (BUB_LEFT stays), and cannot avoid the wall drops (wallDrops). Its results must show
+   a real spread, keep the middle 80 % inside the class bands (MyOpenMath FA26/SU26, p10 to p90: percent difference −19 to +7.3 %,
+   aluminum-shot density 2.43 to 2.73 g/cm³), and center near the class medians (−6.3 % and 2.60 g/cm³; calibrated 2026-12-01). */
 function carefulRun(mk, shape, envT){ const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
   const g = Object.assign({metal: mk, shape}, genBar(mk, shape)), o = barObj(g), c = o.fit < CYL[50].ID - 0.1 ? CYL[50] : CYL[100], jit = rnd(-ALIGN_JIT, ALIGN_JIT);
   const dims = (shape === 'rect' ? [g.L, g.h, g.w] : [g.L, g.d]).map(x => r2(x + jit + rnd(-0.01, 0.01)));
   const vdim = shape === 'rect' ? dims[0] * dims[1] * dims[2] : Math.PI * (dims[1] / 2) ** 2 * dims[0];
-  const water = (c.A - o.Ac) * o.L + 4, d = {water, splash: 0, bubbles: rnd(BUB_LEFT.bar[0], BUB_LEFT.bar[1])}, n = c === CYL[50] ? 50 : 100;
-  const vi = r1(reading(n, water, envT) + rnd(-0.1, 0.1)), vf = r1(reading(n, levelAfter(d, o, c), envT) + rnd(-0.1, 0.1)), vd = vf - vi;
-  const sg = rnd(10, 30), so = shotObj(sg, envT), sd = {water: 20, splash: 0, bubbles: rnd(BUB_LEFT.shot[0], BUB_LEFT.shot[1])};
-  const si = r1(reading(50, 20, envT) + rnd(-0.1, 0.1)), sf = r1(reading(50, levelAfter(sd, so, CYL[50]), envT) + rnd(-0.1, 0.1));
+  const n = c === CYL[50] ? 50 : 100, water = (c.A - o.Ac) * o.L + 4, d = {water, drops: wallDrops(n), splash: 0, bubbles: bubLeft('bar', g)};
+  const vi = r1(reading(n, water - d.drops, envT) + rnd(-0.1, 0.1)), vf = r1(reading(n, levelAfter(d, o, c), envT) + rnd(-0.1, 0.1)), vd = vf - vi;
+  const sg = rnd(10, 30), so = shotObj(sg, envT), sd = {water: 20, drops: wallDrops(50), splash: 0, bubbles: bubLeft('shot')};
+  const si = r1(reading(50, 20 - sd.drops, envT) + rnd(-0.1, 0.1)), sf = r1(reading(50, levelAfter(sd, so, CYL[50]), envT) + rnd(-0.1, 0.1));
   return {g, c, o, d, vdim, vd, pd: (vdim - vd) / vd * 100, dens: g.mass / vd, dshot: sg / (sf - si)}; }
 window.carefulRun = carefulRun;
 window.selfTest = () => { const P = [], envT = {cal: {50: rnd(-0.004, 0.004), 100: rnd(-0.004, 0.004)}, alRho: 2.70}, PD = [], DS = [];
@@ -561,21 +572,22 @@ window.selfTest = () => { const P = [], envT = {cal: {50: rnd(-0.004, 0.004), 10
     if (g.mass >= 205) P.push(`${mk}: mass ${g.mass}`); if (o.fit > c100.ID - 0.1) P.push(`${mk} ${shape}: too wide`); if (g.V < 3.5 || g.V > 10.5) P.push(`${mk}: volume ${g.V}`);
     if (d.water + g.V > c.N - 1) P.push(`${mk}: cannot be covered in 100 mL`);
     PD.push(R.pd); DS.push(R.dshot);
-    if (Math.abs(R.pd) > 10) P.push(`${mk} ${shape}: careful % difference ${R.pd.toFixed(1)}`);
-    if (Math.abs(R.dens - METALS[mk].rho) / METALS[mk].rho > 0.10) P.push(`${mk} ${shape}: careful density ${R.dens.toFixed(2)}`);
+    if (R.pd < -22 || R.pd > 9) P.push(`${mk} ${shape}: careful % difference ${R.pd.toFixed(1)}`);
+    if ((R.dens - METALS[mk].rho) / METALS[mk].rho < -0.20 || (R.dens - METALS[mk].rho) / METALS[mk].rho > 0.06) P.push(`${mk} ${shape}: careful density ${R.dens.toFixed(2)}`);
     if (mk !== 'al' && nearest(R.dens, TABLE) === 'Aluminum') P.push(`${mk}: looks like aluminum`);
     /* sloppy technique moves the data the right way */
     const base = levelAfter(d, o, c);
     if (!(levelAfter(Object.assign({}, d, {splash: 1}), o, c) < base)) P.push('sloppy (dropped in) should read low');
-    if (!(levelAfter(Object.assign({}, d, {bubbles: 0.4}), o, c) > base)) P.push('sloppy (bubbles left) should read high');
+    if (!(levelAfter(Object.assign({}, d, {bubbles: rnd(0.5, 0.9) * barArea(g) / 20}), o, c) > base)) P.push('sloppy (bubbles left) should read high');
     const low = Object.assign({}, d, {water: (c.A - o.Ac) * o.L * 0.6}); if (covered(low, o, c) || !(levelAfter(low, o, c) - low.water < o.V * 0.99)) P.push('sloppy (not covered) should read low');
     if (!covered(d, o, c)) P.push('careful water should cover the bar');
   }
-  /* careful spread: real, but its middle 80 % sits inside the class middle 80 % (p10 to p90), and the shot median lies between the
-     class median (2.60) and the true 2.70 */
+  /* careful spread: real, its middle 80 % sits inside the class middle 80 % (p10 to p90), and the medians sit near the class medians
+     (percent difference −6.3 %, shot 2.60 g/cm³) */
   const qq = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
   if (qq(PD, 0.1) < -19 || qq(PD, 0.9) > 7.3) P.push('careful % difference: middle 80 % outside the class band −19 to +7.3');
-  if (qq(DS, 0.1) < 2.43 || qq(DS, 0.9) > 2.73 || qq(DS, 0.5) < 2.60 || qq(DS, 0.5) > 2.71) P.push('careful shot density outside the class band 2.43 to 2.73 (median 2.60 to 2.71)');
+  if (qq(PD, 0.5) < -8.3 || qq(PD, 0.5) > -4.3) P.push('careful % difference median ' + qq(PD, 0.5).toFixed(1) + ' is not near the class median −6.3');
+  if (qq(DS, 0.1) < 2.43 || qq(DS, 0.9) > 2.73 || qq(DS, 0.5) < 2.56 || qq(DS, 0.5) > 2.64) P.push('careful shot density outside the class band 2.43 to 2.73 (median 2.56 to 2.64)');
   if (L.stdev(PD) < 0.3 || L.stdev(DS) < 0.005) P.push('careful results show no spread');
   const so = shotObj(20, envT), sd = {water: 20, splash: 0, bubbles: 0.03}; const sv = levelAfter(sd, so, CYL[50]) - 20; if (Math.abs(20 / sv - 2.70) / 2.70 > 0.03) P.push('shot density ' + (20 / sv).toFixed(2));
   if (!(levelAfter(Object.assign({}, sd, {bubbles: 0.9}), so, CYL[50]) - 20 > sv)) P.push('sloppy shot bubbles should read high');

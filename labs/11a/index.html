@@ -112,6 +112,7 @@ const fresh = () => { const sz = L.pick([150, 200, 250]), r = BEAKER[sz];
 
 /* press-and-hold (transfer pipet): the shared Lab.hold. A plain click (screen reader, Voice Control, Switch Control) counts as one squeeze. */
 let HOLDING = false;
+const ACID_TAP = 1.0, ACID_RATE = 1.5;   /* mL per second: the first 0.3 s of a press (one tap = 0.3 mL), then the held stream */
 
 /* ================= sped-up lab clock (0.5 lab min per 110 ms) ================= */
 let RUN = null, RUNID = 0;
@@ -127,7 +128,7 @@ function startRun(kind, min){ if (RUN) return; RUN = {kind, left: min, done: 0, 
 function tick(){ if (!RUN){ clearInterval(RUNID); return; } const dt = Math.min(0.5, RUN.left); stepFor(RUN.kind, dt); RUN.left -= dt; RUN.done += dt; save();
   if (RUN.left <= 1e-9) return endRun(false);
   redraw(); const t = $('runTxt'); if (t) t.innerHTML = runText(); liveGauges();
-  if (Math.floor(RUN.done / 5 + 1e-9) > Math.floor((RUN.done - dt) / 5 + 1e-9)) L.announce(`${mmss(RUN.done)} of ${mmss(RUN.total)}.`); }   /* the clock text is not a live region */
+}   /* timers never speak: the clock text is not a live region and the clock makes no announcements. Only taps do (start, stop, the result). */
 function endRun(early){ clearInterval(RUNID); const r = RUN; RUN = null; if (!r) return; finishRun(r, early); save(); rer(); }
 const runText = () => RUN ? `${RUNLAB[RUN.kind]}: <b>${mmss(RUN.done)}</b> of ${mmss(RUN.total)}` : '';
 const runCtl = () => `<div class="panel"><p id="runTxt" style="margin:0">${runText()}</p><div class="btnrow"><button class="btn" id="stopRun">Stop the clock now</button></div></div>`;
@@ -415,7 +416,7 @@ function renderAcid(el){ const s = S(), P = B(), a = P.ac;
       `<div class="btnrow"><button class="btn tog" id="stir" aria-pressed="${a.stir}">${a.stir ? '🥢 Stirring with the glass rod: on' : '🥢 Start stirring with the glass rod'}</button></div>
       <div class="grp">Transfer pipet (press and hold)</div><div class="btnrow"><button class="btn hold" id="hA" aria-pressed="false">Hold: add acid drop by drop</button></div>
       <div class="btnrow"><button class="btn" id="dumpA" ${a.added >= 7.45 ? 'disabled' : ''}>Pour the rest in</button><button class="btn" id="aDone" ${a.added > 0.5 ? '' : 'disabled'}>Done adding acid →</button></div>
-      <p class="tip">Keyboard: focus the Hold button and hold Space. A single click is one squeeze (a few drops).</p>`; }
+      <p class="tip">A tap is one squeeze, about 0.3 mL. Hold it down to keep the acid coming. Keyboard: focus the Hold button and hold Space.</p>`; }
   else if (a.cover == null) ctl = `<div class="btnrow"><button class="btn" id="cov">Cover the beaker with a watch glass</button><button class="btn" id="nocov">Heat it without a cover</button></div>`;
   else if (!s.dissDone) ctl = gaugesAcid() + `<div class="btnrow"><button class="btn" id="hM">Warm 3 minutes on the hot plate (medium)</button><button class="btn" id="hH">Heat 3 minutes on high</button></div>
      <div class="btnrow"><button class="btn" id="off" ${a.t > 0 ? '' : 'disabled'}>Take it off the heat →</button></div>`;
@@ -427,9 +428,9 @@ function renderAcid(el){ const s = S(), P = B(), a = P.ac;
   on('stir', () => { a.stir = !a.stir; save(); rer(); });
   const live = () => { const g = $('gAc'); if (g) g.textContent = `about ${about(a.added)} of 7.5 mL`; const m = $('gMx'); if (m) m.textContent = a.lumps > 0.3 ? 'gray-white with lumps' : 'gray-white, thick';
     const d = $('aDone'); if (d) d.disabled = a.added <= 0.5; redraw(); };
-  let a0 = 0;   /* one squeeze of the pipet is at least 0.3 mL (about 6 drops), so a plain click adds acid too */
-  L.hold($('hA'), {start: () => { HOLDING = true; a0 = a.added; }, tick: dt => { acidAdd(env(), P, 0.45 * dt, a.stir); live(); },
-    stop: () => { HOLDING = false; if (a.added - a0 < 0.3) acidAdd(env(), P, 0.3 - (a.added - a0), a.stir); save(); if (a.unstir > 0.5) note('Added acid without stirring.');
+  let a0 = 0, ht = 0;   /* a tap is one squeeze: 0.3 mL (about 6 drops). Holding streams the acid in: 1.0 mL/s for the first 0.3 s, then 1.5 mL/s (all 7.5 mL in about 5 s) */
+  L.hold($('hA'), {start: () => { HOLDING = true; a0 = a.added; ht = 0; }, tick: dt => { const r = ht < 0.3 ? ACID_TAP : ACID_RATE; ht += dt; acidAdd(env(), P, r * dt, a.stir); live(); },
+    stop: () => { HOLDING = false; if (a.added - a0 < ACID_TAP * 0.3) acidAdd(env(), P, ACID_TAP * 0.3 - (a.added - a0), a.stir); save(); if (a.unstir > 0.5) note('Added acid without stirring.');
       L.say(a.added >= 7.45 ? 'All the acid is in. The mixture is grayish white.' : a.stir ? 'Drops of acid went in while you stirred. A white solid forms where they land.' : 'Acid went in while the rod was still. White lumps formed where it landed.', ''); rer(); }});
   on('dumpA', () => { const d = acidAdd(env(), P, ACID_ML, false); if (!d) return; a.dumped = true; a.dumpMl = +d.toFixed(1); /* the loss scales with how much went in fast */
     const f = d / ACID_ML, all = d >= ACID_ML - 0.05, big = d >= 1.5; a.spat = Math.max(a.spat || 0, +(rnd(0.02, 0.04) * f).toFixed(4));
@@ -739,6 +740,8 @@ window.selfTest = () => { const out = [], q = (a, p) => { a = a.slice().sort((x,
   /* KOH: 20 mL is plenty for 0.55 g Al; 7.5 mL acid is enough for 0.52 g */
   const P0 = newBatch(); P0.al = 0.55; P0.koh = 20; if (rxFloor(P0) > 0) out.push('KOH should be in excess');
   P0.al = 0.52; P0.rx.left = 0; P0.ac.added = 7.5; if (acidFloor(P0) > 0) out.push('acid should be enough');
+  /* acid pipet: a tap is 0.3 mL, and holding pours all 7.5 mL in a few seconds */
+  if (Math.abs(ACID_TAP * 0.3 - 0.3) > 1e-9) out.push('one tap should be 0.3 mL'); { const tFull = 0.3 + (ACID_ML - 0.3) / ACID_RATE; if (tFull < 3 || tFull > 8) out.push('holding should add 7.5 mL in a few seconds, got ' + tFull.toFixed(1) + ' s'); }
   return out.length ? [...new Set(out)] : 'OK'; };
 </script>
 </body></html>

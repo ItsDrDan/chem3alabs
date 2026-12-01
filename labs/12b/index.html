@@ -51,13 +51,14 @@ const S = () => L.S; const save = () => L.save();
 const env = () => S().env, bur = () => S().bur;
 
 const fresh = () => ({
-  env: {M: +rnd(0.0960, 0.1015).toFixed(5), C6: +rnd(0.0455, 0.0525).toFixed(5), /* class data: NaOH trial median 0.099 M, citric acid 0.0444-0.0523 M (MOM FA26/SU26) */ pip: +(10 + rnd(-0.015, 0.015)).toFixed(3),
+  env: {M: +rnd(0.0960, 0.1015).toFixed(5), C6: +rnd(0.0460, 0.0512).toFixed(5), /* class data: NaOH trial median 0.099 M, citric acid p10/median/p90 0.0444/0.0487/0.0523 M (MOM FA26/SU26); true range narrowed 2026-12-01 (was 0.0455-0.0525) so careful averages stay under the class p90 */ pip: +(10 + rnd(-0.015, 0.015)).toFixed(3),
         drop: +rnd(0.045, 0.055).toFixed(4), paper: +rnd(0.21, 0.34).toFixed(4)},
   bur: {di: 0, na: 0, filmC: 0, filled: false, R: null, c: 0, bubble: 0, bubbleSet: false, fills: 0},
   p1: {trials: [], cur: -1}, p2: {trials: [], cur: -1, soda: false, cond: 0, wet: 'water'}});
 
 /* ---------------- buret physics ---------------- */
 const inBuret = R => 25 - R + TIPV;
+const RINSE_S = 1.0;   /* seconds of holding per extra rinse */
 function rinseBuret(b, kind, M){ if (kind === 'di'){ b.di++; b.filmC = 0; } else { b.na++; b.filmC = (b.filmC * W0 + M * 5) / (W0 + 5); } }
 function firstFill(b, M, R){ const V = inBuret(R); b.c = (b.filmC * W0 + M * (V - W0)) / V; b.R = R; b.filled = true; b.fills = 1; b.bubble = +rnd(0.12, 0.3).toFixed(3); }
 function refill(b, M, R){ if (R >= b.R) return; const Vold = inBuret(b.R), add = b.R - R; b.c = (b.c * Vold + M * add) / (Vold + add); b.R = R; b.fills++; }
@@ -177,16 +178,25 @@ function renderSetup(el){ const s = S(), b = s.bur, M = s.env.M;
   const steps = [[b.di >= 3 || b.filled, 'Rinse the buret 3 times with DI water (deionized water: very pure water with the ions taken out), 5 mL each time, into the waste beaker.'], [b.na >= 3 || b.filled, 'Rinse it 3 times with NaOH, 5 mL each time, into the waste beaker.'],
     [b.filled, 'Fill the buret with NaOH.'], [b.bubbleSet, 'Clear the air bubble from the tip: open the stopcock fully over the waste beaker.'], [setupDone(), 'Bring the level to between 0 and 3 mL (below the 0.00 mark).']];
   let ctl = '';
-  if (!b.filled) ctl = `<div class="btnrow"><button class="btn" id="rDI">Rinse with DI water (${b.di})</button><button class="btn" id="rNa">Rinse with NaOH (${b.na})</button></div>
+  if (!b.filled) ctl = `<p class="tip">Each tap is one 5-mL rinse. Hold the button to keep rinsing. You decide when to stop.</p>
+    <div class="btnrow" id="rinseRow"><button class="btn hold" id="rDI" aria-pressed="false">Hold: rinse with DI water (<span id="nDI">${b.di}</span> done)</button><button class="btn hold" id="rNa" aria-pressed="false">Hold: rinse with NaOH (<span id="nNa">${b.na}</span> done)</button></div>
     <div class="btnrow"><button class="btn" id="fill">Fill the buret with NaOH</button></div>`;
   else if (!b.bubbleSet) ctl = `<p class="tip">Look at the tip below the stopcock.</p><div class="btnrow"><button class="btn" id="bub">Open the stopcock fully for a moment</button><button class="btn" id="nobub">Leave the tip as it is</button></div>`;
   else if (!setupDone()) ctl = levelCtl();
   el.innerHTML = `<h2>🧪 Set up the buret</h2><p class="tip"><b>Safety:</b> wear goggles, a lab coat and gloves for the whole lab. Sodium hydroxide and oxalic acid hurt skin and eyes.</p><p class="tip">The buret has to hold only NaOH, with no water on its walls and no air in its tip.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG('waste')}</div><div class="ctl" id="setupCtl">${stepsHTML(steps)}${ctl}${L.obsHTML('Do the step marked ▶.')}</div></div>
    ${setupDone() ? fb('✅ The buret is set up.', 'good') + L.nextBtn('p1', 'Go to Part I: Standardization') : ''}`;
-  on('rDI', () => { if (b.di >= 3){ L.say('You have already rinsed it 3 times with DI water.', ''); return; } rinseBuret(b, 'di', M); L.say(`DI water rinse ${b.di}: 5 mL through the buret and out the tip into the waste beaker.`, ''); save(); rer(); });
-  on('rNa', () => { if (b.na >= 3){ L.say('You have already rinsed it 3 times with NaOH.', ''); return; } if (b.di < 3 && !b.na) s.notes.push(`Buret: rinsed with NaOH after only ${b.di} DI rinse${b.di === 1 ? '' : 's'}.`);
-    rinseBuret(b, 'na', M); L.say(`NaOH rinse ${b.na}: about 5 mL. You tilted and turned the buret to wet the walls, then drained it into the waste beaker.`, ''); save(); rer(); });
+  /* rinse loops: one hold gesture each (a tap = one 5-mL rinse; holding keeps rinsing, one more each RINSE_S seconds; the student decides when to stop) */
+  const rinseHold = (id, kind) => { let n0 = 0, acc = 0;
+    const one = () => { if (kind === 'di'){ if (b.na > 0){ s.notes.push(`Buret: rinsed with DI water after ${b.na} NaOH rinse${b.na === 1 ? '' : 's'} (water back on the walls).`); b.na = 0; } }
+        else if (b.di < 3 && !b.na) s.notes.push(`Buret: rinsed with NaOH after only ${b.di} DI rinse${b.di === 1 ? '' : 's'}.`);
+        rinseBuret(b, kind, M); const c1 = $('nDI'), c2 = $('nNa'); if (c1) c1.textContent = b.di; if (c2) c2.textContent = b.na; };
+    L.hold($(id), {start: () => { n0 = kind === 'di' ? b.di : b.na; acc = 0; one(); },
+      tick: dt => { acc += dt; if (acc >= RINSE_S){ acc -= RINSE_S; one(); } },
+      stop: () => { const n = (kind === 'di' ? b.di : b.na) - n0;
+        L.say(kind === 'di' ? `${n === 1 ? 'One DI water rinse (5 mL)' : n + ' DI water rinses (5 mL each)'} through the buret and out the tip into the waste beaker. DI water rinses done: ${b.di}.`
+          : `${n === 1 ? 'One NaOH rinse (about 5 mL). You' : n + ' NaOH rinses (about 5 mL each). Each time you'} tilted and turned the buret to wet the walls, then drained it into the waste beaker. NaOH rinses done: ${b.na}.`, ''); save(); rer(); }}); };
+  if (!b.filled){ rinseHold('rDI', 'di'); rinseHold('rNa', 'na'); }
   on('fill', () => { if (b.di < 3) s.notes.push(`Buret: ${b.di} DI water rinse${b.di === 1 ? '' : 's'} before filling.`);
     if (b.na < 3) s.notes.push(`Buret: ${b.na} NaOH rinse${b.na === 1 ? '' : 's'} before filling (water left on the walls mixes into the NaOH).`);
     firstFill(b, M, +rnd(-1.4, 2.2).toFixed(3));
@@ -585,7 +595,7 @@ L.start({id: '12b', code: 'Exp 12b', title: 'Determination of Citric Acid in Sod
 /* ---------------- self test ---------------- */
 window.selfTest = () => { const out = [];
   for (let k = 0; k < 50; k++){ const E = fresh().env;
-    if (E.M < 0.096 || E.M > 0.1015 || E.C6 < 0.0455 || E.C6 > 0.0525) out.push('env range');
+    if (E.M < 0.096 || E.M > 0.1015 || E.C6 < 0.0460 || E.C6 > 0.0512) out.push('env range');
     /* perfect technique: 3 NaOH rinses, one fill */
     const b = {di: 0, na: 0, filmC: 0}; for (let i = 0; i < 3; i++) rinseBuret(b, 'di', E.M); for (let i = 0; i < 3; i++) rinseBuret(b, 'na', E.M);
     firstFill(b, E.M, rnd(0, 3)); if (Math.abs(b.c / E.M - 1) > 0.0005) out.push('rinsed buret should be full strength');
@@ -620,7 +630,8 @@ window.selfTest = () => { const out = [];
     const Ms = [0, 1, 2].map(() => { const m = +rnd(0.1, 0.12).toFixed(4), t = newTrialT(1); Object.assign(t, {water: 10, ind: 2, c: E.M, eo: endOffset()}); t.w.solid = m; return 2 * m / MM_OX / (run(t) / 1000); });
     if (Ms.some(M => M < 0.083 || M > 0.103)) out.push('careful NaOH outside the class range');
     const Ma = L.mean(Ms), C = L.mean([0, 1, 2].map(() => { const t = newTrialT(2); Object.assign(t, {ind: 2, c: E.M, eo: endOffset()}); t.pip.vol = E.pip; return Ma * run(t) / 1000 / 3 / (V_SODA / 1000); }));
-    if (Math.abs(C / E.C6 - 1) > 0.025) out.push('careful citric acid off by ' + ((C / E.C6 - 1) * 100).toFixed(1) + ' %'); }
+    if (Math.abs(C / E.C6 - 1) > 0.025) out.push('careful citric acid off by ' + ((C / E.C6 - 1) * 100).toFixed(1) + ' %');
+    if (C < 0.0444 || C > 0.0523) out.push('careful citric acid outside the class p10-p90 (0.0444-0.0523 M): ' + C.toFixed(4)); }
   return out.length ? [...new Set(out)] : 'OK'; };
 function newTrialT(p){ return {p, w: {solid: 0, lost: 0}, water: 0, dissolved: true, undiss0: 0, ind: 0, white: true, pip: {vol: 0, dil: 1}, c: 0, added: 0, mol: 0, eo: 0, swirlT: 0}; }
 </script>

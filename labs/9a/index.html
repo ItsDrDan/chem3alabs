@@ -21,7 +21,7 @@ function solnMass(solute, V){ let m = solute + V; for (let i = 0; i < 30; i++) m
 const fresh = () => ({
   env: {fA: +(VA + rnd(-0.04, 0.04)).toFixed(3), fB: +(VB + rnd(-0.025, 0.025)).toFixed(3), pip: +(VP + rnd(-0.015, 0.015)).toFixed(3),
         mA: +(Math.random() < 0.75 ? rnd(44.0, 54.0) : rnd(54.0, 66.0)).toFixed(4), mB: +rnd(18.7, 22.0).toFixed(4), /* flask + stopper masses: class data 50-mL 44-65 g (median 49), 25-mL 18.7-22.0 g (MOM FA26/SU26) */
-        wp: +rnd(0.28, 0.42).toFixed(2)}, /* one sheet of weigh paper (g) */
+        wp: +rnd(0.28, 0.42).toFixed(2)}, /* one sheet of weighing paper (g) */
   A: {label: false, empty: '', salt: 0, paperOn: false, tare: 0, poured: false, spill: 0, saltRec: '', half: false, color: false, dissolved: false, nearLine: false, level: null, set: false, inverts: 0, mixed: false, soln: '', mix: 1, lowAfter: false},
   B: {label: false, empty: '', pip: 'empty', plev: 0, deliv: 0, blown: false, near: false, level: null, set: false, inverts: 0, mixed: false, soln: '', drawn: false},
   ansNote: ''});
@@ -34,7 +34,7 @@ const S = () => L.S;
 /* done mixing? (older saves had no flag: 10 inversions meant done) */
 const mixedA = () => { const A = S().A; return A.mixed === undefined ? A.inverts >= 10 : A.mixed; };
 const mixedB = () => { const B = S().B; return B.mixed === undefined ? B.inverts >= 10 : B.mixed; };
-/* the top-loading balance for the salt: the student puts the weigh paper on and tares it (or not) */
+/* the top-loading balance for the salt: the student puts the weighing paper on and tares it (or not) */
 const WP = () => S().env.wp || 0.35;
 const saltShown = () => { const A = S().A; return (A.paperOn ? WP() + A.salt : 0) - (A.tare || 0); };
 const saltText = () => { const v = saltShown(); return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2); };
@@ -105,7 +105,7 @@ function stepsHTML(list){ const now = list.findIndex(x => !x[0]); return `<ol cl
 function renderA(el){ const s = S(), A = s.A, e = s.env;
   if (!A.poured && A.paperOn === undefined){ A.paperOn = A.salt > 0; A.tare = A.salt > 0 ? WP() : 0; }   /* older saves: the old panel was pre-tared */
   const steps = [
-  [A.label, 'Label a 50-mL volumetric flask “A”.'], [!!A.empty, 'Weigh the empty flask + stopper.'], [A.poured, 'Weigh out 4.5 to 6.0 g of NaCl on weigh paper and pour it into the flask.'],
+  [A.label, 'Label a 50-mL volumetric flask “A”.'], [!!A.empty, 'Weigh the empty flask + stopper.'], [A.poured, 'Weigh out 4.5 to 6.0 g of NaCl on weighing paper and pour it into the flask.'],
   [!!A.saltRec, 'Weigh the flask + stopper + NaCl.'], [A.dissolved && A.color, 'Fill about halfway, add 1 drop of food coloring, and swirl until the salt dissolves.'],
   [A.set, 'Fill to the mark: the bottom of the meniscus on the line.'], [mixedA(), 'Stopper and invert at least 10 times.'], [!!A.soln, 'Weigh the flask + stopper + Solution A.']];
   const now = steps.findIndex(x => !x[0]);
@@ -113,7 +113,7 @@ function renderA(el){ const s = S(), A = s.A, e = s.env;
   if (!A.label) ctl = `<div class="btnrow"><button class="btn go" id="aLab">✏️ Label the flask “A”</button></div>`;
   else if (!A.empty){ PAN = 'A0'; BAL.label = 'Mass of empty 50-mL flask + stopper'; BAL.onRecord = raw => { A.empty = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   else if (!A.poured){ ctl = `<div class="panel" id="topBal"><h3>⚖️ Top-loading balance</h3><div class="readout">${saltText()} g</div>
-     <div class="btnrow">${A.paperOn ? '' : '<button class="btn" id="wpOn">Put a weigh paper on the pan</button>'}<button class="btn" id="wpT">Tare (zero)</button></div>
+     <div class="btnrow">${A.paperOn ? '' : '<button class="btn" id="wpOn">Put a weighing paper on the pan</button>'}<button class="btn" id="wpT">Tare (zero)</button></div>
      <div class="btnrow"><button class="btn" id="sc" ${A.paperOn ? '' : 'disabled'}>Scoop NaCl</button><button class="btn" id="tp" ${A.paperOn ? '' : 'disabled'}>Tap in a little</button><button class="btn" id="lt" ${A.salt > 0 ? '' : 'disabled'}>Take a little out</button></div>
      <div class="btnrow"><button class="btn" id="po" ${A.salt > 0 ? '' : 'disabled'}>Pour it into flask A</button></div>
      <p class="tip">This weighing is only approximate. You find the exact mass of salt by weighing the flask before and after.</p></div>`; }
@@ -133,13 +133,13 @@ function renderA(el){ const s = S(), A = s.A, e = s.env;
   L.scene(el.querySelector('.scene'), handsOn('A'));
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('aLab', () => { A.label = true; L.say('Flask labeled “A” with a permanent marker.', ''); save(); L.render(); });
-  on('wpOn', () => { A.paperOn = true; L.say('A weigh paper is on the pan.', ''); save(); L.render(); });
-  on('wpT', () => { if (A.paperOn && A.salt > 0) L.note('Solution A: tared the top-loading balance with salt already on the weigh paper.'); A.tare = A.paperOn ? WP() + A.salt : 0; L.say(`The display reads ${saltText()} g.`, ''); save(); L.render(); });
+  on('wpOn', () => { A.paperOn = true; L.say('A weighing paper is on the pan.', ''); save(); L.render(); });
+  on('wpT', () => { if (A.paperOn && A.salt > 0) L.note('Solution A: tared the top-loading balance with salt already on the weighing paper.'); A.tare = A.paperOn ? WP() + A.salt : 0; L.say(`The display reads ${saltText()} g.`, ''); save(); L.render(); });
   on('sc', () => { A.salt = +(A.salt + rnd(1.2, 2.2)).toFixed(2); save(); L.render(); });
   on('tp', () => { A.salt = +(A.salt + rnd(0.08, 0.3)).toFixed(2); save(); L.render(); });
   on('lt', () => { A.salt = +Math.max(0, A.salt - rnd(0.1, 0.4)).toFixed(2); save(); L.render(); });
   on('po', () => { const shown = +saltText(); if (shown < 4.5 || shown > 6.0){ L.say(`The procedure asks for 4.5 to 6.0 g. The display shows ${shown.toFixed(2)} g.`, 'warn'); return; }
-    if (A.paperOn && (A.tare || 0) < WP() - 0.004) L.note('Solution A: the weigh paper was not tared, so the display included the paper.');
+    if (A.paperOn && (A.tare || 0) < WP() - 0.004) L.note('Solution A: the weighing paper was not tared, so the display included the paper.');
     A.spill = +rnd(0.004, 0.03).toFixed(4); A.salt = +(A.salt + rnd(-0.009, 0.009)).toFixed(4); A.poured = true;
     L.say('Poured into the flask. A few grains spilled on the counter. That is fine, because you find the mass of salt in the flask by weighing it.', ''); save(); L.render(); });
   on('hf', () => { A.half = true; L.say('Flask about half full of DI water.', ''); save(); L.render(); });
@@ -268,7 +268,7 @@ function renderQ(el){ const Q = QUESTIONS(), nx = () => qDone() ? fb('✅ Both a
 
 /* ---------------- Lab detective ---------------- */
 function techList(){ const s = S(), A = s.A, B = s.B, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad]);
-  chk(!has(/weigh paper was not tared|salt already on the weigh paper/), 'Weigh paper tared before weighing the salt', 'Weigh paper not tared (or tared with salt on it)');
+  chk(!has(/weigh(ing)? paper was not tared|salt already on the weigh(ing)? paper/), 'Weighing paper tared before weighing the salt', 'Weighing paper not tared (or tared with salt on it)');
   chk(!A.lowAfter, 'Salt dissolved before filling to the line', 'Filled to the line before the salt dissolved');
   chk(!has(/flask neck: stopped with the bottom of the meniscus/), 'Both flasks stopped on the mark', 'A flask stopped above or below the mark');
   chk(!has(/past the mark/), 'No flask filled past the line', 'A flask was filled past the line and made again');
@@ -288,7 +288,7 @@ function detHTML(){ const s = S(), A = s.A, B = s.B, e = s.env, a = trueA(), b =
   why.push(`The pipet delivered ${(B.deliv || e.pip).toFixed(3)} mL of Solution A, not exactly 10.00 mL${B.blown ? '. That is more than 10 mL, because you blew out the last drop. A volumetric pipet is marked TD (to deliver) and is made to leave that drop in the tip' : ''}.`);
   if (A.mix !== 1) why.push(`Solution A was inverted only ${A.inverts} time${A.inverts === 1 ? '' : 's'}. So the 10 mL you pipetted had about ${Math.abs((A.mix - 1) * 100).toFixed(1)} % ${A.mix > 1 ? 'more' : 'less'} salt than the average of the flask. Your Solution B numbers assume it had the average.`);
   if (B.inverts < 10) why.push(`Solution B was inverted only ${B.inverts} time${B.inverts === 1 ? '' : 's'}. Your numbers for B do not change, because you weighed the whole flask. But any sample you took from it would not have the average concentration.`);
-  if (s.notes.some(x => /weigh paper was not tared/.test(x))) why.push(`The weigh paper (${WP().toFixed(2)} g) was not tared, so the display showed more than the salt alone. Less salt went into flask A than the display said. Your data are still right, because you weighed flask A before and after.`);
+  if (s.notes.some(x => /weigh(ing)? paper was not tared/.test(x))) why.push(`The weighing paper (${WP().toFixed(2)} g) was not tared, so the display showed more than the salt alone. Less salt went into flask A than the display said. Your data are still right, because you weighed flask A before and after.`);
   if (A.lowAfter) why.push('You filled to near the line before the salt dissolved. Dissolving salt makes the volume shrink a little, so you had to top it up. Because you brought it back to the mark, your data are fine.');
   return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>What really happened</th></tr>
    ${row('NaCl in flask A (g)', `${L.cv('sA')}`, a.solute.toFixed(4))}

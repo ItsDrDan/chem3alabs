@@ -609,13 +609,13 @@ function renderIntro(el){
 function pickHTML(){ return `<h2>⚗️ The 10 reactions</h2><p class="tip">Do them in any order. A station is done when its bench work, observations, types and equations are all finished. <span class="pill">${IDS.filter(stDone).length}/10 done</span></p>
   <div class="pk">${IDS.map(id => { const D = RX[id], dn = stDone(id), bd = benchDone(id);
     return `<button class="btn ${dn ? 'dn' : ''} ${!dn && !started(id) && IDS.find(x => !stDone(x)) === id ? 'go' : ''}" data-pick="${id}"><span>${dn ? '✓ ' : ''}Station ${D.n}: ${esc(D.short)}</span><small>${dn ? 'Done' : bd ? 'Bench done: finish the notebook' : started(id) ? 'In progress' : 'Not started'}</small></button>`; }).join('')}</div>
-  ${allRx() ? fb('✅ All 10 reactions are done.', 'good') + L.nextBtn('clean', 'Go to clean-up') : allBench() ? fb('All 10 benches are done. You can clean up now and finish the notebooks after.', 'info') + L.nextBtn('clean', 'Go to clean-up') : ''}`; }
+  ${allRx() ? fb('✅ All 10 reactions are done.', 'good') + L.nextBtn('clean', 'Go to clean-up') : allBench() ? fb('All 10 stations are done. You can clean up now and finish the notebooks after.', 'info') + L.nextBtn('clean', 'Go to clean-up') : ''}`; }
 function renderRx(el){ const id = S().cur;
   if (!id || !RX[id]){ el.innerHTML = pickHTML(); el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S().cur = b.dataset.pick; L.say(''); save(); L.render(); const c = $('station'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView(); }); return; }
   const D = RX[id], r = rx(id), st = steps(id, r), now = st.findIndex(x => !x.done), cur = st[now];
   let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small><span id="lk">${esc(desc(id, r))}</span></div>`;
   if (cur){ if (cur.html) ctl += cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow" id="opRow">${cur.opts.map((o, i) => `<button class="btn" id="op${i}">${o.l}</button>`).join('')}</div>`; }
-  else ctl += fb('✅ Bench work done. Write your observations in the notebook below.', 'good');
+  else ctl += fb('✅ Station work done. Write your observations in the notebook below.', 'good');
   ctl += extras(id, r, cur) + L.obsHTML('Follow the step marked ▶.');
   ctl += `<div class="btnrow"><button class="btn" id="redo" style="flex:0 1 auto">Start this station over</button></div>`;
   const nx = IDS.find(x => x !== id && !stDone(x));

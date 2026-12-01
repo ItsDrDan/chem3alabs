@@ -174,7 +174,7 @@ function sceneSVG(){ const s = S(), A = s.A, W = s.W, R = s.R, C = s.C, O = s.O;
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/>`;
   /* analytical balance */
   o += K.balance({x: 300, y: 248, w: 112, h: 14, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
-  /* top-loader + weigh paper for the sulfur */
+  /* top-loader + weighing paper for the sulfur */
   if (W.st === 'paper'){ o += K.balance({x: 254, y: 244, w: 44, h: 18, text: W.paper.toFixed(2) + ' g', lcd: {x: 258, y: 248, w: 36, h: 11, fs: 7.5}, pan: {cx: 276, y: 240, w: 36}}) + `<path d="M258 240 L276 233 L294 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
     if (W.paper > 0) o += `<ellipse cx="276" cy="237" rx="${(4 + 3 * Math.min(1.4, W.paper / 3)).toFixed(1)}" ry="2.6" fill="#f2d13a" stroke="#caa516" stroke-width=".6"/>`; }
   /* watch glass with the product */
@@ -253,10 +253,17 @@ function chipsHTML(which, field, opts, sel, multi, locked){ return `<div class="
 function wireChips(root){ root.querySelectorAll('[data-ob]').forEach(b => b.onclick = () => { const s = S(), ob = b.dataset.ob === 'before' ? s.W.ob : s.O.ob, f = b.dataset.f, v = b.dataset.v;
   if (f === 'col'){ const i = ob.col.indexOf(v); if (i >= 0) ob.col.splice(i, 1); else ob.col.push(v); } else ob[f] = v; save(); rer(); }); }
 function allowedAfter(){ const s = S(), R = s.R, O = s.O; const a = ['dark gray']; if (R.f < 0.93 && O.bent) a.push('metallic copper (shiny)', 'red brown (dull)'); if (R.left > 0.004) a.push('yellow'); if (R.ox > 0.03) a.push('red brown (dull)'); return a; }
-function afterProbs(ob){ const p = [], allow = allowedAfter();
-  if (ob.feel !== 'brittle') p.push('Think about what happened when you tried to bend it.');
-  if (!ob.col.includes('dark gray')) p.push('Look again at the color of most of the compound.');
-  ob.col.filter(c => !allow.includes(c)).forEach(c => p.push(`You marked ${c}. Is any part of it really ${c}?`)); return p; }
+/* observations are accepted as recorded (his rule, 2026-12-01: no "Look again" nudge). A mismatch with what the wire or product
+   really showed becomes a notebook note and a Lab detective line, never a message at the bench. */
+function beforeMis(ob, W){ const p = [];
+  if (ob.size !== W.size) p.push(`Wire size before: you marked ${ob.size}. You took the ${W.size} wire.`);
+  if (ob.feel !== 'flexible') p.push(`Feel before: you marked ${ob.feel}. Copper wire bends without breaking (flexible).`);
+  if (!ob.col.includes('metallic copper (shiny)') || ob.col.some(c => c !== 'metallic copper (shiny)')) p.push(`Color before: you marked ${ob.col.join(', ')}. Clean copper wire is shiny metallic copper.`);
+  return p; }
+function afterMis(ob){ const p = [], allow = allowedAfter();
+  if (ob.feel !== 'brittle') p.push(`Feel after: you marked ${ob.feel}. The product cracked and snapped when you tried to bend it (brittle).`);
+  if (!ob.col.includes('dark gray')) p.push('Color after: you did not mark dark gray. Most of the product is dark gray.');
+  ob.col.filter(c => !allow.includes(c)).forEach(c => p.push(`Color after: you marked ${c}. No part of your product was ${c}.`)); return p; }
 
 /* ======================= intro ======================= */
 function renderIntro(el){
@@ -321,7 +328,7 @@ function enterWB(){ const s = S(); s.W.inCru = true; s.W.st = 'wB'; s.C.pos = 'b
 function renderCu(el){ const s = S(), W = s.W, C = s.C, z = SIZES[W.size];
   const steps = [[!!W.size, 'Get a piece of copper wire. Note its size.'], [W.flat !== null, 'Coil it into a flat circle or spiral that lies flat on the bottom of the crucible.'],
     [W.obRec, 'Observe the color and feel of the wire. Mark the report sheet.'], [!!W.B, 'Put the coil in the crucible. Weigh it (B).'],
-    [W.sIn, 'On weigh paper, scoop 2 to 4 g of sulfur (top-loading balance).'], [W.spread !== null && W.st !== 'check', 'Pour it into the crucible so the copper is completely covered.'], [!!W.C, 'Weigh the crucible + copper + sulfur (C).']];
+    [W.sIn, 'On weighing paper, scoop 2 to 4 g of sulfur (top-loading balance).'], [W.spread !== null && W.st !== 'check', 'Pour it into the crucible so the copper is completely covered.'], [!!W.C, 'Weigh the crucible + copper + sulfur (C).']];
   let ctl = '';
   if (W.st === 'pick') ctl = `<div class="grp">Copper wire (class supply)</div><div class="btnrow">${Object.keys(SIZES).map(k => `<button class="btn" data-sz="${k}">${SIZES[k].l}: ${SIZES[k].d}</button>`).join('')}</div><p class="tip">Any size works. Note which one you take.</p>`;
   else if (W.st === 'coil') ctl = `<div class="grp">Shape the wire</div><div class="btnrow"><button class="btn" id="cf">Coil it into a flat spiral</button><button class="btn" id="cb">Wad it into a loose ball</button></div>`;
@@ -332,7 +339,7 @@ function renderCu(el){ const s = S(), W = s.W, C = s.C, z = SIZES[W.size];
     <div class="btnrow"><button class="btn primary" id="rb">Record my observations</button></div>`;
   else if (W.st === 'wB'){ BAL.label = 'B: crucible + copper'; BAL.onRecord = raw => { const p = recordParts(); W.B = raw; W.Bparts = p; W.st = 'paper'; C.pos = 'bench'; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); rer(); }; ctl = L.balanceHTML(BAL); }
   else if (W.st === 'paper'){
-    ctl = `<div class="panel"><h3>⚖️ Top-loading balance with weigh paper (tared)</h3><div class="readout">${W.paper.toFixed(2)} g</div>
+    ctl = `<div class="panel"><h3>⚖️ Top-loading balance with weighing paper (tared)</h3><div class="readout">${W.paper.toFixed(2)} g</div>
      <div class="btnrow"><button class="btn" id="sa">Add a scoop of sulfur (scoopula)</button><button class="btn" id="sr" ${W.paper > 0 ? '' : 'disabled'}>Tap a little back into the jar</button></div>
      <div class="btnrow"><button class="btn" id="sp" ${W.paper > 0 ? '' : 'disabled'}>Pour the sulfur over the coil in the crucible</button></div>
      <p class="tip">This mass is only approximate, so you do not record it. Weighing C gives the exact mass.${W.sIn ? ` Already in the crucible: about ${W.s.toFixed(1)} g.` : ''}</p></div>`; }
@@ -351,9 +358,7 @@ function renderCu(el){ const s = S(), W = s.W, C = s.C, z = SIZES[W.size];
   on('cb', () => { W.flat = false; W.st = 'obs'; note('Wadded the wire into a ball instead of a flat coil.'); L.say('Wadded into a loose ball.', ''); save(); rer(); });
   on('bw', () => { W.bent = true; L.say('It bends easily and stays bent. The surface is smooth, shiny and copper colored.', ''); save(); rer(); });
   on('rb', () => { const ob = W.ob; if (!ob.size || !ob.feel || !ob.col.length){ L.say('Mark the size, the feel and at least one color first.', 'warn'); return; }
-    const p = []; if (ob.size !== W.size) p.push(`You took the ${W.size} wire.`); if (ob.feel !== 'flexible') p.push(W.bent ? 'Think about what happened when you bent it.' : 'Try bending it gently first.');
-    if (!ob.col.includes('metallic copper (shiny)') || ob.col.some(c => c !== 'metallic copper (shiny)')) p.push('Look again at the color in the close-up.');
-    if (p.length && !W.nudged){ W.nudged = true; L.say('Take another look before you record. ' + p.join(' '), 'warn'); save(); rer(); return; }
+    W.obMis = beforeMis(ob, W); W.obMis.forEach(note);   /* accepted as recorded; a mismatch shows only in the notes and the Lab detective */
     W.obRec = true; enterWB(); L.say('Observations recorded. Now the coil goes into the crucible, and the crucible onto the balance.', 'ok'); save(); rer(); });
   on('sa', () => { W.paper = +(W.paper + rnd(0.35, 0.75)).toFixed(2); save(); rer(); });
   on('sr', () => { W.paper = +Math.max(0, W.paper - rnd(0.1, 0.3)).toFixed(2); save(); rer(); });
@@ -428,7 +433,7 @@ function renderObs(el){ const s = S(), O = s.O, R = s.R, c = O.ck;
   else if (O.st === 'bend') ctl = `<div class="btnrow"><button class="btn go" id="bd">Hold it over the watch glass and try to bend it straight</button></div>`;
   else if (O.st === 'obs') ctl = `<div class="lab2">The compound feels</div>${chipsHTML('after', 'feel', FEEL, O.ob.feel, false, c.ok)}
     <div class="lab2">The color of the compound is (mark all that fit)</div>${chipsHTML('after', 'col', COLS, O.ob.col, true, c.ok)}
-    <div class="btnrow"><button class="btn primary" id="ra">Record my observations</button><button class="btn hint" id="rh">💡 Hint</button>${c.t >= SHOW && !c.ok ? '<button class="btn show" id="rs">👀 Show answer</button>' : ''}</div><div id="obFb">${c.fb}</div>`;
+    <div class="btnrow"><button class="btn primary" id="ra">Record my observations</button><button class="btn hint" id="rh">💡 Hint</button></div><div id="obFb">${c.fb}</div>`;
   else { const nxt = CLEAN.findIndex(q => !O.clean[q.k]);
     ctl = CLEAN.map((q, i) => nxt >= 0 && i > nxt ? '' : `<div class="qbox"><b>${i + 1}. ${esc(q.q)}</b><div class="chips">${q.o.map(([l, why], j) => { const ok = !why, done = O.clean[q.k];
       return `<button class="btn ${done && ok ? 'sel' : ''}" data-cl="${i}_${j}" ${done ? 'disabled' : ''}>${done && ok ? '✓ ' : ''}${esc(l)}</button>`; }).join('')}</div><div>${O.cfb[q.k] || ''}</div></div>`).join(''); }
@@ -439,11 +444,9 @@ function renderObs(el){ const s = S(), O = s.O, R = s.R, c = O.ck;
   on('sl', () => { O.st = 'bend'; L.say('The coil slides out easily onto the watch glass. It is dark gray with a dull, blue-black sheen.', ''); save(); rer(); });
   on('bd', () => { O.bent = true; O.st = 'obs'; L.say(R.f < 0.93 ? 'It does not bend. The dark outer layer cracks and flakes off over the watch glass. Inside the cracks you can see a thin, shiny copper-colored core.' : 'It does not bend. It cracks and snaps into pieces over the watch glass. The broken ends are dark gray all the way through.', ''); save(); rer(); });
   on('ra', () => { const ob = O.ob; if (!ob.feel || !ob.col.length){ c.fb = fb('Mark how it feels and at least one color first.', 'warn'); save(); rer(); return; }
-    const p = afterProbs(ob); if (!p.length){ c.ok = true; O.st = 'clean'; c.fb = fb('✅ Recorded.', 'good'); L.say('Observations recorded. Now clean up.', 'ok'); }
-    else { c.t++; c.fb = fb(p.join(' ') + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); L.announce(c.fb); }
-    save(); rer(); });
+    O.obMis = afterMis(ob); O.obMis.forEach(note);   /* accepted as recorded, no verdict */
+    c.ok = true; O.st = 'clean'; c.fb = fb('Recorded.', 'info'); L.say('Observations recorded. Now clean up.', ''); save(); rer(); });
   on('rh', () => { const H = ['Look at the close-up picture and at what happened when you tried to bend it.', 'Flexible means it bends without breaking. Brittle means it cracks or snaps.']; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; L.announce('💡 ' + H.slice(0, c.h).join(' ')); save(); rer(); });
-  on('rs', () => { O.ob = {feel: 'brittle', col: ['dark gray']}; c.ok = true; c.as = true; s.calc.as.after = true; O.st = 'clean'; c.fb = fb('👀 brittle; dark gray (marked “(shown)” in your report).', 'info'); L.announce(c.fb); save(); rer(); });
   el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.cl.split('_').map(Number), q = CLEAN[i], why = q.o[j][1];
     if (!why){ O.clean[q.k] = q.o[j][0]; O.cfb[q.k] = fb('✅ ' + esc(q.o[j][0]) + '.', 'good'); } else O.cfb[q.k] = fb(why, 'bad'); L.announce(O.cfb[q.k]); save(); rer(); }); }
 
@@ -514,7 +517,7 @@ function wireQhi(root){ const c = CK('qhi');
     if (!row[1]){ c.ok = true; c.fb = fb('✅ Unreacted copper is counted as “copper reacted” but took up no sulfur, so the ratio comes out high.', 'good'); }
     else if (c.wrong.includes(v)){ L.announce('You already tried that answer. Pick a different one.'); L.toast && L.toast('You already tried that one. Pick a different answer.'); } else { c.wrong.push(v); c.t++; c.fb = fb(row[1] + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
     if (!seen) L.announce(c.fb); save(); rer(); });
-  on('qhh', () => { const H = ['Ratio = copper ÷ sulfur reacted. A high ratio means the sulfur reacted came out too small, or the copper counted too big.', 'Sulfur reacted = D − B. Which mistake counts copper that took up no sulfur?']; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; L.announce('💡 ' + H.slice(0, c.h).join(' ')); save(); rer(); });
+  on('qhh', () => { const H = ['Ratio = copper ÷ sulfur reacted. A high ratio means the sulfur reacted came out too small, or the copper counted too big.', 'Take one choice at a time. Ask what it does to D, and so to sulfur reacted (D − B). Then ask what it does to the copper (B − A).']; c.h = Math.min(H.length, c.h + 1); c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}</div>`; L.announce('💡 ' + H.slice(0, c.h).join(' ')); save(); rer(); });
   on('qhs', () => { c.v = QH[0][0]; c.ok = true; c.as = true; S().calc.as.qhi = true; c.fb = fb('👀 ' + esc(c.v) + ' (marked “(shown)” in your report).', 'info'); L.announce(c.fb); save(); rer(); }); }
 function sizeAvgs(){ const R = classRows(), o = {}; ['S', 'M', 'L'].forEach(z => { const a = R.filter(r => r.size === z).map(r => +r.ratio); o[z] = a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '—'; }); return o; }
 function QUESTIONS(){ const s = S(), b = s.W.ob, a = s.O.ob, sa = sizeAvgs(); return [
@@ -550,7 +553,9 @@ function detHTML(){ const s = S(), W = s.W, R = s.R, p = trueP(), all = ratioOf(
   return `<div class="tablewrap" tabindex="0" role="region" aria-label="Lab detective table"><table class="t"><tr><th>What really happened</th><th>Value</th><th>Effect on your ratio</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
    <tr><td>Ratio from perfect weighings of what was really in your crucible</td><td>${perfect.toFixed(3)}</td><td></td></tr><tr><td>Your ratio</td><td>${esc(s.calc.v.ratio || '')}</td><td></td></tr>
    <tr><td>Theoretical ratio for copper(I) sulfide, Cu₂S: 2(63.55) ÷ 32.06</td><td>${THEO.toFixed(2)}</td><td></td></tr></table></div>
-   <p class="tip">The compound is Cu₂S, so a perfect experiment gives ${THEO.toFixed(2)} every time, whatever the wire size. (CuS would give 1.98.) Unreacted copper, oxidation, a crucible that was not heated clean, and warm weighings push the ratio high. Leftover sulfur pushes it low. A warm crucible heats the air in the balance. The warm air rises past the pan, so the balance reads too low.</p>`; }
+   ${obsDetHTML()}<p class="tip">The compound is Cu₂S, so a perfect experiment gives ${THEO.toFixed(2)} every time, whatever the wire size. (CuS would give 1.98.) Unreacted copper, oxidation, a crucible that was not heated clean, and warm weighings push the ratio high. Leftover sulfur pushes it low. A warm crucible heats the air in the balance. The warm air rises past the pan, so the balance reads too low.</p>`; }
+function obsDetHTML(){ const s = S(), mis = (s.W.obMis || []).concat(s.O.obMis || []);
+  return `<h3>Your observations</h3>${mis.length ? `<ul class="ideas">${mis.map(m => `<li>⚠️ ${esc(m)}</li>`).join('')}</ul>` : '<p>Your before and after marks match what the wire and the product showed.</p>'}`; }
 function renderDet(el){ S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done, so here is what was really in your crucible and how each part moved your ratio.</p>${detHTML()}${L.nextBtn('report', 'Make my report')}`; }
 
@@ -624,6 +629,11 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   const sd = 424242, t1 = JSON.stringify(classTable(sd)); if (t1 !== JSON.stringify(classTable(sd))) bad('class table not stable'); if (t1 === JSON.stringify(classTable(sd + 1))) bad('class table ignores seed');
   const T = classTable(sd); if (T.length !== 13 || T.some(r => !/^[A-M]$/.test(r.g))) bad('class table groups'); ['S', 'M', 'L'].forEach(z => { if (T.filter(r => r.size === z).length < 4) bad('class sizes'); });
   if (T.some(r => +r.ratio < 3 || +r.ratio > 5.5)) bad('class ratio range');
+  /* observations are accepted as recorded: careful marks give no note, sloppy marks give one note each (no nudge) */
+  if (beforeMis({size: 'small', feel: 'flexible', col: ['metallic copper (shiny)']}, {size: 'small'}).length) bad('careful before-marks flagged');
+  if (beforeMis({size: 'large', feel: 'brittle', col: ['dark gray']}, {size: 'small'}).length !== 3) bad('sloppy before-marks not all noted');
+  if (afterMis({feel: 'brittle', col: ['dark gray']}).length) bad('careful after-marks flagged');
+  if (afterMis({feel: 'flexible', col: ['metallic copper (shiny)']}).length < 2) bad('sloppy after-marks not noted');
   /* calc checker with test masses (real CALC defs under probe keys) */
   const bak = JSON.stringify(S().calc);
   try { S().calc = {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}; TESTM = {A: '15.2345', B: '15.7890', C: '18.4321', D: '15.9290'};

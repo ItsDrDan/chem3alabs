@@ -101,7 +101,7 @@ function tick(){ const s = S(), r = s.run; if (!r){ clearInterval(TIMER); return
   if (flare){ clearInterval(TIMER); RUNNING = false; B.flare = r.kind; B.flared[r.kind === 're' ? 're' + B.tR.length : r.kind] = true; B.looked = false; save(); L.render(); L.announce('The magnesium flares with a blinding white light. The clock is paused. Choose what to do.'); return; }
   if (r.done >= r.target - 1e-9){ clearInterval(TIMER); RUNNING = false; s.run = null; finishRun(r.kind, false); save(); L.render(); return; }
   const sc = $('scn'); if (sc) sc.innerHTML = sceneSVG(); const t = $('runTxt'); if (t) t.innerHTML = runText();
-  if (Math.floor((r.done + 1e-9) / 5) > Math.floor((r.done - step + 1e-9) / 5)) L.announce(`${mmss(r.done)} of ${mmss(r.target)}.`); }   /* the clock text is not a live region: a word every 5 lab minutes */
+}   /* timers never speak: the clock text is not a live region and the clock makes no announcements. Taps (start, the result) and the flare pause do. */
 function runText(){ const r = S().run; return r ? `${LABEL[r.kind]}: <b>${mmss(r.done)}</b> of ${mmss(r.target)}` : ''; }
 function finishRun(kind, early){ const s = S(), A = s.A, B = s.B, C = s.C;
   if (kind === 'glow'){ A.st = 'toMesh'; L.say('The crucible glows faintly red. Any moisture or residue has burned off.', 'ok'); }
@@ -140,7 +140,7 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
   if (built('tongs')) o += `<path d="M150 292 L196 286 M150 292 L196 296" stroke="#4d5864" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M196 286 q8 -2 10 4 M196 296 q8 2 10 -4" stroke="#4d5864" stroke-width="2.6" fill="none"/><path d="M152 291.4 L195 285.8" stroke="#dfe5ea" stroke-width=".8" stroke-linecap="round"/>`;
   /* analytical balance */
   o += K.balance({x: 300, y: 248, w: 112, h: 14, lcdId: 'ana', doors: (L.balanceState('ana') || {}).doors, text: L.balanceShown('ana') || '0.0000', lcd: {x: 332, y: 250, w: 48, h: 10, fs: 8}, shield: {x: 304, y: 168, w: 104, h: 80}, pan: {cx: 356, y: 236, w: 52}}) + K.label(356, 282, 'analytical balance');
-  /* top-loader and weigh paper for the Mg */
+  /* top-loader and weighing paper for the Mg */
   if (B.st === 'paper' && A.st === 'done'){ o += K.balance({x: 244, y: 244, w: 52, h: 18, text: B.paper.toFixed(2) + ' g', lcd: {x: 250, y: 248, w: 40, h: 11, fs: 8}, pan: {cx: 270, y: 240, w: 40}}) + `<path d="M252 240 L270 233 L288 240 Z" fill="#fff" stroke="#cbd5e1"/>`;
     if (B.paper > 0) o += `<path d="M262 238 l3 -3 l3 2 l3 -3 l3 3 l2 -2" stroke="#6b7280" stroke-width="1.6" fill="none"/>`; }
   /* crucible and lid */
@@ -285,7 +285,7 @@ function renderBurn(el){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env; co
      ${W.length >= 2 ? '<div class="btnrow"><button class="btn" id="cm">Stop heating. Use my last two weighings</button></div>' : ''}<p class="tip judge">🧑‍🔬 <b>Your call.</b> Your last two weighings are in the notebook. The procedure says stop when two in a row agree within ±0.001 g.</p>`;
   el.innerHTML = `<h2>✨ Burn the magnesium</h2><p class="tip">Magnesium reacts with oxygen in the air. Heat until the mass stops changing. Then all of the Mg that can react has reacted.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
-   ${notebook()}${doneBurn() ? fb('✅ Heating done. Check your data with your instructor (here, your notebook). Then empty the oxide into the solids waste.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
+   ${notebook()}${doneBurn() ? fb('You stopped heating. Your weighings are in the notebook. Empty the oxide into the solids waste.', 'info') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
   if (['wMg', 'weigh'].includes(B.st) && !B.flare && !heatRun) L.wireBalance(BAL, L.render);
   L.scene($('scn'), handsOn());
   wireRun();
