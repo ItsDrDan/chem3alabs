@@ -12,7 +12,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -400,7 +400,7 @@ function techNotes(){ const s = S(), n = s.notes, B = s.B, out = [], has = re =>
   if (B.st === 'done' && s.B.weighs.length >= 2 && !agree(s.B.weighs)) out.push(`<b>Stopped before constant mass:</b> your last two weighings were ${Math.abs(+B.weighs[B.weighs.length - 1] - +B.weighs[B.weighs.length - 2]).toFixed(4)} g apart. Some Mg may not have reacted yet.`);
   if (B.stirred) out.push('<b>Broke up the ash:</b> metal inside the crust could react. A tiny bit of powder stayed on the rod.');
   return out; }
-function techList(){ const s = S(), n = s.notes, A = s.A, B = s.B, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), no = re => !n.some(t => re.test(t));
+function techList(){ const s = S(), n = s.notes, A = s.A, B = s.B, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), no = re => !n.some(t => re.test(t));
   chk(!A.wet, 'Kept the crucible dry while cleaning', 'Rinsed the crucible with water');
   chk(!B.closed, 'Lid slightly open for the first 5 minutes', 'Lid on tight for the first 5 minutes');
   chk(no(/Stopped the strong heating|Stopped reheat/), 'Heated for the full times (15 minutes, then 10-minute reheats)', 'Turned off the heat early at least once');

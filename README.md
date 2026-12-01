@@ -6,6 +6,8 @@ three tries), answer the questions, and print two PDFs that match the manual's D
 
 - Hub: `index.html` (every lab, its manual edition, a full simulation or linked practice activities)
 - Instructor guide: `faculty.html` (good uses, assigning, make-up links, optional report collection with `?to=`, privacy, reading reports, integrity features)
+- Instructor handouts: `handouts/<lab>.md` (editable source, CC BY 4.0) and `handouts/index.html` (print page). Rebuild with `~/.local/node/bin/node tools/build-handouts.js`.
+- Anonymous practice stats: `shared/track.js` (same as the 1A and 3B hubs; game `chem3alabs`, course `3A`). `stat()` and `statTech()` in `shared/lab.js` send one record per answer box and per technique-summary row. No names or answers. Only from itsdrdan.github.io, and never with Do Not Track.
 - Credits and license: `credits.html` (license, sources for each lab). Accessibility statement: `accessibility.html`
 - Shared toolkit: `shared/lab.css`, `shared/lab.js` (station chrome, balance, scale reader with parallax, fill-to-the-mark,
   answer checker with the 3-try rule and the ×10ⁿ helper, questions with locked samples, report station)

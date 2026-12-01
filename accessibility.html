@@ -12,7 +12,7 @@
 .doc p,.doc li{font-size:16px;line-height:1.55}
 .card{background:#fff;border:1px solid var(--line);border-left:6px solid var(--red);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);margin:12px 0}
 .card p{margin:0 0 8px}.card p:last-child{margin:0}
-.doc li{margin:4px 0}
+.doc li{margin:4px 0}.doc code{background:#eef2f6;border-radius:6px;padding:1px 6px;font-size:14px;word-break:break-all}
 a.sr:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;clip:auto;overflow:visible;z-index:1000;background:#fff;color:#0b3a6a;padding:10px 16px;border-radius:10px;border:3px solid #0b3a6a;font-weight:800;text-decoration:none}
 </style></head><body>
 <a class="sr" href="#main">Skip to the statement</a>
@@ -22,42 +22,54 @@ a.sr:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;clip:auto;ov
 <main class="wrap doc" id="main">
 <h1>Accessibility statement</h1>
 <div class="card">
-<p>The CHEM 3A Virtual Lab Hub aims to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA. This is the standard in the U.S. Department of Justice ADA Title II web rule (28 CFR 35.200) for public colleges.</p>
-<p>The hub does <b>not yet fully meet</b> WCAG 2.1 AA. The known limits are listed below. If something keeps you from finishing a lab, ask for help (see the end of this page).</p>
-<p><b>Last reviewed:</b> November 30, 2026.</p>
+<p>The CHEM 3A Virtual Lab Hub is built to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA. This is the standard California community colleges follow. It is also the standard in the U.S. Department of Justice ADA Title II web rule (28 CFR 35.200) for public colleges.</p>
+<p>The hub does <b>not yet fully meet</b> WCAG 2.1 AA, and this page makes no claim beyond what was tested. The known limits are listed below. If something keeps you from finishing a lab, ask for help (see the end of this page).</p>
+<p><b>Last reviewed:</b> December 1, 2026.</p>
 </div>
 
-<h2>What works</h2>
+<h2>What the labs do</h2>
 <ul>
-<li><b>Keyboard.</b> Every control is a real button, slider or form field. You can do each lab with a keyboard alone. Focus shows as a clear outline.</li>
-<li><b>Phones and zoom.</b> Pages reflow down to 320 px wide with no sideways scrolling, including with larger text spacing. Touch targets are at least 44 px.</li>
-<li><b>Readings in words.</b> Instrument readings (scales, burets, balances, rulers) are described in words. Use the “🗣 Describe it in words” button, or the picture labels that screen readers read.</li>
-<li><b>Picture descriptions.</b> Lab pictures have text descriptions that change as the lab changes, for example what is in a beaker or the color of a tube.</li>
-<li><b>Color.</b> Color is not the only signal. Right and wrong answers also use words and symbols. Color changes in the labs, like an indicator turning pink, are also described in words.</li>
-<li><b>Videos.</b> The videos in “🎬 Video help” are on YouTube and have English captions.</li>
-<li><b>Motion.</b> Animations are reduced when your device asks for reduced motion.</li>
+<li><b>Keyboard.</b> Every control is a real button, slider or form field, so you can do each lab with a keyboard alone. Focus shows as a clear outline. Hold buttons (like a buret valve) also work with a plain click or the Space key.</li>
+<li><b>Announcements.</b> Each lab has one hidden live region. It reads out feedback, such as “Correct” or the next step, to a screen reader. The lab picture itself does not talk over you.</li>
+<li><b>Readings in words.</b> Scales, burets, balances and rulers are described in neutral words. The words say what the tool shows, not whether you are right. Lab pictures have text descriptions that change as the lab changes.</li>
+<li><b>🗣 Describe it in words.</b> This button tells you what a picture or scale shows, in words. Each use is counted on your report, the same for every student.</li>
+<li><b>Color.</b> Color is never the only signal. Right and wrong answers also use words and symbols. Color changes, like an indicator turning pink, are also described in words.</li>
+<li><b>Phones and zoom.</b> Pages reflow down to 320 px wide with no sideways scrolling, even with larger text spacing. On a phone the controls come first, and the picture and status stay in view while you work. Touch targets are at least 44 px.</li>
+<li><b>Motion.</b> Each lab has a switch to stop moving pictures (flames, bubbles, pulses). Animations are also reduced when your device asks for reduced motion.</li>
 <li><b>No time limits.</b> No lab has a timer you have to beat. Your work saves as you go, and you can stop and come back on the same device.</li>
 </ul>
 
+<h2>How it was checked</h2>
+<p>The hub has a robot check (<code>tools/check.js</code>) that runs before each update. It covers all 16 labs and the hub pages.</p>
+<ul>
+<li><b>Automated scan.</b> Every lab station and hub page is scanned with axe-core 4.14.1 for WCAG 2.0, 2.1 and 2.2 A and AA rules. The robot check runs at phone width (375 px). The hub pages, including this one, were also scanned at desktop width (1280 px).</li>
+<li><b>Reflow.</b> Every station is loaded at 320 px wide, with and without the WCAG text-spacing settings, and must not scroll sideways.</li>
+<li><b>Keyboard focus.</b> The check presses Enter on station tabs, steps, Check, 💡 Hint and 👀 Show answer, and makes sure focus never gets lost.</li>
+<li><b>Live region.</b> The check makes sure each lab has exactly one polite live region, outside the lab picture, and that it speaks when you move to a new station.</li>
+<li><b>Hold buttons.</b> Every press-and-hold button met on the walk must also answer a plain click.</li>
+<li><b>iPhone.</b> Labs were tested with real taps in the iPhone simulator (Safari).</li>
+</ul>
+<p>Automated tools cannot find every problem. A test by a person using a screen reader is part of the next review.</p>
+
 <h2>Known limits</h2>
 <ul>
+<li><b>Screen readers.</b> The labs have not yet been tested by a person using a real screen reader (VoiceOver or NVDA).</li>
+<li><b>Dragging.</b> Some steps let you drag, for example to pour or to place a piece. Each of these also has a button or key path, so you never have to drag.</li>
 <li><b>Real-time pouring.</b> Burets and some other tools pour while you hold a button, like at the bench. You choose when to stop. This can be hard with some switch or voice controls. The titration burets also have 1 drop and ½ drop buttons that add a set amount.</li>
-<li><b>The first-time tour</b> (🧭 Tour) is a separate script shared with Dr. Dan’s games. Keyboard focus may not stay inside the tour card. You can close it with its button and use the lab without it.</li>
+<li><b>Video captions.</b> The videos in “🎬 Video help” are Dr. Dan’s videos on YouTube. They have uploaded English captions, but the accuracy of those captions has not been reviewed yet.</li>
 <li><b>Color judgments.</b> Some steps ask you to judge a color, such as an indicator endpoint or red cabbage colors. These are described in words, but the words are a summary of what you would see.</li>
 <li><b>PDF reports.</b> Reports print through your browser. Chrome and Edge can make tagged PDFs. PDFs saved from Safari (Mac and iPhone) are not tagged, so a screen reader may read them poorly. The “Send a copy” version is plain web text, if your instructor uses it.</li>
 <li><b>Pasting is off</b> in written discussion answers. This keeps answers in the student’s own words. If you need to paste, for example from a dictation or writing tool, DSPS can arrange an alternative with your instructor.</li>
-<li><b>Screen-reader testing.</b> The labs were tested with automated tools and by keyboard. A full test by a person using a screen reader (VoiceOver and NVDA) is still to do.</li>
+<li><b>The first-time tour</b> (🧭 Tour) is a separate script shared with Dr. Dan’s games. Keyboard focus may not stay inside the tour card. You can close it with its button and use the lab without it.</li>
 </ul>
 
-<h2>How it was checked</h2>
-<p>Every lab station was scanned with axe-core (WCAG 2.1 A and AA rules) at phone and desktop widths. Pages were checked at 320 px wide, with the keyboard, and on iPhone Safari. Automated tools cannot find every problem, so please tell us what you find.</p>
-
-<h2>How to get help</h2>
+<h2>If you find a barrier</h2>
 <ul>
 <li><b>Students:</b> tell your instructor what is not working. For FCC CHEM 3A, message Dr. Dan in Canvas.</li>
 <li><b>Accommodations:</b> Fresno City College students can contact Disabled Students Programs and Services (DSPS). DSPS can arrange other formats or a different way to do a step.</li>
 <li><b>Report a barrier:</b> you can also post an issue at <a href="https://github.com/ItsDrDan/chem3alabs/issues">github.com/ItsDrDan/chem3alabs/issues</a>, so it gets fixed for everyone.</li>
 </ul>
+<p>Please say which lab and which station, and what you were trying to do.</p>
 </main>
 <footer class="site">FCC CHEM 3A Virtual Lab Hub · Written by Daniel Kwasniewski (Dr. Dan), Fresno City College, for CHEM 3A, with AI assistance; reviewed by the author. · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> unless otherwise indicated (code: MIT). · <a href="credits.html">Credits &amp; license</a> · <a href="accessibility.html" aria-current="page">Accessibility</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered by this license. Linked videos are not covered.</span></footer>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3A');</script>

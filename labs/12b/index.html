@@ -38,7 +38,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -519,10 +519,10 @@ function detHTML(){ const v = S().calc.v, T = trueVals();
    <tr><th>Part II</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(2)}</table></div>
    <h3>What moved your numbers</h3>${C.length ? `<ul>${C.map(c => `<li>${c}</li>`).join('')}</ul>` : '<p>Nothing stood out. The small differences that are left come from reading the buret and judging the faint pink. In real labs that is about one or two drops (0.05 to 0.1 mL) per trial.</p>'}
    <details class="panel"><summary><b>📈 Titration curves for your kept trials</b></summary><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>${[1, 2].map(p => kept(p).slice(0, 4).map((t, i) => `<h4 style="margin:8px 0 0">${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</h4>${curveSVG(t)}`).join('')).join('')}</details>`; }
-function techList(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), all = [...K1, ...K2], L2 = [], chk = (ok, good, bad) => L2.push([!!ok, ok ? good : bad]), n = f => all.filter(f).length;
+function techList(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), all = [...K1, ...K2], L2 = [], chk = (ok, good, bad, name) => L2.push([!!ok, ok ? good : bad, name || good]), n = f => all.filter(f).length;
   chk(b.di >= 3 && b.na >= 3, 'Buret rinsed 3× with DI water and 3× with NaOH', `Buret rinses: ${b.di}× DI water, ${b.na}× NaOH`);
   chk(!s.notes.some(x => /air bubble was left/.test(x)) && !all.some(t => t.bub > 0), 'Air bubble cleared from the buret tip', 'Air bubble left in the buret tip');
-  const fp = n(t => t.end === 'faint pink'); chk(fp === all.length, `All ${all.length} kept trials ended faint pink`, `${fp} of ${all.length} kept trials ended faint pink`);
+  const fp = n(t => t.end === 'faint pink'); chk(fp === all.length, `All ${all.length} kept trials ended faint pink`, `${fp} of ${all.length} kept trials ended faint pink`, 'All kept trials ended faint pink');
   const sw = n(t => t.notes.some(x => /without swirling|before the flask was swirled/.test(x))); chk(!sw, 'Swirled while adding NaOH', `Did not swirl in ${sw} trial(s)`);
   const mr = n(t => t.notes.some(x => /a misread/.test(x))); chk(!mr, 'Buret readings match the scale', `A buret reading did not match the scale in ${mr} trial(s)`);
   const lv = n(t => t.notes.some(x => /Started with the buret level/.test(x))); chk(!lv, 'Every trial started between 0 and 3 mL', `Started outside 0–3 mL in ${lv} trial(s)`);

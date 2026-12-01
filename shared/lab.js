@@ -242,11 +242,30 @@ function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el
   el.addEventListener('focus', () => { if (!el.dataset.sel) return; delete el.dataset.sel; all(); setTimeout(all, 0);
     const keep = e => { e.preventDefault(); el.removeEventListener('mouseup', keep); }; el.addEventListener('mouseup', keep); setTimeout(() => el.removeEventListener('mouseup', keep), 600); });
   el.addEventListener('input', () => { delete el.dataset.sel; }); }
+/* anonymous practice stats for Dr. Dan's Game Stats page (shared/track.js, same as the CHEM 3B hub; sends only from itsdrdan.github.io,
+   honors Do Not Track and Global Privacy Control). One record per answer box, the first time it resolves on this device. ver 'out1'
+   outcome: pick 0 right on the first try, 1 right after a miss, 3 answer shown. One record per technique-summary row when the report
+   station opens (item <lab>.tech.<n>, correct = ✅). No names, emails or typed answers are sent. */
+const stationTitle = () => { const m = CFG.stations.find(x => x.id === S.station) || {}; return String(m.title || m.id || '').replace(/<[^>]+>/g, ''); };
+function stat(k){ const c = S.calc; c.st = c.st || {}; if (c.st[k] || typeof window.ddTrack !== 'function') return; c.st[k] = 1; save();
+  const shown = !!c.as[k], miss = (c.tries[k] || 0) > 0;
+  try { window.ddTrack({game: 'chem3alabs', course: '3A', mode: CFG.id, topic: `${CFG.code} · ${stationTitle()}`, correct: !shown && !miss,
+    item: (CFG.id + '.' + k).slice(0, 40), key: 0, ver: 'out1', pick: shown ? (miss ? 1 : 3) : (miss ? 1 : 0)}); } catch (e) {} }
+/* technique rows: a lab's techList() returns [[ok, text, rowName?], ...]; rowName (the ✅ wording) keeps the topic the same for everyone */
+function statTech(){ const T = typeof window.techList === 'function' ? (() => { try { return window.techList(); } catch (e) { return null; } })() : null;
+  const rep = CFG.stations.find(x => x.id === 'report') || CFG.stations[CFG.stations.length - 1];
+  if (!Array.isArray(T) || typeof window.ddTrack !== 'function' || (rep && rep.open && !rep.open())) return; const c = S.calc; c.st = c.st || {};   /* only a finished lab reports its technique */
+  T.forEach((row, i) => { const key = 'tech.' + i; if (c.st[key] || !Array.isArray(row)) return; c.st[key] = 1;
+    const name = String(row[2] || row[1] || '').replace(/<[^>]+>/g, '').slice(0, 80);
+    try { window.ddTrack({game: 'chem3alabs', course: '3A', mode: CFG.id, topic: `${CFG.code} · Technique: ${name}`, correct: !!row[0], item: (CFG.id + '.' + key).slice(0, 40), key: 0, ver: 'out1', pick: row[0] ? 0 : 1}); } catch (e) {} });
+  save(); }
+function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script');
+  s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=1') : HUB + 'shared/track.js?v=1'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
   else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
   else { c.v[k] = answerFor(k); c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])}. Your report marks this “(shown)”.`, 'info'); }
-  save(); announce(c.fb[k]);   /* the one live region reads the feedback, including "Still stuck? Tap 👀 Show answer" */
+  save(); if (c.ok[k] && !was) stat(k); announce(c.fb[k]);   /* the one live region reads the feedback, including "Still stuck? Tap 👀 Show answer" */
   if (!!c.ok[k] !== was){ const y = scrollY; render(); scrollTo(0, y); const nx = fromKey && document.querySelector('#station .crow input.num:not([readonly])'); if (nx) nx.focus({preventScroll: true}); return; }
   const row = $('c_' + k).closest('.crow'); const tmp = document.createElement('div'); tmp.innerHTML = cInput(k); const nr = tmp.firstElementChild; row.replaceWith(nr); wireCalc(nr);
   if (fromKey){ const me = $('c_' + k); if (me) me.focus(); } }
@@ -647,7 +666,7 @@ function practiceReport(el){
     const r = await checkMakeup(v); if (r.ok){ useMakeup(r); toast(`✅ Make-up approved for ${MU.n}.`); render(); } else f.innerHTML = fb(muWhy(r), 'bad'); };
   $('reset').onclick = () => { if (confirm('Erase all of your work in this lab on this device and start over with new numbers?')) fresh(); }; }
 
-function reportStation(el){ const R = CFG.report, to = reportTo();
+function reportStation(el){ const R = CFG.report, to = reportTo(); statTech();
   if (MAKEUP_REQUIRED && !MU) return practiceReport(el);
   el.innerHTML = `<h2>📄 Report</h2><p class="tip">Save both PDFs and turn them in the way your instructor asks (for example, upload them to Canvas).</p>
   <div class="qbox"><div class="two"><div><label class="f" for="nm">Your name</label><input class="num" id="nm" autocomplete="name" value="${esc(MU ? MU.n : S.name)}"${MU ? ' readonly aria-describedby="mkNote"' : ''}></div>
@@ -655,7 +674,7 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
    ${MU ? `<p class="tip" id="mkNote">✅ Make-up approved for <b>${esc(MU.n)}</b>${MU.x ? `, good through ${esc(mkDate(MU.x))}` : ''}. The name comes from your make-up link.</p>` : ''}
    <div class="btnrow"><button class="btn primary" id="pData">🖨️ PDF 1: Data</button><button class="btn primary" id="pCalc">🖨️ PDF 2: Calculations, Results & Questions</button></div>
    <p class="tip">In the print window choose <b>Save as PDF</b>. On an iPhone: Share → Print → pinch out on the preview → Share → Save to Files.</p>
-   ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb" role="status">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div><p class="tip">This sends your name, school email and this report to your instructor's Google Sheet. Nothing else leaves this device.</p>` : ''}</div>
+   ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb" role="status">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div><p class="tip">This sends your name, school email and this report to your instructor's Google Sheet. Apart from that, the lab sends only anonymous practice counts (which answer boxes needed a second try), with no names or answers.</p>` : ''}</div>
   ${R.extra ? R.extra() : ''}
   <details class="qbox"><summary><b>Preview my report</b></summary><div style="overflow-x:auto">${R.data() + R.calc()}</div></details>
   <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
@@ -717,7 +736,7 @@ function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc;
   if (cfg.report && !cfg.report._lic){ const R = cfg.report, d0 = R.data, c0 = R.calc; R._lic = true; R.data = () => d0() + LIC_LINE; R.calc = () => c0() + LIC_LINE; }   /* license line on both PDFs */
   const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render();
   const mo = new MutationObserver(tidySoon); ['station', 'dlgBody', 'stations'].forEach(id => { const el = $(id); if (el) mo.observe(el, {childList: true, subtree: true}); });
-  resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); return S; }
+  resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); loadTrack(); return S; }
 return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg, descBtn, described, note, scaleWords, neckWords, posWords,

@@ -30,7 +30,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -517,14 +517,14 @@ function renderQ(el){ const Q = QUESTIONS(), nx = () => qDone() ? fb('✅ All an
 
 /* =============== Station 6: Lab detective =============== */
 /* the hidden true values next to the student's own data, and what their technique did (from S.notes and the saved state) */
-function techList(){ const s = S(), B = s.B, F = s.F, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad]);
+function techList(){ const s = S(), B = s.B, F = s.F, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad, name) => T.push([!!ok, ok ? good : bad, name || good]);
   chk(!B.spill, 'Stopcock closed before filling the buret', 'Started filling the buret with the stopcock open');
   chk(!B.drip, 'Funnel taken off before the first reading', 'Funnel left on top of the buret');
   chk(!B.popped, 'Air flushed out of the buret tip', 'Air bubble left in the buret tip');
   chk(!has(/eye not level|parallax/), 'Scales and lines read with the eye level', 'Eye not level for a reading or a line');
   chk(!has(/misread/), 'Readings recorded as they looked on the scale', 'A reading was recorded far from where the scale was (a misread)');
   chk(!has(/doors open/), 'Balance doors closed for every weighing', 'Balance doors open for a weighing');
-  chk(F.rinses >= 3, `Beaker rinsed into the flask ${F.rinses} times`, `Beaker rinsed into the flask ${F.rinses} time${F.rinses === 1 ? '' : 's'}`);
+  chk(F.rinses >= 3, `Beaker rinsed into the flask ${F.rinses} times`, `Beaker rinsed into the flask ${F.rinses} time${F.rinses === 1 ? '' : 's'}`, 'Beaker rinsed into the flask 3 or more times');
   chk(!has(/stopped with the bottom of the meniscus/), 'Flasks and pipet stopped on their lines', 'A flask or the pipet stopped off its line');
   chk(!has(/past the mark/), 'No flask filled past the line', 'A flask was filled past the line and made again');
   chk(F.mixed !== false && F.mixed2 !== false, 'Both flasks inverted at least 10 times', `Flasks inverted ${F.inverts} and ${F.inverts2} times`);

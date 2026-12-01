@@ -10,7 +10,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -267,7 +267,7 @@ function renderQ(el){ const Q = QUESTIONS(), nx = () => qDone() ? fb('✅ Both a
   L.wireDisc(el, Q, () => { $('qNext').innerHTML = nx(); L.wireGo($('qNext')); }); }
 
 /* ---------------- Lab detective ---------------- */
-function techList(){ const s = S(), A = s.A, B = s.B, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad]);
+function techList(){ const s = S(), A = s.A, B = s.B, N = s.notes, has = re => N.some(x => re.test(x)), T = [], chk = (ok, good, bad) => T.push([!!ok, ok ? good : bad, good]);
   chk(!has(/weigh(ing)? paper was not tared|salt already on the weigh(ing)? paper/), 'Weighing paper tared before weighing the salt', 'Weighing paper not tared (or tared with salt on it)');
   chk(!A.lowAfter, 'Salt dissolved before filling to the line', 'Filled to the line before the salt dissolved');
   chk(!has(/flask neck: stopped with the bottom of the meniscus/), 'Both flasks stopped on the mark', 'A flask stopped above or below the mark');

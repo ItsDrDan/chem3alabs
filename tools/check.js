@@ -29,7 +29,7 @@ const AXE = fs.readFileSync((() => { try { return require.resolve('axe-core/axe.
 const ROOT = path.resolve(__dirname, '..');
 const TOUR_URL = 'https://itsdrdan.github.io/games/brand/tour.v1.js', TOUR_FILE = path.join(GITHUB, 'games', 'brand', 'tour.v1.js');
 const ALL_LABS = ['0a', '1a', '2a', '3a', '3z', '4a', '4b', '5a', '6a', '7a', '8a', '9a', '10a', '11a', '12a', '12b'];
-const HUB_PAGES = [['hub', 'index.html'], ['faculty', 'faculty.html'], ['skills', 'skills/reading/index.html'], ['credits', 'credits.html'], ['a11y-page', 'accessibility.html']];
+const HUB_PAGES = [['hub', 'index.html'], ['faculty', 'faculty.html'], ['skills', 'skills/reading/index.html'], ['credits', 'credits.html'], ['a11y-page', 'accessibility.html'], ['handouts', 'handouts/index.html']];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const SPACING = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
 const JUDGE = /rinse|swirl|tare|zero|close the doors|bubble|flush|dropwise|drop by drop|cool|tongs|invert|wash/i;

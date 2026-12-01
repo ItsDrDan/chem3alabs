@@ -31,7 +31,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -441,7 +441,7 @@ function detHTML(){ const E = env(), M = mg(), D = dv(), at = ms().at || {}, F =
    <div class="tablewrap"><table class="t"><tr><th>Cause</th><th>Effect on R</th><th>Why</th></tr>${rows}</table></div>
    ${C.length ? `<ul>${C.map(c => `<li>${c}</li>`).join('')}</ul>` : '<p>Careful technique. What is left comes from the water level in the tube, the balance, and reading the scales.</p>'}
 `; }
-function techList(){ const M = mg(), X = rx(), N = S().notes.join(' '), out = [], chk = (ok, a, b) => out.push([!!ok, ok ? a : b]);
+function techList(){ const M = mg(), X = rx(), N = S().notes.join(' '), out = [], chk = (ok, a, b) => out.push([!!ok, ok ? a : b, a]);
   chk(M.clean, 'Ribbon cleaned with steel wool', 'Ribbon not cleaned (oxide coat left on)');
   chk(+M.rec <= LIMIT && !S().runs, 'Ribbon 0.040 g or less', +M.rec > LIMIT ? `Kept a ${M.rec} g ribbon (over 0.040 g)` : 'A heavy ribbon overflowed the tube first');
   chk(M.doors === 'closed', 'Balance doors closed for the weighing', 'Weighed with the balance doors open');

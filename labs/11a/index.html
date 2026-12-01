@@ -29,7 +29,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -633,7 +633,7 @@ function detHTML(){ const Lg = ledger(), y = L.readNum(S().calc.v.pct).v, tp = L
    <div class="tablewrap"><table class="t ledger"><tr><td><b>Theoretical yield (true)</b></td><td><b>${Lg.theoT.toFixed(3)} g</b></td></tr>${Lg.rows.filter(r => Math.abs(r[1]) >= 0.0005).map(([l, g]) => `<tr><td>${l}</td><td>${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(3)} g</td></tr>`).join('')}
    <tr><td><b>What went on the balance</b></td><td><b>${Lg.weighed.toFixed(3)} g</b></td></tr></table></div>
    <h3>What moved your yield</h3><ul>${causes().map(c => `<li>${c}</li>`).join('')}</ul>`; }
-function techList(){ const s = S(), P = B(), c = P.cr, f = P.fl, a = P.ac, L2 = [], chk = (ok, good, bad) => L2.push([!!ok, ok ? good : bad]);
+function techList(){ const s = S(), P = B(), c = P.cr, f = P.fl, a = P.ac, L2 = [], chk = (ok, good, bad) => L2.push([!!ok, ok ? good : bad, good]);
   chk(s.w.doorsB === 'closed' && s.w.doorsBA === 'closed' && s.m.doorsWG === 'closed' && s.m.doorsWGA === 'closed', 'Balance doors closed for all four weighings', 'Balance doors open for some weighings');
   chk(okRead(), '20 mL of KOH measured in the graduated cylinder', `KOH volume ${s.koh.read} mL (procedure: 20 mL)`);
   chk(s.koh.hood !== false, 'KOH reaction done in the fume hood', 'KOH reaction done at the open bench');

@@ -30,7 +30,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=21"></script>
+<script src="../../shared/lab.js?v=22"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -494,7 +494,7 @@ function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map
    <p class="tip">📊 <b>What real classes get.</b> In 77 FCC CHEM 3A data reports (Fall and Summer 2026), the middle ΔH<sub>fus</sub> (the median) was about 4.0 kJ/mol, well below 6.01 kJ/mol. A careful bench here gets about 5 to 5.7. Even careful work loses some: bin ice carries water a shake cannot remove, and the cold cup takes in heat from the room while the ice melts. Real benches often lose more: dripping ice, a late final reading, or the lid off. If your value is near 4, you are in good company. Look at the list below to see what moved yours.</p>
    <h3>What moved your Part 2 numbers</h3><ul>${C.map(c => `<li>${c.charAt(0).toUpperCase() + c.slice(1)}.</li>`).join('')}</ul>
    ${Math.abs(E.off) >= 0.05 ? `<p class="tip">Your thermometer read ${Math.abs(E.off).toFixed(1)} °C ${E.off > 0 ? 'high' : 'low'}, but the same offset is in both readings, so it cancels in ΔT.</p>` : ''}`; }
-function techList(){ const P1 = S().p1, A = [P1.cit, P1.carb], R = R2(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
+function techList(){ const P1 = S().p1, A = [P1.cit, P1.carb], R = R2(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!P1.calLid && !A.some(r => r.solLid) && !R.wcwLid && !R.finLid, 'Weighed without the cardboard lid every time', 'Weighed with the lid on at least once');
   chk(A.every(r => r.tare === 'ok'), 'Tared the weighing paper', 'Weighing paper not tared (or tared with solid on it)');
   chk(A.every(r => r.lid) , 'Lid on while the solids dissolved', 'Lid left off while a solid dissolved');
