@@ -307,7 +307,14 @@ function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if
 
 /* ---------------- discussion questions ---------------- */
 const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
-const discDone = (Q, min = 15) => Q.every((_, i) => (S.ans[i] || '').trim().length >= min);
+/* an answer counts as done only when it covers at least half its key ideas (his call 2026-12-02: not just 15 characters).
+   No one gets stuck: once 💡 Hint has named every idea the answer still lacks, length alone accepts it. */
+const ideaNeed = q => Math.ceil(((q && q.ideas) || []).length / 2);
+const ideaShort = (q, i) => { const a = S.ans[i] || '', ids = (q && q.ideas) || []; if (!ids.length) return 0;
+  const rev = Array.isArray((S.ansHint || [])[i]) ? S.ansHint[i] : [], miss = ids.map(([, re], j) => re.test(a) ? -1 : j).filter(j => j >= 0);
+  if (miss.every(j => rev.includes(j))) return 0; return Math.max(0, ideaNeed(q) - (ids.length - miss.length)); };
+const ansDone = (q, i, min = 15) => (S.ans[i] || '').trim().length >= min && !ideaShort(q, i);
+const discDone = (Q, min = 15) => Q.every((q, i) => ansDone(q, i, min));
 function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9.]+/g, ' ').trim().split(' ').filter(Boolean);
   const tri = a => { const o = new Set(); for (let k = 0; k + 2 < a.length; k++) o.add(a[k] + ' ' + a[k + 1] + ' ' + a[k + 2]); return o; };
   const A = tri(w(S.ans[i])), B = tri(w(Q[i].sample)); if (A.size < 5) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= 0.5; }
@@ -336,7 +343,9 @@ function qHintTap(i, q){ const R = qHints(i), a = S.ans[i] || ''; const j = q.id
   return qHintHTML(i, q, left ? '<small>Tap 💡 again for another idea.</small>' : ''); }
 const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
 const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
-const sampleNote = (i, q, hits) => sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`;
+const sampleNote = (i, q, hits) => { const a = String(S.ans[i] || '').trim(), n = ideaNeed(q);
+  return (a && a.length < 15 ? '✍️ Write a little more to finish this answer. ' : a && ideaShort(q, i) ? `✍️ Cover at least ${n} key idea${n === 1 ? '' : 's'} to finish this answer. 💡 Hint can help. ` : '')
+    + (sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`); };
 function wireDisc(root, Q, onChange){ if (TEST) AQ = Q;
   Q.forEach((q, i) => { const ta = $('ans' + i); if (!ta) return;
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
@@ -344,7 +353,7 @@ function wireDisc(root, Q, onChange){ if (TEST) AQ = Q;
       const was = !!$('qs' + i).firstElementChild;
       $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav();
       if (!was && $('qs' + i).firstElementChild) announce('👀 Sample answer is open now.'); }; });
-  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, h = qHintTap(i, Q[i]); $('qfb' + i).innerHTML = h; announce(h); });
+  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, h = qHintTap(i, Q[i]); $('qfb' + i).innerHTML = h; announce(h); const ta = $('ans' + i); if (ta && ta.value.trim()) ta.oninput(); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
     const h = fb('<b>Sample answer.</b> Read it, then write your own version. Your report says you viewed it, and flags answers that match it.<br>' + esc(Q[i].sample), 'info');
     $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false">' + h + '</div>'; announce(h); }); }

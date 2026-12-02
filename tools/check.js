@@ -177,6 +177,13 @@ async function unitsCheck(page){ return ev(page, async () => { const bad = [], s
   if (il.includes(NM[0]) || il.includes(NM[1])) bad.push('ideas: the checklist names a missing idea');
   if (!(Lab.S.ansHint && Lab.S.ansHint[40] && Lab.S.ansHint[40].length === 2)) bad.push('ideas: hint reveals are not saved in S.ansHint');
   if (!/2 idea hints used/.test(Lab.answersHTML(QQ))) bad.push('ideas: the report does not say "2 idea hints used"');
+  /* 2026-12-02 gate: 15 characters alone is not enough; half the key ideas (rounded up) or every missing idea hinted */
+  { const keep = [Lab.S.ans[40], (Lab.S.ansHint || [])[40]]; Lab.S.ansHint = Lab.S.ansHint || [];
+    Lab.S.ans[40] = 'zzzz zzzz zzzz zzzz'; Lab.S.ansHint[40] = []; if (Lab.discDone(QQ)) bad.push('ideas gate: a 15+ character answer with no key idea counts as done');
+    Lab.S.ans[40] = 'zebra and quokka here'; if (!Lab.discDone(QQ)) bad.push('ideas gate: an answer with 2 of 3 ideas does not count as done');
+    Lab.S.ans[40] = 'zebra is my idea here'; if (Lab.discDone(QQ)) bad.push('ideas gate: 1 of 3 ideas counts as done');
+    Lab.S.ans[40] = 'zzzz zzzz zzzz zzzz'; Lab.S.ansHint[40] = [0, 1, 2]; if (!Lab.discDone(QQ)) bad.push('ideas gate: after Hint names every idea, the answer still does not count');
+    Lab.S.ans[40] = keep[0]; Lab.S.ansHint[40] = keep[1] || []; }
   qb.remove(); Lab.S.ans.length = Math.min(Lab.S.ans.length, 40); if (Lab.S.ansHint) Lab.S.ansHint.length = Math.min(Lab.S.ansHint.length, 40);
   return bad; }); }
 
