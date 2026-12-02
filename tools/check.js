@@ -173,8 +173,13 @@ async function unitsCheck(page){ return ev(page, async () => { const bad = [], s
     hb.click(); if (named().length !== 2) bad.push(`ideas: second Hint tap should name 2 ideas in all, named ${named().length}`); }
   const ta = qb.querySelector('#ans40'); ta.value = 'The narwhal part is clear.'; ta.dispatchEvent(new Event('input', {bubbles: true}));
   const il = qb.querySelector('#ideas40').textContent; if (!il.includes('✅ ' + NM[2])) bad.push('ideas: a covered idea does not show ✅ with its name');
-  if ((il.match(/One more idea to find/g) || []).length !== 2) bad.push('ideas: each missing idea should show "One more idea to find" (2 expected)');
-  if (il.includes(NM[0]) || il.includes(NM[1])) bad.push('ideas: the checklist names a missing idea');
+  /* both missing ideas were named by the 2 Hint taps, so the list shows them as "💡 Think about:" (same as 1A and 3B), never as ✅ */
+  if ((il.match(/One more idea to find/g) || []).length !== 0) bad.push('ideas: a hinted idea still shows "One more idea to find"');
+  if (!il.includes('Think about: ' + NM[0]) || !il.includes('Think about: ' + NM[1]) || il.includes('✅ ' + NM[0])) bad.push('ideas: hinted ideas should show in the list as "💡 Think about: …"');
+  if (/2\.5/.test(il)) bad.push('ideas: the list gave the part in parentheses (a value)');
+  { ta.value = 'The narwhal part is clear.'; Lab.S.ansHint[40] = [0]; ta.dispatchEvent(new Event('input', {bubbles: true})); const il2 = qb.querySelector('#ideas40').textContent;
+    if ((il2.match(/One more idea to find/g) || []).length !== 1 || il2.includes(NM[1])) bad.push('ideas: an idea not yet hinted is named, or no "One more idea to find" line');
+    Lab.S.ansHint[40] = [0, 1]; }
   if (!(Lab.S.ansHint && Lab.S.ansHint[40] && Lab.S.ansHint[40].length === 2)) bad.push('ideas: hint reveals are not saved in S.ansHint');
   if (!/2 idea hints used/.test(Lab.answersHTML(QQ))) bad.push('ideas: the report does not say "2 idea hints used"');
   /* 2026-12-02 gate: 15 characters alone is not enough; half the key ideas (rounded up) or every missing idea hinted */

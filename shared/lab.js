@@ -320,16 +320,17 @@ function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(
   const A = tri(w(S.ans[i])), B = tri(w(Q[i].sample)); if (A.size < 5) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= 0.5; }
 function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
   return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + (/[.?!]$/.test(q.t) ? ' ' : '. ') : ''}</b>${q.q} <small class="tip">(pasting is off)</small></label><textarea id="ans${i}">${esc(a)}</textarea>
-  <ul class="ideas" id="ideas${i}">${ideasHTML(q, a)}</ul>
+  <ul class="ideas" id="ideas${i}">${ideasHTML(q, a, i)}</ul>
   <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qfb${i}">${qHintHTML(i, q)}</div></div>`; }).join(''); }
 /* 2026-12-02 (his call: "try not to give away answers if possible only hints if needed"): the idea list never names an idea the student
    has not written. Before typing it only says how many ideas the answer should cover. While typing, a covered idea shows "✅ <idea>"
    (it is already in their words) and each missing one shows "⬜ One more idea to find". The 💡 Hint button names the next missing idea,
    one per tap, without the part in parentheses (that part can hold a value). Reveals are saved (S.ansHint) and the report says how many. */
 const nIdeas = n => `${n} key idea${n === 1 ? '' : 's'}`;
-const ideasHTML = (q, a) => { const n = q.ideas.length, got = q.ideas.map(([, re]) => re.test(a)), k = got.filter(Boolean).length;
-  return `<li class="ihead">Your answer should cover ${nIdeas(n)}${String(a || '').trim() ? `: ${k} found so far.` : '.'}</li>`
-    + (String(a || '').trim() ? q.ideas.map(([l], j) => `<li>${got[j] ? '✅ ' + l : '⬜ One more idea to find'}</li>`).join('') : '')
+const ideasHTML = (q, a, i) => { const n = q.ideas.length, got = q.ideas.map(([, re]) => re.test(a)), k = got.filter(Boolean).length, typed = !!String(a || '').trim();
+  const R = i == null ? [] : (Array.isArray((S.ansHint || [])[i]) ? S.ansHint[i] : []);   /* ideas named by 💡 Hint show in the list too (same as 1A and 3B) */
+  return `<li class="ihead">Your answer should cover ${nIdeas(n)}${typed ? `: ${k} found so far.` : '.'}</li>`
+    + (typed || R.length ? q.ideas.map(([l], j) => `<li>${got[j] ? '✅ ' + l : R.includes(j) ? '⬜ 💡 Think about: ' + esc(hintName(l)) : '⬜ One more idea to find'}</li>`).join('') : '')
     + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : ''); };
 const hintName = l => String(l).replace(/<[^>]+>/g, '').replace(/\s*\([^)]*\)/g, '').trim();
 const qHints = i => (S.ansHint = S.ansHint || [], S.ansHint[i] = Array.isArray(S.ansHint[i]) ? S.ansHint[i] : []);
@@ -351,9 +352,9 @@ function wireDisc(root, Q, onChange){ if (TEST) AQ = Q;
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
     ta.oninput = () => { S.ans[i] = ta.value; save(); const a = S.ans[i]; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
       const was = !!$('qs' + i).firstElementChild;
-      $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav();
+      $('ideas' + i).innerHTML = ideasHTML(q, a, i); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav();
       if (!was && $('qs' + i).firstElementChild) announce('👀 Sample answer is open now.'); }; });
-  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, h = qHintTap(i, Q[i]); $('qfb' + i).innerHTML = h; announce(h); const ta = $('ans' + i); if (ta && ta.value.trim()) ta.oninput(); });
+  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, h = qHintTap(i, Q[i]); $('qfb' + i).innerHTML = h; announce(h); const ta = $('ans' + i); if (ta && ta.value.trim()) ta.oninput(); else $('ideas' + i).innerHTML = ideasHTML(Q[i], S.ans[i] || '', i); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
     const h = fb('<b>Sample answer.</b> Read it, then write your own version. Your report says you viewed it, and flags answers that match it.<br>' + esc(Q[i].sample), 'info');
     $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false">' + h + '</div>'; announce(h); }); }
