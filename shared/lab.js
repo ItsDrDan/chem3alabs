@@ -30,14 +30,20 @@ let AUTO = false;
 let CFG = null, S = null, OBS = {msg: '', cls: ''};
 
 /* ---------------- numbers ---------------- */
+/* 2026-12-02 student-eye review: a unit the box already names is stripped and accepted ("0.1164 g", "21.6 °C", "434.1 nm", "723.7 mmHg",
+   "2.7 cm³"); r.clean is the typed text without the unit (what a lab stores and prints). An entry that still cannot be read says
+   "Type only the number." and never uses a try. */
+const UNIT_TAIL = /\s*(?:g\/cm\^?3|g\/cm³|g\/mL|g\/mol|g\/L|mol\/kg|mol\/L|kJ\/mol|J\/mol|J\/\(?g\s*[·*.]?\s*°?\s*C\)?|J\/°C|J\/K|cal\/g|cm\^?3|cm³|mm\s*Hg|torr|atm|kPa|Pa|amu|atoms?|°\s*[CF]|º\s*C|deg\s*C|kJ|kcal|cal|J|K|nm|mL|cm|mm|kg|mg|L|M|m|g|%|mol|s|min|ppm)\.?$/i;
+const cleanTxt = raw => String(raw ?? '').trim().replace(UNIT_TAIL, '').trim();
 function readNum(raw){
-  let s = String(raw ?? '').trim(); if (!s) return {v: NaN, msg: 'Type a number first.'};
-  if (/^-?\d+,\d{1,2}$/.test(s)) return {v: NaN, msg: 'Use a period for decimals (2.5, not 2,5).'};
-  s = s.replace(/,(?=\d{3}(\D|$))/g, '').replace(/\s+/g, '').replace(/[−–]/g, '-');
+  let s = cleanTxt(raw); if (!s) return {v: NaN, msg: String(raw ?? '').trim() ? 'Type only the number. The unit is already in the label.' : 'Type a number first.'};
+  s = s.replace(/\s+/g, '').replace(/[−–]/g, '-'); const clean = cleanTxt(raw);
+  if (/^-?\d*,\d+$/.test(s) && !/^-?\d{1,3},\d{3}$/.test(s)) return {v: NaN, msg: 'Use a period for decimals (2.5, not 2,5).'};
+  s = s.replace(/,(?=\d{3}(\D|$))/g, '');
+  s = s.replace(/^([-+]?)10\^\(?([-+]?\d+)\)?$/, '$11e$2');   /* "10^-10" is 1 × 10⁻¹⁰ */
   const sci = /[eE][+-]?\d|(×|x|X|\*)10/.test(s);
   s = s.replace(/(?:×|x|X|\*)10\^?\(?([-+]?\d+)\)?/, 'e$1');
-  s = s.replace(/(g\/cm3|g\/cm\^3|g\/mL|g\/mol|mol\/kg|mol\/L|cm3|cm\^3|mol|mL|cm|mm|kg|L|M|m|g|%)$/i, '');
-  const v = Number(s); return isFinite(v) && s !== '' ? {v, sci, mant: s.split(/e/i)[0]} : {v: NaN, msg: 'I could not read that number.'};
+  const v = Number(s); return isFinite(v) && s !== '' && !/^0x/i.test(s) ? {v, sci, mant: s.split(/e/i)[0], clean} : {v: NaN, msg: 'Type only the number. The unit is already in the label.'};
 }
 function sigFigs(r){ if (!r || isNaN(r.v)) return 0; let m = r.mant.replace(/^[-+]/, ''); const dot = m.includes('.'); m = m.replace('.', '').replace(/^0+/, ''); if (!dot) m = m.replace(/0+$/, ''); return m.length; }
 const decs = r => { const m = (r.mant || '').split('.'); return m.length > 1 ? m[1].length : 0; };
@@ -52,6 +58,9 @@ const sciParts = raw => { const s = String(raw ?? '').trim().replace(/[−–]/g
 const supE = e => String(e).replace(/^\+/, '').replace('-', '−');
 function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${esc(p.m)} × 10<sup>${esc(supE(p.e)) || '□'}</sup><small>${p.e && p.e !== '-' ? '= ' + esc(String(+(p.m + 'e' + p.e.replace(/^\+/, '')))) : 'Now type the exponent.'}</small>`; }
 function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
+/* a box with ×10ⁿ off still gets ± when its answer can be negative (def.neg, or the wanted value is below 0) */
+const canNeg = def => { if (def.neg != null) return !!def.neg; try { return +def.want() < 0; } catch (e) { return false; } };
+const negTool = id => `<div class="sci"><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button></div>`;
 function wireSci(root){
   root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
     b.onclick = () => { const id = b.dataset.sx || b.dataset.sn, el = $(id); if (!el || el.readOnly || el.disabled) return; delete el.dataset.sel; let v = el.value.trim().replace(/[−–]/g, '-'); const p = sciParts(v);
@@ -70,8 +79,14 @@ const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(CFG.key,
 function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.key) || 'null'); } catch (e) {}
   S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
   if (!S.station) S.station = CFG.stations[0].id;
-  if (!S.desc) S.desc = {}; if (!Array.isArray(S.notes)) S.notes = [];
+  if (!S.desc) S.desc = {}; if (!Array.isArray(S.notes)) S.notes = []; unitFix(S);
   OBS = S.obs && S.obs.st === S.station ? {msg: S.obs.msg, cls: S.obs.cls} : {msg: '', cls: ''}; }   /* the last message survives a reload */
+/* 2026-12-02: work saved before the unit fix may hold a balance mass typed as "16.8304 g", which every later step read as NaN.
+   A saved value that is only a number and "g" becomes the number; typed calculation answers lose a trailing unit. Sentences are untouched. */
+function unitFix(o, d = 0){ if (!o || typeof o !== 'object' || d > 6) return; for (const k of Object.keys(o)){ if (k === 'notes' || k === 'ans' || k === 'desc') continue; const v = o[k];
+    if (typeof v === 'string'){ const m = /^\s*(-?\d*\.?\d+)\s*g\s*$/.exec(v); if (m) o[k] = m[1]; }
+    else if (v && typeof v === 'object') unitFix(v, d + 1); }
+  if (o.calc && o.calc.v) Object.keys(o.calc.v).forEach(k => { const t = o.calc.v[k]; if (typeof t === 'string' && !isNaN(readNum(t).v)) o.calc.v[k] = readNum(t).clean; }); }
 const fresh = () => { localStorage.removeItem(CFG.key); S = Object.assign(base(), CFG.fresh()); S.station = CFG.stations[0].id; OBS = {msg: '', cls: ''}; save(); render(); };
 /* instructor collection link: ?to=<url> (Apps Script /exec). Remembered on this device; ?to=off clears it.
    Only the collectors listed in REPORT_TO_OK are accepted, so a crafted link cannot send a student's report to a stranger.
@@ -112,7 +127,7 @@ function chrome(){
    <div class="labhead"><div>${typeof Badges !== 'undefined' && Badges.lab(CFG.id) ? `<span class="lbadge" aria-hidden="true">${Badges.lab(CFG.id)}</span>` : ''}<div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3A Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
     <div class="labhow"><details class="panel" id="howBox" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
      <li>Work through the stations in order. Each one unlocks the next.</li><li>You read every instrument yourself, so your numbers are your own data. Your calculations use them.</li>
-     <li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report says when you used it.</li><li>🗣 Describe it in words tells you what a picture or scale shows, in words. Your report counts it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul>
+     <li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report says when you used it.</li><li>🗣 Describe it in words tells you what a picture or scale shows, in words. Your report counts it.</li><li>Your work saves on this device. With a make-up link from your instructor, the last station makes your PDFs. Without one, every station is open for practice.</li>`}</ul>
      <label class="motion"><input type="checkbox" id="motionOff"> Stop moving pictures (flames, bubbles, pulses)</label></details><div id="tourSlot"></div></div></div>
    <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
    <nav class="stations" id="stations" aria-label="Lab stations"></nav>
@@ -149,7 +164,7 @@ function stationsNav(){
   const n = list.slice(0, -1).filter(m => m.done()).length; $('progBar').style.width = (n / (list.length - 1) * 100) + '%'; $('prog').setAttribute('aria-valuenow', n);
 }
 function go(id){ const ae = document.activeElement, kb = !!(ae && ae !== document.body && (ae.closest('#stations') || ae.closest('#station')));
-  S.station = id; OBS = {msg: '', cls: ''}; S.obs = null; save(); render(); const el = $('station'); const top = el.getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 10);
+  S.station = id; OBS = {msg: '', cls: ''}; S.obs = null; document.querySelectorAll('.resume').forEach(b => b.remove()); save(); render();   /* the welcome-back box goes once the student moves on */ const el = $('station'); const top = el.getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 10);
   if (window.ddFrame && window.ddFrame.honored) window.ddFrame.top();
   if (kb){ const h = heading(); if (h) try { h.focus({preventScroll: true}); } catch (e) {} }   /* keyboard users land on the new station's heading */
   const m = CFG.stations.find(x => x.id === id); if (m) announce(`${m.title}. Station ${CFG.stations.indexOf(m) + 1} of ${CFG.stations.length}.`); }
@@ -199,6 +214,7 @@ function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick
 /* ---------------- calculations ---------------- */
 let CALC = {};
 const cdone = k => !!S.calc.ok[k];
+const def0 = k => CALC[k] || {};
 const typedV = k => { const r = readNum(S.calc.v[k]); return isNaN(r.v) ? null : r.v; };
 /* use the student's typed value once it is marked correct (so later steps build on their own numbers) */
 const use = (k, computed) => cdone(k) && typedV(k) != null ? typedV(k) : computed;
@@ -206,23 +222,30 @@ const sfOf = def => typeof def.sf === 'function' ? def.sf() : def.sf;
 function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k] || 0) + 1; return c.tries[k] >= SHOW_AFTER ? '<br><small>Still stuck? Tap 👀 Show answer. Your report will say you used it.</small>' : ''; }
 /* what a box wants, for the general "not quite" message: units and rounding, never the value */
 function wants(def){ const u = (String(def.lab || '').replace(/<[^>]+>/g, '').match(/\(([^()]*)\)\s*$/) || [])[1];
-  const sf = [].concat(sfOf(def) || []), r = def.sf1 ? '1 significant figure' : def.dec != null ? `${def.dec} decimal place${def.dec === 1 ? '' : 's'}` : sf.length ? `${sf.join(' or ')} significant figures` : '';
-  return [u && !/^\d/.test(u) ? 'in ' + u : '', r ? 'with ' + r : ''].filter(Boolean).join(', '); }
+  const sf = [].concat(sfOf(def) || []), r = def.sf1 ? '1 significant figure' : def.dec === 0 ? '' : def.dec != null ? `${def.dec} decimal place${def.dec === 1 ? '' : 's'}` : sf.length ? `${sfList(sf)} significant figures` : '';
+  return [u && !/^\d/.test(u) ? 'in ' + u : '', r ? 'with ' + r : '', def.dec === 0 ? 'as a whole number' : ''].filter(Boolean).join(', '); }
+/* "3 or 4", or "1 to 3" for a run of three or more */
+const sfList = a => a.length > 2 && a.every((x, i) => !i || x === a[i - 1] + 1) ? `${a[0]} to ${a[a.length - 1]}` : a.join(' or ');
 /* why a right answer is right: the box's first hint line (the rule), or def.why() */
 function whyRight(def){ try { const w = def.why ? def.why() : def.hints ? def.hints()[0] : ''; return w ? ' ' + w : ''; } catch (e) { return ''; } }
 function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); if (el) c.v[k] = el.value; c.tried[k] = true;
   if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.' + whyRight(def), 'good') : fb((def.choiceHint || 'Not quite. Tap 💡 Hint for a clue.') + tryNote(k, !!c.v[k]), 'bad'); return; }
-  const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
+  const sp = def.sci === false ? null : sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
   const r = readNum(c.v[k]); if (isNaN(r.v)){ const two = /\d\.\d*\./.test(c.v[k]) || /\d-\d/.test(c.v[k]); /* e.g. 2.53.5: a new try typed after the old one */
-    c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, String(c.v[k] || '').trim() !== '' && !/,/.test(c.v[k])), 'bad'); return; }
+    c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, false), 'bad'); return; }   /* an entry the lab cannot read never uses a try */
+  if (r.clean !== String(c.v[k]).trim()) c.v[k] = r.clean;   /* store "0.1164", not "0.1164 g" */
   const w = def.want(); let ok = false, msg = '';
   if (def.sf1){ ok = +sfmt(r.v, 1) === +sfmt(w, 1) && sigFigs(r) === 1; if (!ok && +sfmt(r.v, 1) === +sfmt(w, 1)) msg = 'Right value: round it to <b>1 significant figure</b>.'; }
   else if (def.dec != null){ const tol = def.tolAbs != null ? def.tolAbs : 0.5 * 10 ** -def.dec; ok = Math.abs(r.v - w) <= tol + 1e-12;
-    if ((ok || Math.abs(r.v - w) <= 0.5 * 10 ** -decs(r) + 1e-12) && decs(r) !== def.dec){ ok = false; msg = `Right value: report it to <b>${def.dec} decimal place${def.dec === 1 ? '' : 's'}</b>.`; } }
+    if ((ok || Math.abs(r.v - w) <= 0.5 * 10 ** -decs(r) + 1e-12) && decs(r) !== def.dec){ ok = false; msg = def.dec === 0 ? 'Right value: give it as a <b>whole number</b>.' : `Right value: report it to <b>${def.dec} decimal place${def.dec === 1 ? '' : 's'}</b>.`; } }
   else if (def.tolAbs != null) ok = Math.abs(r.v - w) <= def.tolAbs;
   else { const want = [].concat(sfOf(def) || []); const n = sigFigs(r); const valOK = Math.abs(r.v - w) <= Math.max((def.tol || 0.002) * Math.abs(w), want.length ? halfUnit(w, Math.max(n, want[0])) * 1.0001 : 0);
-    ok = valOK && (!want.length || want.includes(n)); if (valOK && !ok) msg = `Right value: give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`;
-    else if (!valOK && want.length && n && n < Math.min(...want) && Math.abs(r.v - +sfmt(w, n)) <= Math.abs(w) * 1e-9 + 1e-15) msg = `Right value, but give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`; }
+    ok = valOK && (!want.length || want.includes(n)); if (valOK && !ok) msg = `Right value: give it <b>${sfList(want)} significant figures</b> (yours has ${n}).`;
+    else if (!valOK && want.length && n && n < Math.min(...want) && Math.abs(r.v - +sfmt(w, n)) <= Math.abs(w) * 1e-9 + 1e-15) msg = `Right value, but give it <b>${sfList(want)} significant figures</b> (yours has ${n}).`;
+    /* a big number with few sig figs (q = −3.0 × 10² J) cannot be written without ×10ⁿ: say so */
+    if (msg && !r.sci && want.length && Math.max(...want) < Math.floor(Math.log10(Math.abs(w) || 1)) + 1) msg += ' A number this big needs ×10ⁿ to show that few: tap <b>×10ⁿ</b> and write it like 1.2 ×10³.'; }
+  if (!ok && !msg && !(def.wrong && def.wrong(r.v)) && w && Math.abs(r.v + w) <= Math.max(0.01 * Math.abs(w), def.tolAbs || 0, def.dec != null ? 0.5 * 10 ** -def.dec : 0))
+    msg = `Right size, wrong sign. Keep the sign: this answer is ${w < 0 ? 'negative' : 'positive'}.${w < 0 ? ' Tap <b>±</b> to type the minus sign.' : ''}`;   /* 2026-12-02: "87" for −87.4 got the generic message */
   if (!ok && !msg){ const w = wants(def); msg = (def.wrong && def.wrong(r.v)) || `Not quite. Check which of your numbers you used and the units.${w ? ' This box wants the answer ' + w + '.' : ''} Tap 💡 Hint for the first step.`; }
   c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.' + whyRight(def), 'good') : fb(msg + tryNote(k, true), 'bad'); }
 /* the number display rule: regular numbers, but ×10ⁿ below 0.001 (and where toPrecision needs it to show the significant figures) */
@@ -233,7 +256,7 @@ function cInput(k, short){ const c = S.calc, def = CALC[k]; const ok = c.ok[k]; 
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
   const nm = esc(String(def.lab || '').replace(/<[^>]+>/g, ''));
-  return `<div class="crow" id="row_${k}"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(shown)</i>' : ''}</label>${!ok && !def.choice && def.sci !== false ? sciTools('c_' + k) : ''}${field}</div>
+  return `<div class="crow" id="row_${k}"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(shown)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? sciTools('c_' + k) : canNeg(def) ? negTool('c_' + k) : '') : ''}${field}</div>
   ${ok ? '<span class="ok-dot" role="img" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check: ${nm}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint: ${nm}">💡</button>`}
   <div class="cfb" id="f_${k}">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px" aria-label="Show answer: ${nm}">👀 Show answer</button>` : ''}</div></div>`; }
 function wireCalc(root){ wireSci(root);
@@ -271,7 +294,8 @@ function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
   else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
-  else { c.v[k] = answerFor(k); c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])}. Your report marks this “(shown)”.`, 'info'); }
+  else { const a = answerFor(k); if (!def0(k).choice && !isFinite(readNum(a).v)){ c.fb[k] = fb('One of your recorded numbers could not be read, so this answer cannot be worked out. Go back to that station and record it again (type only the number).', 'bad'); }
+    else { c.v[k] = a; c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])}. Your report marks this “(shown)”.`, 'info'); } }
   save(); if (c.ok[k] && !was) stat(k); announce(c.fb[k]);   /* the one live region reads the feedback, including "Still stuck? Tap 👀 Show answer" */
   if (!!c.ok[k] !== was){ const y = scrollY; render(); scrollTo(0, y); const nx = fromKey && document.querySelector('#station .crow input.num:not([readonly])'); if (nx) nx.focus({preventScroll: true}); return; }
   const row = $('c_' + k).closest('.crow'); const tmp = document.createElement('div'); tmp.innerHTML = cInput(k); const nr = tmp.firstElementChild; row.replaceWith(nr); wireCalc(nr);
@@ -324,9 +348,10 @@ function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana'; B.cfg = 
 const BALS = [];
 function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.length, ...BALS.filter(x => x.id !== b.id)); BALS.push(b);
   const msg = (h, k) => { const el = $('bf_' + b.id); if (el) el.innerHTML = fb(h, k); announce(h); };
-  const zb = document.querySelector(`[data-bz="${b.id}"]`); if (zb) zb.onclick = () => { B.tare = B.on ? b.item() + (b.extra ? b.extra() : 0) : 0; B.recent = []; B.lastEmpty = null; B.zeroAtPut = null; if (B.on && b.tareWarn !== false) note(`${b.label}: the balance was tared with the item on the pan.`); rerender(); };
+  const zb = document.querySelector(`[data-bz="${b.id}"]`); if (zb) zb.onclick = () => { B.tare = B.on ? b.item() + (b.extra ? b.extra() : 0) : 0; B.recent = []; B.lastEmpty = null; B.zeroAtPut = null; B.zeroed = !B.on; if (B.on && b.tareWarn !== false) note(`${b.label}: the balance was tared with the item on the pan.`); rerender();
+    if (!B.on && b.type === 'ana' && B.doors === 'open') msg('Tared. With the doors open, air moves the last digit.', 'info'); };   /* 2026-12-02: the Tare button looked broken when the open-door jitter never showed 0.0000 */
   const db = document.querySelector(`[data-bd="${b.id}"]`); if (db) db.onclick = () => { B.doors = B.doors === 'closed' ? 'open' : 'closed'; B.recent = []; rerender(); };
-  const pb = document.querySelector(`[data-bp="${b.id}"]`); if (pb) pb.onclick = () => { if (!B.on) B.zeroAtPut = B.lastEmpty || null; B.on = !B.on; B.recent = []; rerender(); if (B.on && b.type === 'ana' && B.doors === 'open') msg('The last digit keeps changing.', 'info'); };
+  const pb = document.querySelector(`[data-bp="${b.id}"]`); if (pb) pb.onclick = () => { if (!B.on) B.zeroAtPut = B.zeroed ? null : B.lastEmpty || null;   /* tared on the empty pan: zeroed, whatever the open-door jitter showed next */ B.on = !B.on; B.recent = []; rerender(); if (B.on && b.type === 'ana' && B.doors === 'open') msg('The last digit keeps changing.', 'info'); };
   const rb = document.querySelector(`[data-br="${b.id}"]`); if (rb) rb.onclick = () => { const raw = $('bi_' + b.id).value.trim(), r = readNum(raw);
     if (!B.on && !b.allowEmpty) return msg('Put it on the pan first.', 'bad');
     if (balText(b) === 'OL') return msg('<b>OL</b> means overload: too heavy for this balance.', 'bad');
@@ -335,7 +360,8 @@ function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.le
     const lo = Math.min(...B.recent) - 0.00015, hi = Math.max(...B.recent) + 0.00015;
     if (!B.recent.length || r.v < lo || r.v > hi) return msg('That is not what the balance shows. Copy the display exactly.', 'bad');
     const z = B.zeroAtPut && +B.zeroAtPut !== 0 ? B.zeroAtPut : null; /* the empty pan read this (not 0) when the item went on: not zeroed first */
-    b.onRecord(raw, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
+    /* 2026-12-02 student-eye review: pass the cleaned digits, so a typed unit ("16.8304 g") never reaches the lab's data */
+    b.onRecord(r.sci ? r.clean : r.mant, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
   const inp = $('bi_' + b.id); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); rb.click(); } }; }
 setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); document.querySelectorAll(`[data-lcd="${b.id}"]`).forEach(x => { x.textContent = t; }); const B = balState(b); if (!B.on) B.lastEmpty = t; if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
 const balanceState = id => BAL[id];
@@ -429,22 +455,22 @@ function eyeScale(host, o, onEye){ let e = o.eye != null ? snapEye(o.eye) : pick
 function readScale(o, done){ eye = o.eye != null ? snapEye(o.eye) : pick(EYES); const G = scaleGeom(o), words = v => ringWords(v, o.flat);
   const title = o.title || 'Read the scale', key = 'scale: ' + title; if (TEST) ADLG = {kind: 'scale', o};
   const row = () => `${eyeBtns()}${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}`;
-  openDlg(`<h3 style="margin-top:0">🔍 ${esc(title)}</h3><p class="tip">${o.flat ? 'Move the eye 👁 until it is level with the top of the liquid column. Then read where the column ends.' : 'Move the eye 👁 until it is level with the liquid. Then the lines on the glass look flat. Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line. Record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
-   <div class="inline"><div><label class="f" for="rdIn">📝 Reading (${esc(o.unit)})</label><input id="rdIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="rdMsg"></div><button class="btn primary" id="rdRec">Record</button></div><div id="rdMsg"></div>
+  openDlg(`<h3 style="margin-top:0">🔍 ${esc(title)}</h3><p class="tip">${o.flat ? 'Move the eye 👁 until it is level with the top of the liquid column. Then read where the column ends.' : 'Move the eye 👁 until it is level with the liquid. Then the lines on the glass look flat. Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line. Record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.${o.flat ? '' : o.down ? ' On a buret the numbers get bigger going down.' : ' On this scale the numbers get bigger going up.'}</p>
+   <div class="inline"><div><label class="f" for="rdIn">📝 Reading (${esc(o.unit)})</label>${G.lo < 0 ? negTool('rdIn') : ''}<input id="rdIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="rdMsg"></div><button class="btn primary" id="rdRec">Record</button></div><div id="rdMsg"></div>
    ${eyeBoxHTML(scaleSVG(o), eye, words, (SC.W - SC.rail + 26) / SC.W * 100, SC.W / G.H)}
    <div class="eye" id="eyeRow">${row()}</div><div id="rdWords"></div><div class="btnrow">${descBtn(key)}<button class="btn" id="dlgX">Close</button></div>`);
-  const upd = wireEyeBox({get: () => eye, set: v => { eye = v; }, draw: () => scaleSVG(o), H: G.H, yc: G.y(o.value), ep: SC.ep, words, after: () => { $('rdWords').innerHTML = ''; }});
+  const upd = wireEyeBox({get: () => eye, set: v => { eye = v; }, draw: () => scaleSVG(o), H: G.H, yc: G.y(o.value), ep: SC.ep, words, after: () => { $('rdWords').innerHTML = ''; }}); wireSci($('dlgBody'));
   const wire = () => { wireEyeBtns(upd, () => eye); const bb = $('bbar'); if (bb) bb.onclick = () => { o.blackBar = !o.blackBar; $('eyeSvg').innerHTML = scaleSVG(o); $('eyeRow').innerHTML = row(); wire(); $('bbar').focus(); }; }; wire();
   document.querySelector('#dlgBody [data-desc]').onclick = () => { const t = scaleWords(o, eye); $('rdWords').innerHTML = fb('🗣 ' + esc(t), 'info'); described(key, t); };
   $('rdIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
   $('rdRec').onclick = () => { const raw = $('rdIn').value.trim(), m = t => { $('rdMsg').innerHTML = fb(t, 'bad'); $('rdIn').setAttribute('aria-invalid', 'true'); announce(t); };
-    if (!/^-?\d*\.?\d+$/.test(raw)) return m('Type the reading as a number.'); const r = readNum(raw);
+    const r = readNum(raw); if (isNaN(r.v) || r.sci) return m(isNaN(r.v) ? r.msg : 'Type the reading as a plain number.');   /* "22.8 °C" or "1.47 mL" is fine: the unit is stripped */
     if (decs(r) !== o.dec) return m(`Record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>: one digit past the smallest line (${o.minor} ${esc(o.unit)}).`);
     if (r.v < G.lo - o.minor * 0.5 || r.v > G.hi + o.minor * 0.5) return m(`That number is not on the part of the scale you can see (${markTxt(G.lo, o)} to ${markTxt(G.hi, o)} ${esc(o.unit)}). Find the numbered lines near the liquid.`);
     const tol = o.tol != null ? o.tol : o.minor * 0.3, app = o.value + eye * o.minor * 0.35 * (o.down ? 1 : -1);
     const misread = Math.abs(r.v - o.value) > tol && Math.abs(r.v - app) > tol, par = !misread && eye !== 0 && Math.abs(r.v - o.value) > tol * 0.45;
-    if (misread) note(`${title}: recorded ${raw} ${o.unit}, but the scale read about ${o.value.toFixed(o.dec)} ${o.unit} (a misread).`);
-    closeDlg(); done(raw, r.v, {parallax: par, eye, misread, off: +(r.v - o.value).toFixed(6)}); }; }
+    if (misread) note(`${title}: recorded ${r.mant} ${o.unit}, but the scale read about ${o.value.toFixed(o.dec)} ${o.unit} (a misread).`);
+    closeDlg(); done(r.mant, r.v, {parallax: par, eye, misread, off: +(r.v - o.value).toFixed(6)}); }; }
 /* where a reading appears from eye height e (for checks and self-tests) */
 const apparent = (o, e) => o.value + e * o.minor * 0.35 * (o.down ? 1 : -1);
 
@@ -629,7 +655,9 @@ function helpNote(){ const n = helpCount(), d = descCount(); return 'Help used: 
 function reportHeader(title){ const date = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'});
   return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3A &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3A Virtual Lab Hub simulation.${mkLine()} ${helpNote()}</small></p></section>`; }
 const SA = k => S.calc.as[k] ? ' <i>(shown)</i>' : '';
-const cv = k => prettyNum(S.calc.v[k]);
+/* Lab detective's technique panel title: "Technique summary: 6 of 13" (a ✅ in the title read as "all good" at 2 of 12) */
+const techTitle = () => { let T = null; try { T = typeof window.techList === 'function' ? window.techList() : null; } catch (e) {} return Array.isArray(T) && T.length ? `Technique summary: ${T.filter(x => x && x[0]).length} of ${T.length}` : 'Technique summary'; };
+const cv = k => prettyNum(cleanTxt(S.calc.v[k]));
 function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
 /* ---------------- make-up links ----------------
    The labs are open for practice. The report PDFs (and the send-a-copy button) open only with a make-up link from the instructor:
@@ -755,7 +783,7 @@ const AUTOKIT = !TEST ? undefined : (() => {
   const dlgOpen = () => !!($('dlg') && $('dlg').open);
   /* the open scale reader: eye level, the true reading to the scale's decimals, Record */
   async function read(){ await until(() => dlgOpen() && ADLG && ADLG.kind === 'scale' && $('rdIn'), 3000, 'a scale reading dialog'); const o = ADLG.o; eye = 0;
-    const v = (+o.value).toFixed(o.dec).replace(/^-(0\.?0*)$/, '$1'); $('rdIn').value = v; $('rdRec').click(); await sleep(30);
+    const v = (+o.value).toFixed(o.dec).replace(/^-(0\.?0*)$/, '$1'); $('rdIn').value = v + ' ' + (o.unit || ''); $('rdRec').click(); await sleep(30);   /* typed with its unit, as students do (2026-12-02) */
     if (dlgOpen() && $('rdMsg') && $('rdMsg').textContent.trim()) throw new Error('auto.read: reading refused: ' + $('rdMsg').textContent.trim().slice(0, 120)); ADLG = null; return v; }
   /* the open fill-to-the-mark view: eye level, bulk then drop by drop (flask) or ease the finger (pipet), stop on the line */
   async function fill(){ const d = await until(() => dlgOpen() && ADLG && ADLG.kind === 'fill' && ADLG, 3000, 'a fill-to-the-mark dialog'); d.setEye(0);
@@ -770,7 +798,7 @@ const AUTOKIT = !TEST ? undefined : (() => {
     if (opt.tare !== false){ if (BAL[id].on) must(`[data-bp="${id}"]`); must(`[data-bz="${id}"]`); }
     if (!BAL[id].on) must(`[data-bp="${id}"]`);
     await until(() => BAL[id].recent.length >= 2 && $('br_' + id), 4000, 'the balance display');
-    const t = $('br_' + id).textContent.replace(/[^\d.\-]/g, ''); type('#bi_' + id, t); must(`[data-br="${id}"]`); await sleep(20);
+    const t = $('br_' + id).textContent.replace(/[^\d.\-]/g, ''); type('#bi_' + id, t + ' g'); must(`[data-br="${id}"]`); await sleep(20);   /* "16.8304 g", as students type it: the lab must store 16.8304 (2026-12-02 blocker) */
     const f = $('bf_' + id); if (f && /bad/.test(f.innerHTML) && document.contains(f)) throw new Error('auto.weigh: refused: ' + f.textContent.trim().slice(0, 120)); return t; }
   /* every open calculation box on the station: the right answer typed, then ✓ (repeats while new boxes open) */
   async function solve(max = 400){ const bad = new Set();
@@ -796,7 +824,7 @@ function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc;
   const mo = new MutationObserver(tidySoon); ['station', 'dlgBody', 'stations'].forEach(id => { const el = $(id); if (el) mo.observe(el, {childList: true, subtree: true}); });
   resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); loadTrack(); return S; }
 return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
-  $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
+  $, esc, rnd, rint, clamp, pick, gauss, readNum, cleanTxt, techTitle, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg, descBtn, described, note, scaleWords, neckWords, posWords,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
   discHTML, wireDisc, discDone, nearSample, answersHTML,

@@ -45,7 +45,7 @@ table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 /* ===== DICE CHARTS: Phase 1 and 2 follow the class Dice -> Ion Key page; Phase 3 (2d10) is this simulation's own ===== */
@@ -209,7 +209,7 @@ function diagIonicName(v, c, a){ const r = String(v ?? '').trim().replace(/\s+/g
     else out.push([c.f === 'NH4' ? 'Check the cation’s name. NH₄⁺ has its own name on the Green Sheet.' : 'Check the cation’s name. Use the metal’s element name.', T.ion]); }
   const rawNum = (/\(\s*([^)]*?)\s*\)/.exec(r) || [])[1];
   if (c.t === 'I' && num != null) out.push([`${c.name[0].toUpperCase() + c.name.slice(1)} is Type I: it has only one possible charge, so its name has no Roman numeral.`, T.rom]);
-  else if (c.t === 'II' && num == null) out.push(['This metal can form more than one ion (Type II). So its name needs its charge as a Roman numeral in parentheses, right after the metal’s name. Example: iron(III) chloride.', T.rom]);
+  else if (c.t === 'II' && num == null) out.push(['This metal can form more than one ion (Type II). So its name needs its charge as a Roman numeral in parentheses, right after the metal’s name. Example: ' + (c.f === 'Fe' && c.q === 3 ? 'copper(II) chloride.' : 'iron(III) chloride.'), T.rom]);
   else if (c.t === 'II'){
     if (/^\d+$/.test(num)) out.push(['Use a Roman numeral (I, II, III, IV) in the parentheses, not a digit.', T.rom]);
     else if (ROMV[num] !== c.q) out.push(['Check the Roman numeral: it equals the metal’s charge in this compound. Work it out from the anion’s charge and the formula.', T.rom]);
@@ -279,6 +279,19 @@ function diagMolName(v, M){ const low = String(v ?? '').trim().toLowerCase().rep
   if (PFX.indexOf(pf) !== M.n2) return bad('Check the second element’s prefix: count its atoms in the formula.', T.pfx);
   return bad('Check the second element’s root: oxide, fluoride, chloride, bromide, sulfide, nitride.', T.ide); }
 
+/* 2026-12-02 student-eye review. Typing slips that still parse (CU2SO3, NIF2, Fe(oh)3, zero for O) are named and do not use a try;
+   other-English spellings (aluminium, sulphite, caesium) are accepted with a note, the way "Iron (III)" is. */
+const slipF = t => normF(t).toUpperCase().replace(/0/g, 'O');
+const slipWrap = (f, canon) => (v, ...a) => { const t = normF(v), want = canon(...a);
+  if (t && t !== want && slipF(t) === slipF(want)) return {empty: 1, msg: /0/.test(t) && !/0/.test(want) ? 'Almost: check your typing. Use the letter O, not the number zero.' : 'Almost: check the capital letters. Each element symbol is one capital letter, or a capital then a small letter (Cu, not CU).', tags: [T.caps]};
+  return f(v, ...a); };
+const US_SP = [[/aluminium/gi, 'aluminum', 'aluminum'], [/sulph/gi, 'sulf', 'sulfur with an f'], [/caesium/gi, 'cesium', 'cesium']];
+const usWrap = f => (v, ...a) => { const raw = String(v ?? ''); let u = raw; const hit = [];
+  US_SP.forEach(([re, to, w]) => { re.lastIndex = 0; if (re.test(u)){ u = u.replace(re, to); hit.push(w); } re.lastIndex = 0; });
+  if (!hit.length) return f(v, ...a); const r = f(u, ...a);
+  return r.ok ? Object.assign({}, r, {note: ((r.note ? r.note + ' ' : '') + `In this class we spell it ${hit.join(' and ')}.`)}) : r; };
+diagIonicF = slipWrap(diagIonicF, (c, a) => ionicF(c, a)); diagAcidF = slipWrap(diagAcidF, A => A.f); diagMolF = slipWrap(diagMolF, M => M.f);
+diagIonicName = usWrap(diagIonicName); diagAcidName = usWrap(diagAcidName); diagMolName = usWrap(diagMolName);
 function diagNum(v, n, e){ const t = String(v ?? '').trim(); if (!t) return {empty: 1, msg: 'Type a number first.'};
   if (!/^\d+$/.test(t)) return {empty: 1, msg: 'Type a whole number, like 3.'};
   return +t === n ? {ok: true} : bad(`Count the ${ELN[e]} atoms: look at the subscript right after ${e}. No subscript means 1.`, T.count); }

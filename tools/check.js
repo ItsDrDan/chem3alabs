@@ -19,6 +19,10 @@
      hold       Lab.hold answers a plain click(); every press-and-hold button met on the walk answers a plain click()
      contrast   the current + done station tab: text contrast at least 4.5:1, from computed styles
      phone      (12b only) 375 x 667 titration bench: flask picture and the drop / hold controls on screen together
+     units      (once per run, engine) 2026-12-02 student-eye blocker: "16.8304 g" typed in a balance records 16.8304 (no unit, no NaN);
+                units the box names are read ("21.6 °C", "434.1 nm", "723.7 mmHg", "2.7 cm³"); an unreadable entry says "Type only the
+                number" and uses no try; a typed unit is stored without it; 👀 Show answer never prints NaN; ± shows on a negative box
+                (check-autoplay.js also types every balance and scale reading with its unit, so each lab's own data path is covered)
    Prints FAIL lines, a summary table, and exits 1 if anything failed. */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -36,7 +40,8 @@ const JUDGE = /rinse|swirl|tare|zero|close the doors|bubble|flush|dropwise|drop 
 const VERDICT = /\b(good|correct|right|level|perfect)\b|✓/i;
 const LAB_MS = 100000, EV_MS = 20000;
 let CUR = {ctx: null}, AXE_OK = false, SWEPT = false;   /* the shared scale reader is swept through all 17 eye heights once per run */
-const COLS = ['console', 'selfTest', 'axe', 'reflow', 'focus', 'live', 'credits', 'describe', 'judgment', 'hold', 'contrast', 'phone'];
+const COLS = ['console', 'selfTest', 'axe', 'reflow', 'focus', 'live', 'credits', 'describe', 'judgment', 'hold', 'contrast', 'phone', 'units'];
+let UNITS = false;
 
 /* ---------- arguments ---------- */
 const argv = process.argv.slice(2), QUICK = argv.includes('--quick'), only = [];
@@ -127,6 +132,31 @@ async function holdClick(L, page, st, id){
   if (!r.pressed && !r.changed) fail(L, 'hold', `${st}: hold button "${id}" does nothing on a plain click()`); else { pass(L, 'hold'); info(L, `hold "${id}" at ${st}: click ok`); }
   await closeDlg(page);
 }
+
+/* ---------- units typed in number boxes (engine, once per run; run last on its page: it swaps in a test calculation) ---------- */
+async function unitsCheck(page){ return ev(page, async () => { const bad = [], sleep = ms => new Promise(r => setTimeout(r, ms));
+  [['16.8304 g', 16.8304], ['21.6 °C', 21.6], ['-1.4°C', -1.4], ['434.1 nm', 434.1], ['723.7 mmHg', 723.7], ['0.952 atm', 0.952], ['2.7 cm³', 2.7], ['8.5 g/cm³', 8.5], ['7.8 amu', 7.8], ['-296 J', -296], ['4.53 kJ/mol', 4.53], ['10^-10', 1e-10], ['74 atoms', 74]]
+    .forEach(([t, v]) => { const r = Lab.readNum(t); if (!(Math.abs(r.v - v) <= Math.abs(v) * 1e-9)) bad.push(`readNum("${t}") gave ${r.v} (${r.msg || ''})`); else if (typeof r.clean !== 'string' || /[a-z°³%]/i.test(r.clean.replace(/e-?\d+$|\^.*$/, ''))) bad.push(`readNum("${t}").clean kept the unit: "${r.clean}"`); });
+  if (!/Type only the number/.test(Lab.readNum('0.1164 furlongs').msg || '')) bad.push('an unreadable entry does not say "Type only the number"');
+  /* a test balance: type the display with " g" */
+  const host = document.createElement('div'); host.id = '__units'; document.body.appendChild(host); let rec = null;
+  const b = {id: 'chkU', type: 'ana', label: 'Unit test mass', item: () => 16.8304, onRecord: (raw, v) => { rec = {raw, v}; }};
+  host.innerHTML = Lab.balanceHTML(b); Lab.wireBalance(b, () => { host.innerHTML = Lab.balanceHTML(b); Lab.wireBalance(b, () => {}); });
+  document.querySelector('[data-bd="chkU"]').click(); document.querySelector('[data-bp="chkU"]').click(); await sleep(1500);
+  const shown = document.getElementById('br_chkU').textContent.replace(/[^\d.\-]/g, ''); document.getElementById('bi_chkU').value = shown + ' g'; document.querySelector('[data-br="chkU"]').click();
+  if (!rec) bad.push(`balance: "${shown} g" was not recorded (${(document.getElementById('bf_chkU') || {}).textContent || ''})`);
+  else { if (rec.raw !== shown) bad.push(`balance: "${shown} g" was handed to the lab as "${rec.raw}" (should be "${shown}")`); if (!isFinite(+rec.raw)) bad.push(`balance: recorded text "${rec.raw}" is not a number (NaN later)`); }
+  host.remove();
+  /* a test calculation box: unit stripped and stored clean, unreadable entry uses no try, Show answer never NaN, ± on a negative box */
+  Lab.setCalc({__u: {lab: 'Test mass (g)', want: () => 0.1454, dec: 4}, __n: {lab: 'Test (g)', want: () => NaN, dec: 4}, __m: {lab: 'Change (°C)', want: () => -1.4, dec: 1, sci: false}});
+  const c = Lab.S.calc, box = document.createElement('div'); document.body.appendChild(box); box.innerHTML = Lab.cInput('__u') + Lab.cInput('__n') + Lab.cInput('__m'); Lab.wireCalc(box);
+  const chk = (k, v) => { const el = document.getElementById('c_' + k); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector(`[data-ck="${k}"]`).click(); };
+  chk('__u', '0.1454 furlongs'); if ((c.tries.__u || 0) !== 0) bad.push('calc: an unreadable entry used a try'); if (!/Type only the number/.test(c.fb.__u || '')) bad.push('calc: unreadable entry message is not "Type only the number"');
+  chk('__u', '0.2000 g'); if (c.v.__u !== '0.2000') bad.push(`calc: "0.2000 g" was stored as "${c.v.__u}"`); if ((c.tries.__u || 0) !== 1) bad.push('calc: a readable wrong answer did not use one try');
+  if (!/±/.test(box.querySelector('#row___m') ? box.querySelector('#row___m').textContent : '')) bad.push('calc: no ± button on a box whose answer is negative (×10ⁿ off)');
+  c.tries.__n = 3; const nr = document.getElementById('row___n'), tmp = document.createElement('div'); tmp.innerHTML = Lab.cInput('__n'); nr.replaceWith(tmp.firstElementChild); Lab.wireCalc(box);
+  const sb = document.querySelector('[data-cs="__n"]'); if (!sb) bad.push('calc: no Show answer button after 3 tries'); else { sb.click(); if (/NaN/.test(c.v.__n || '') || /NaN/.test(c.fb.__n || '') || c.ok.__n) bad.push(`calc: Show answer printed NaN or marked a NaN answer right ("${c.v.__n}")`); }
+  box.remove(); return bad; }); }
 
 /* ---------- one lab ---------- */
 async function checkLab(browser, base, L){
@@ -303,6 +333,8 @@ async function checkLab(browser, base, L){
         /* the titration bench: judgment highlights and the hold buttons */
         if (!QUICK) await stationChecks(L, page, 'p1-titration', A); }
     }
+    /* last on this page: the units check swaps in its own test calculation boxes */
+    if (!UNITS && !QUICK){ UNITS = true; setPhase('units'); await closeDlg(page); (await unitsCheck(page)).forEach(m => fail(L, 'units', m)); pass(L, 'units'); }
   } finally {
     const e = [...new Set(errs)]; if (e.length) e.slice(0, 6).forEach(x => fail(L, 'console', x)); else pass(L, 'console');
     await P.ctx.close().catch(() => {});

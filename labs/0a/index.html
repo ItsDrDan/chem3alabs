@@ -32,7 +32,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -381,7 +381,7 @@ function flaskNotebook(){ const F = S().F; const c = v => esc(v || '');
 
 function renderFlask(el){ const s = S(), F = s.F, e = s.env; const st = F.st;
   const steps = [[fPast('empty'), 'Weigh the empty 50-mL volumetric flask + stopper.'], [fPast('salt'), 'Tare a dry 50-mL beaker. Add 4 to 6 g of NaCl and record the mass.'],
-    [fPast('pour'), 'Add about 10 mL of DI water, swirl, and pour the wet salt into the flask.'], [fPast('rinse'), 'Rinse the beaker into the flask until it is ½ to ¾ full. Stopper and swirl to dissolve.'],
+    [fPast('pour'), 'Add about 10 mL of DI water, swirl, and pour the wet salt into the flask.'], [fPast('rinse'), 'Rinse the beaker into the flask at least 3 times, until the flask is ½ to ¾ full. Stopper and swirl to dissolve.'],
     [fPast('color'), 'Add 1 drop of food coloring.'], [fPast('mark'), 'Fill to the mark: the bottom of the meniscus on the line.'], [fPast('inv'), 'Stopper and invert at least 10 times.'],
     [fPast('full'), 'Weigh the flask + stopper + stock solution.'], [fPast('pip'), 'Pipet 10.00 mL of stock into a second 50-mL volumetric flask.'],
     [fPast('mark2'), 'Fill the second flask to the mark.'], [fPast('inv2'), 'Stopper and invert at least 10 times.'], [fPast('cmp'), 'Compare the colors of the two solutions.']];
@@ -494,6 +494,7 @@ const CALC = {
 
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length; const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own recorded numbers. <span class="pill">${n}/${KEYS.length}</span></p>
+   ${buretNotebook()}${flaskNotebook()}
    ${g('Part 2: buret', ['vDel'])}${g('Part 3: stock solution', L.cdone('mStock') ? ['mStock', 'mWater'] : ['mStock'])}
    ${calcDone() ? fb('✅ All calculations done.', 'good') + L.nextBtn('q', 'Go to the questions') : ''}`;
   L.wireCalc(el); }
@@ -502,7 +503,7 @@ function renderCalc(el){ const n = KEYS.filter(L.cdone).length; const g = (title
 function QUESTIONS(){ const B = S().B; return [
   {t: 'Which is darker?', q: 'Which of your two solutions was darker, the stock or the diluted solution? Explain why, using what you did with the 10-mL pipet and the second flask.',
    hint: 'You moved 10.00 mL of stock into a 50-mL flask and filled it to the mark. Is the same amount of dye now in more water or less water?',
-   ideas: [['Says the stock is darker (diluted is lighter)', /stock[^.]*(dark|deep|more color)|dilut[^.]*(light|pale|less color)/i], ['Same dye spread through more water (a larger volume)', /more (water|volume|liquid)|larger volume|spread|same (amount|dye)|less concentrated|dilut/i], ['Mentions 10 mL into 50 mL (5 times)', /10[^.]*50|five|5\s*(times|x|×)|1\s*\/\s*5|fifth/i]],
+   ideas: [['Says the stock is darker (diluted is lighter)', /stock[^.]*(dark|deep|more color)|dilut[^.]*(light|pale|less color)/i], ['Same dye spread through more water (a larger volume)', /more (water|volume|liquid|solvent)|(larger|bigger|greater) volume|spread (out|through|into|over)|less concentrated|lower concentration/i], ['Mentions 10 mL into 50 mL (5 times)', /10[^.]*50|five|5\s*(times|x|×)|1\s*\/\s*5|fifth/i]],
    sample: 'The stock solution was darker. The diluted solution was lighter. I used the pipet to move only 10.00 mL of the stock into the second flask. Then I added water up to 50.00 mL. The dye from those 10 mL spread through five times as much volume. So its color was about one fifth as strong.'},
   {t: 'Exact volumes', q: 'Why do we use a volumetric flask or a volumetric pipet, not a graduated cylinder, when we need an exact volume such as 50.00 mL or 10.00 mL?',
    hint: 'Compare the number of decimal places you could record. Your graduated cylinder reading had 1 decimal place. A volumetric flask is made for one single volume.',
@@ -559,7 +560,7 @@ function detHTML(){ const s = S(), B = s.B, F = s.F, e = s.env; const real = B.t
    ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
 function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here are the hidden true values for your bench, and what your technique did to your numbers.</p>${detHTML()}
-   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+   <details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* =============== Report =============== */
 const cv = L.cv, SA = L.SA;

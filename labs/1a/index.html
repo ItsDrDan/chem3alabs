@@ -24,7 +24,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
@@ -189,7 +189,7 @@ function rulerSVG(dim, z, j){ const A = Art.kit(), e = S().env, v = trueDim(e, d
 const rulerWords = (end, z) => L.posWords(Math.max(0, end), {minor: z === 0 ? 1 : 0.1, unit: 'cm', flat: true}).replace('The top of the column', 'The end of the bar').replace('looks right on the', 'lines up with the');
 /* format only: any 2-decimal number on the ruler is accepted and kept. A reading far from the bar's end is a misread: noted, never refused. */
 const RULER_MAX = 15;
-function rulerCheck(raw, end){ const r = L.readNum(raw); if (!/^\d*\.?\d+$/.test(String(raw).trim()) || isNaN(r.v)) return 'Type the reading as a number in cm (for example 4.37).';
+function rulerCheck(raw, end){ const r = L.readNum(raw); if (isNaN(r.v) || r.sci || r.v < 0) return 'Type only the number, in cm (for example 4.37).';   /* "3.61 cm" is fine */
   if (r.v > RULER_MAX && Math.abs(r.v / 10 - end) <= 0.04) return 'That looks like millimeters. Record it in <b>centimeters</b>.';
   if (L.decs(r) < 2) return 'Now <b>estimate one more digit</b>. Record to 0.01 cm by judging where the end falls between two mm lines.';
   if (L.decs(r) > 2) return 'Record <b>2 decimal places</b> (0.01 cm): one digit past the mm lines.';
@@ -206,7 +206,7 @@ function rulerDlg(dim, label, done){ let z = 0; const j = [rnd(-0.6, 0.6), rnd(-
   $('zIn').onclick = () => { z = Math.min(2, z + 1); redraw(); }; $('zOut').onclick = () => { z = Math.max(0, z - 1); redraw(); }; redraw();
   document.querySelector('#dlgBody [data-desc]').onclick = () => { const t = rulerWords(end, Math.max(z, 1)); $('ruMsg').innerHTML = fb('🗣 ' + esc(t), 'info'); L.described('ruler: ' + label, t); };
   $('ruIn').onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); $('ruRec').click(); } };
-  $('ruRec').onclick = () => { const raw = $('ruIn').value.trim(), m = rulerCheck(raw, end); if (m){ $('ruMsg').innerHTML = fb(m, 'bad'); $('ruIn').setAttribute('aria-invalid', 'true'); L.announce(m); return; }
+  $('ruRec').onclick = () => { const raw = L.cleanTxt($('ruIn').value), m = rulerCheck(raw, end); if (m){ $('ruMsg').innerHTML = fb(m, 'bad'); $('ruIn').setAttribute('aria-invalid', 'true'); L.announce(m); return; }
     const v = +raw; if (rulerMis(v, end)) note(`Ruler, ${label.toLowerCase()}: recorded ${raw} cm, but the end of the bar was at about ${end.toFixed(2)} cm (a misread).`);
     L.closeDlg(); done(raw); }; }
 
@@ -425,7 +425,7 @@ const CALC = {
     hints: () => [isRect() ? 'Volume of a rectangular prism = length × width × height.' : 'Volume of a cylinder = π r² h, where r is half the diameter.', dimSetup() + '.', `Your measurements have ${dimSF()} significant figures (the fewest), so the volume gets ${dimSF()}.`],
     wrong: v => { const b = S().bar; if (!isRect() && close(v, Math.PI * (+b.dims.d) ** 2 * +b.dims.l)) return 'Use the radius (half the diameter), not the diameter.'; if (isRect() && close(v, +b.dims.l * +b.dims.h)) return 'Multiply all three dimensions.'; return null; }},
   vdisp: {lab: 'Volume by displacement (mL)', want: () => D().vdisp, dec: 1, sci: false, hints: () => ['Volume of the bar = final water volume − initial water volume.', `${esc(S().db.final)} mL − ${esc(S().db.init)} mL. Subtraction keeps 1 decimal place.`], wrong: v => v < 0 ? 'Subtract the initial volume from the final volume.' : null},
-  pd: {lab: '% Difference', sf: [2, 3], sci: false,
+  pd: {lab: '% Difference', sf: [2, 3], sci: false, neg: true,
     want: () => { const p = D().pd, t = L.readNum(S().calc.v.pd).v; return p < 0 && t > 0 ? -p : p; },
     get tolAbs(){ return Math.abs(D().pd) < 0.05 ? 0.05 : undefined; },
     hints: () => ['% Difference = (volume from dimensions − volume by displacement) ÷ volume by displacement × 100.', `(${esc(S().calc.v.vdim)} − ${esc(S().calc.v.vdisp)}) ÷ ${esc(S().calc.v.vdisp)} × 100. A negative sign means the dimension volume is the smaller one.`],
@@ -442,7 +442,7 @@ const CALC = {
 const KEYS = Object.keys(CALC);
 const calcDone = () => L.calcAll(KEYS);
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length; const g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own data. Keep track of significant figures. 1 mL = 1 cm³. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own data. Keep track of significant figures. 1 mL = 1 cm³. <span class="pill">${n}/${KEYS.length}</span></p>${notebook()}
    ${g('Volume of the bar', ['vdim', 'vdisp'])}
    ${L.calcAll(['vdim', 'vdisp']) ? g('Comparing the two volumes', ['pd']) : fb('Finish both volumes first.', 'info')}
    ${L.cdone('pd') ? g('Densities', ['dbar', 'vshot', 'dshot']) : ''}
@@ -503,7 +503,7 @@ function detHTML(){ const s = S(), e = s.env, b = s.bar, m = METALS[e.metal], d 
    ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
 function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here is what was really on your bench, and what your technique did to your numbers.</p>${detHTML()}
-   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+   <details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;

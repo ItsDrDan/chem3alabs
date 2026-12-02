@@ -31,7 +31,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -270,11 +270,11 @@ function renderMeas(el){ const D = ms(), E = env(), s = rxStatus(), locked = any
     <p class="tip">Write where the table came from: the book's title, edition, publisher and year, or the website.</p>`;
   else if (!D.V) ctl = rxGauges() + `<div class="btnrow"><button class="btn" id="wait">Wait 1 minute</button><button class="btn" id="rdV" ${s.over ? 'disabled' : ''}>🔍 Read the volume of gas</button></div>
      <p class="tip">The reaction is finished when the ribbon is gone, no new bubbles form, and the gas level stops moving. In the reading window, the black card behind the tube makes the meniscus stand out.</p>`;
-  else ctl = rxGauges() + (locked ? '' : `<div class="btnrow"><button class="btn" id="rdV2">Read the volume again</button></div>`);
+  else ctl = rxGauges() + (locked ? '' : `<div class="btnrow">${!rxStatus().done ? '<button class="btn" id="wait">Wait 1 minute</button>' : ''}<button class="btn" id="rdV2">Read the volume again</button></div>`);   /* the wait stays while the reaction runs (2026-12-02) */
   if (s.over && !D.V) ctl = rxGauges();
   el.innerHTML = `<h2>🌡️ Measurements</h2><p class="tip">Take these while the magnesium reacts. Then read the gas volume when the reaction is done.</p>
    <div class="bench kb"><div class="scene" id="scn">${benchSVG()}</div><div class="ctl" id="measCtl">${stepsHTML(steps)}${over}${ctl}${L.obsHTML('Do the step marked ▶.')}</div></div>
-   ${notebook()}${measDone() ? fb('✅ All of your data is recorded.', 'good') + L.nextBtn('clean', 'Clean up the acid') : ''}`;
+   ${notebook()}${measDone() ? (rxStatus().done || locked ? fb('✅ All of your data is recorded.', 'good') : fb('Volume recorded. The gas level is still rising: wait, then read it again when the bubbles stop.', 'warn')) + L.nextBtn('clean', 'Clean up the acid') : ''}`;
   lastDesc = benchDesc();
   on('rdT', () => L.readScale({title: 'Thermometer in the beaker', value: E.T, unit: '°C', minor: 1, every: 5, dec: 1, flat: true, tint: '#dc2626'}, (raw, v, info) => {
     D.T = raw; D.Tpar = !!info.parallax; D.Tmis = !!info.misread; if (info.parallax) note('Read the thermometer with the eye not level with the top of the red liquid.'); rx().bonus += 20;
@@ -282,10 +282,10 @@ function renderMeas(el){ const D = ms(), E = env(), s = rxStatus(), locked = any
   const rec = (inp, btn, f) => { const i = $(inp); if (i) i.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $(btn).click(); } }; on(btn, f); };
   rec('inP', 'recP', () => { const raw = $('inP').value.trim(), r = L.readNum(raw), m = t => $('fbP').innerHTML = fb(t, 'bad');
     if (isNaN(r.v)) return m(r.msg); if (L.decs(r) !== 1) return m('Copy every digit the display shows: <b>1 decimal place</b>.'); if (Math.abs(r.v - E.P) > 0.05) return m('That is not what the barometer shows. Copy the display exactly.');
-    D.P = raw; rx().bonus += 20; L.say(`Room pressure recorded: <b>${esc(raw)} mmHg</b>.`, 'ok'); save(); L.render(); });
+    D.P = r.mant; rx().bonus += 20; L.say(`Room pressure recorded: <b>${esc(r.mant)} mmHg</b>.`, 'ok'); save(); L.render(); });
   rec('inW', 'recW', () => { const raw = $('inW').value.trim(), r = L.readNum(raw), m = t => $('fbW').innerHTML = fb(t, 'bad');
     if (isNaN(r.v)) return m(r.msg); const w = pwCheck(r.v); if (w) return m(w);
-    D.Pw = raw; rx().bonus += 40; L.say(`Vapor pressure of water recorded: <b>${esc(raw)} mmHg</b>.`, 'ok'); save(); L.render(); });
+    D.Pw = r.mant; rx().bonus += 40; L.say(`Vapor pressure of water recorded: <b>${esc(r.mant)} mmHg</b>.`, 'ok'); save(); L.render(); });
   rec('inC', 'recC', () => { const raw = $('inC').value.trim(); if (raw.length < 10 || !/[a-z]{3}/i.test(raw)) return $('fbC').innerHTML = fb('Write a full citation: at least the title of the book or website and who published it.', 'bad');
     D.cite = raw; rx().bonus += 20; L.say('Citation saved.', 'ok'); save(); L.render(); });
   const readV = () => { const g = gasNow(), f = fNow(); if (g.over){ L.say('The water level is below the last line. There is nothing to read.', 'bad'); return; }
@@ -455,7 +455,7 @@ function techList(){ const M = mg(), X = rx(), N = S().notes.join(' '), out = []
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done, so here is what was really in your tube and what moved your R.</p>${detHTML()}
-   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+   <details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ================= report ================= */
 const cv = L.cv, SA = L.SA;

@@ -19,7 +19,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -163,7 +163,7 @@ function renderTrial(el, t){ CUR = t; const s = S(), T = s.tr[t], e = s.env;
     /* a count close to the real one is kept as typed (a miscount stays in the data and is noted for the report); a count far off is not a miscount, so ask again */
     const tell = (h, k) => { $('cntFb').innerHTML = fb(h, k); L.announce(h); };
     const rec = () => { const raw = ci.value.trim(); if (!/^\d+$/.test(raw)) return tell('Type a whole number.', 'bad');
-      T.tries[c]++; const v = +raw; if (Math.abs(v - n) > 3){ save(); return tell(`Count again${T.tries[c] >= 2 ? '. Count the full rows of 10 first, then the beads in the last row' : ''}.`, 'bad'); }
+      T.tries[c]++; const v = +raw; if (Math.abs(v - n) > 3){ save(); return tell('That is far from what is on the tray. Count again: the full rows of 10 first, then the beads in the last row.', 'bad'); }
       if (v !== n){ T.mc = T.mc || {}; T.mc[c] = n; L.note(`Trial ${t + 1}: ${v} ${NAME[c]} atoms recorded, but the tray held ${n}.`); }
       T.cnt[c] = v; L.say(`Recorded <b>${v}</b> ${NAME[c]} atoms.`, 'ok'); save(); L.render(); };
     $('cntRec').onclick = rec; ci.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); rec(); } };
@@ -222,9 +222,9 @@ const calcDone = () => L.calcAll(KEYS);
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
   const g = (title, keys, note = '') => `<div class="calcsec"><h3>${title}</h3>${note}<div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   const s1 = L.calcAll(['mix1', 'mix2', 'N1', 'N2']), s2 = s1 && L.calcAll(['avg1', 'avg2']), s3 = s2 && L.calcAll(T1), s4 = s3 && L.cdone('aam1'), s5 = s4 && L.calcAll(T2);
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Masses to 4 decimal places, counts as exact whole numbers, other results to 4 significant figures. Keep all the digits while you work. Round only the answer in each box. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Masses to 4 decimal places, counts as exact whole numbers, percent abundances and masses per atom to about 4 significant figures (the box tells you if it wants another number). Keep all the digits while you work. Round only the answer in each box. <span class="pill">${n}/${KEYS.length}</span></p>${notebook()}
    ${g('1. Mass and number of atoms in Nature’s Mix', ['mix1', 'mix2', 'N1', 'N2'])}
-   ${s1 ? g('2. Average mass per atom in Nature’s Mix', ['avg1', 'avg2']) : fb('Finish part 1 first.', 'info')}
+   ${s1 ? g('2. Average mass per atom in Nature’s Mix', ['avg1', 'avg2']) : fb('Part 2 opens when all 4 boxes in part 1 are right.', 'info')}
    ${s2 ? g('3A. Trial 1 isotopes', T1) : ''}${s3 ? g('Trial 1 average atomic mass', ['aam1'], '<p class="tip">Use your Trial 1 table: Σ (fractional abundance × average mass per atom).</p>') : ''}
    ${s4 ? g('3B. Trial 2 isotopes', T2) : ''}${s5 ? g('Trial 2 average atomic mass', ['aam2']) : ''}
    ${calcDone() ? fb('✅ All calculations done.', 'good') + detective() + L.nextBtn('q', 'Answer the questions') : ''}`;
@@ -264,7 +264,7 @@ function QUESTIONS(){ const v = S().calc.v; const tab = t => C.map(c => `${NAME[
   {t: 'Question 3', q: 'Suppose you scooped a much bigger sample of Fresnocitium. Would your average atomic mass change a lot? Explain why or why not.',
    hint: 'A larger scoop still has the same average mass for each isotope. What happens to the random scoop-to-scoop differences in abundance when you count many more atoms?',
    ideas: [['Says no big change (it gets closer to the true value)', /not (change|make) (it )?(a lot|much)|not (a )?(substantial|big|large|much|significant)|no (substantial|big|large|significant)|closer|more accurate|more reliable|slight|small/i],
-     ['Explains a larger sample averages out random differences', /average(s)? out|random|represent|more (atoms|beads)|larger sample|bigger sample|abundance/i]],
+     ['Explains a larger sample averages out random differences', /average(s)? out|random|represent(s|ative)?\b|closer to the (true|real|actual)|(larger|bigger) sample[^.]*(average|closer|true|real|accura|represent|random)/i]],
    sample: 'A much bigger sample would not change the average atomic mass very much. But the value would be more reliable and closer to the true value for the bin. The mass of each color stays the same. With many more atoms, the random differences from scoop to scoop get smaller. So the percent abundances get closer to the real abundances in the bin. Real samples have a huge number of atoms. That is why the atomic masses on the periodic table do not change.'}]; }
 const qDone = () => L.discDone(QUESTIONS());
 function renderQ(el){ const Q = QUESTIONS();

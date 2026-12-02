@@ -29,7 +29,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -383,7 +383,7 @@ function renderKOH(el){ const s = S(), K2 = s.koh, P = B(), E = env(), r = P.rx;
      <div class="btnrow"><button class="btn" id="done">Go on to the acid →</button></div>`; void slow; }
   el.innerHTML = `<h2>🧪 Dissolve the aluminum in KOH</h2><p class="tip">2 Al + 2 KOH + 6 H₂O → 2 K[Al(OH)₄] + 3 H₂. Keep flames away. Hydrogen gas is flammable, and KOH is very corrosive.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
-   ${K2.poured && !RUN ? waitCalc() : ''}${notebook()}${kohDone() ? fb('✅ The aluminum has reacted.', 'good') + L.nextBtn('acid', 'Add the sulfuric acid') : ''}`;
+   ${K2.poured && !RUN ? waitCalc() : ''}${notebook()}${kohDone() ? (pieces(P.rx.left) ? fb('Station finished. Foil was still left when you moved on.', 'warn') : fb('✅ The aluminum has reacted.', 'good')) + L.nextBtn('acid', 'Add the sulfuric acid') : ''}`;
   on('stopRun', () => endRun(true));
   on('hood', () => { K2.hood = true; L.say('The beaker is in the fume hood, on a hot plate that is turned off.', ''); save(); rer(); });
   on('bench', () => { K2.hood = false; note('Ran the KOH reaction at the open bench instead of the fume hood.'); L.say('You stayed at your bench. The hydrogen and the fine KOH mist from this reaction will go into the room.', 'warn'); save(); rer(); });
@@ -422,7 +422,7 @@ function renderAcid(el){ const s = S(), P = B(), a = P.ac;
      <div class="btnrow"><button class="btn" id="off" ${a.t > 0 ? '' : 'disabled'}>Take it off the heat →</button></div>`;
   el.innerHTML = `<h2>🧴 Add the sulfuric acid and dissolve</h2><p class="tip">The acid turns K[Al(OH)₄] into Al(OH)₃ (a white solid), then dissolves it. Hot sulfuric acid is very corrosive.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
-   ${notebook()}${s.dissDone ? fb('✅ The solid is dissolved.', 'good') + L.nextBtn('cryst', 'Cool and crystallize') : ''}`;
+   ${notebook()}${s.dissDone ? (a.solid >= 0.008 ? fb('Station finished. Some white solid was still in the beaker when you took it off the heat.', 'warn') : fb('✅ The solid is dissolved.', 'good')) + L.nextBtn('cryst', 'Cool and crystallize') : ''}`;
   on('stopRun', () => endRun(true));
   on('pump', () => { a.pumped = true; L.say('One full pump: 7.5 mL of 6.0 M H₂SO₄ is in your 50-mL beaker.', ''); save(); rer(); });
   on('stir', () => { a.stir = !a.stir; save(); rer(); });
@@ -459,7 +459,7 @@ function renderCryst(el){ const s = S(), P = B(), c = P.cr, E = env();
      <div class="btnrow"><button class="btn" id="toF" ${c.inIce || c.bench >= 2.5 ? '' : 'disabled'}>Take it to the vacuum filter →</button></div>`; }
   el.innerHTML = `<h2>❄️ Cool and crystallize</h2><p class="tip">Alum is much less soluble in cold water than in hot water. As the solution cools, alum crystals come out of the solution.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
-   ${notebook()}${s.crDone ? fb('✅ Crystals ready to filter.', 'good') + L.nextBtn('filter', 'Go to the vacuum filter') : ''}`;
+   ${notebook()}${s.crDone ? (c.onset == null ? fb('Station finished. No crystals had formed when you moved on.', 'warn') : fb('✅ Crystals ready to filter.', 'good')) + L.nextBtn('filter', 'Go to the vacuum filter') : ''}`;
   on('stopRun', () => endRun(true));
   on('bch', () => startRun('bench', 3));
   on('mk', () => { c.iceMade = true; L.say('Ice and water are in the 600-mL beaker.', ''); save(); rer(); });
@@ -467,7 +467,7 @@ function renderCryst(el){ const s = S(), P = B(), c = P.cr, E = env();
   on('alc', () => { c.alc = 'ice'; c.alcT = ROOM; L.say('30 mL of 50 % alcohol is chilling in a small beaker in the ice bath. Keep it away from hot plates.', ''); save(); rer(); });
   on('w5', () => startRun('ice', 5));
   on('scr', () => { RUN_SCRATCH = true; redraw(); setTimeout(() => { RUN_SCRATCH = false; redraw(); }, 700); const got = scratch(E, P);
-    L.say(got ? 'You scratched the inside wall with the glass rod. Tiny crystals appear at the scratches and start to spread.' : c.onset != null ? 'Crystals are already forming.' : 'You scratched the wall, but the solution is still too warm for crystals.', got ? 'ok' : ''); save(); rer(); });
+    L.say(got ? 'You scratched the inside wall with the glass rod. Tiny crystals appear at the scratches and start to spread.' : c.onset != null ? 'Crystals are already forming.' : c.T < 10 ? 'You scratched the wall. No crystals start: there is very little alum in this cold solution.' : 'You scratched the wall, but the solution is still too warm for crystals.', got ? 'ok' : ''); save(); rer(); });
   on('sw', () => { c.swirled = true; L.say('You swirled the beaker. The crystals stay loose on the bottom instead of crusting on the wall.', 'ok'); save(); rer(); });
   on('toF', () => { if (s.crDone) return; if (c.ice < 14.75) note(`Filtered after ${mmss(c.ice)} in the ice bath (the procedure says 15 min).`); if (c.onset == null) note('Took the beaker to the filter before any crystals formed.');
     if (c.crust) note('Crystals crusted on the beaker wall (not swirled when they started).'); log(`Crystals: ${c.onset == null ? 'none' : 'first seen at ' + mmss(c.onset) + (c.scratch ? ' (after scratching)' : '')}; ${mmss(c.ice)} in the ice bath.`);
@@ -492,7 +492,7 @@ function renderFilter(el){ const s = S(), P = B(), f = P.fl, c = P.cr, E = env()
      <div class="btnrow"><button class="btn" id="hoseOff">Disconnect the hose, then turn off the vacuum</button><button class="btn" id="vacOff">Turn off the vacuum first</button></div>`;
   el.innerHTML = `<h2>🌀 Vacuum filtration</h2><p class="tip">The vacuum pulls the liquid through the filter paper into the side-arm flask and leaves the crystals on the paper.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG()}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
-   ${notebook()}${s.flDone ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your alum') : ''}`;
+   ${notebook()}${s.flDone ? (c.onset == null ? fb('Station finished. There were no crystals to collect.', 'warn') : fb('✅ Crystals collected.', 'good')) + L.nextBtn('mass', 'Weigh your alum') : ''}`;
   on('stopRun', () => endRun(true));
   on('pap', () => { f.paper = true; L.say('The filter paper lies flat and covers every hole in the funnel.', ''); save(); rer(); });
   on('dmp', () => { f.damp = true; L.say('A few drops of DI water: the paper sticks flat to the funnel plate.', ''); save(); rer(); });
@@ -615,9 +615,9 @@ function ledger(){ const P = B(), E = env(), c = P.cr, f = P.fl, pm = P.pm, theo
 function causes(){ const P = B(), c = P.cr, f = P.fl, out = [], T = ledger().theoT, pc = g => (g / T * 100).toFixed(1) + ' %';
   const left = P.rx.leftEnd ?? 0; if (left > 0.004) out.push(`<b>Unreacted foil:</b> ${pc(left * T)} of your theoretical yield was still foil when the acid went in.`);
   if (c.spatG > 0.01) out.push(`<b>Spattering</b> (boiling or acid poured in at once) threw out about ${pc(c.spatG)} of the product.`);
-  if (P.ac.solid > 0.008) out.push('<b>Undissolved Al(OH)₃:</b> the white solid never became alum. It was weighed with your crystals, but it is much lighter than the alum it should have made.');
+  if (P.ac.solid > 0.008 && left < 0.9) out.push('<b>Undissolved Al(OH)₃:</b> the white solid never became alum. It was weighed with your crystals, but it is much lighter than the alum it should have made.');
   const dis = c.A - f.C0; out.push(`<b>Solubility:</b> about ${dis.toFixed(2)} g of alum (${pc(dis)}) stayed dissolved in the ${c.V.toFixed(0)} mL of solution at the filter. ${c.ice < 14.75 ? `After only ${mmss(c.ice)} in the ice, the solution was still ${feel(c.T)}; colder solution holds less alum.` : 'This is the main loss in every alum synthesis, even with perfect technique.'}`);
-  if (c.onset == null) out.push('<b>No crystals:</b> the solution was supersaturated, so nothing came out until a crystal started. Scratching the wall gives crystals a place to start.');
+  if (c.onset == null) out.push(c.scratch && c.T < 10 ? '<b>No crystals:</b> you scratched the wall of an ice-cold beaker and none started, so there was too little alum in the solution to come out (see the losses above).' : '<b>No crystals:</b> the solution was supersaturated, so nothing came out until a crystal started. Scratching the wall gives crystals a place to start.');
   if (f.rinse.includes('water') && f.rLoss > 0.01) out.push(`<b>Water rinse:</b> alum dissolves well in water, so the water rinses washed about ${f.rLoss.toFixed(2)} g through the filter.`);
   else if (c.alcT > 6 && f.rLoss > 0.01) out.push(`<b>Room-temperature alcohol:</b> warmer rinses dissolved about ${f.rLoss.toFixed(2)} g. Ice-cold alcohol dissolves less.`);
   if (f.left > 0.05) out.push(`<b>Transfer:</b> about ${f.left.toFixed(2)} g of crystals stayed in the beaker. Each alcohol rinse carries most of what is left onto the filter.`);
@@ -655,7 +655,7 @@ function techList(){ const s = S(), P = B(), c = P.cr, f = P.fl, a = P.ac, L2 = 
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and discussion are done, so here are the hidden true values for your bench and where your alum went.</p>${detHTML()}
-   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+   <details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ================= report ================= */
 const cv = L.cv, SA = L.SA;

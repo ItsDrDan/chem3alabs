@@ -46,7 +46,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -72,7 +72,7 @@ function parseF(s0){ const s = norm(s0); let i = 0;
   const grp = () => { const m = {}; while (i < s.length && s[i] !== ')'){ let sub;
       if (s[i] === '('){ i++; sub = grp(); if (s[i] !== ')') throw 'Check your parentheses.'; i++; }
       else { const mm = /^[A-Z][a-z]?/.exec(s.slice(i)); if (!mm) throw `I could not read “${esc(s)}”. Use element symbols and numbers.`;
-        if (!ELEM.has(mm[0])) throw `“${esc(mm[0])}” is not an element symbol. Check your capital letters.`; i += mm[0].length; sub = {[mm[0]]: 1}; }
+        if (!ELEM.has(mm[0])) throw `“${esc(mm[0])}” is not an element in this lab. Check your capital letters.`; i += mm[0].length; sub = {[mm[0]]: 1}; }
       const d = /^\d+/.exec(s.slice(i)); let n = 1; if (d){ n = +d[0]; i += d[0].length; if (!n) throw 'A subscript cannot be 0.'; }
       for (const k in sub) m[k] = (m[k] || 0) + sub[k] * n; }
     return m; };
@@ -438,6 +438,10 @@ function checkMol(def, inp){ const L2 = all(def), N = L2.length, c = [], f = [],
     if (!fi) return {msg: 'Fill in every formula.', empty: true};
     if (!si) return {msg: 'Choose a state for every product: (s), (l), (g) or (aq).', empty: true};
     f[i] = fi; s[i] = si; }
+  /* a typing slip (zero for the letter O, or capitals: H20, Co2, CU, Ba(No3)2) is named before any chemistry hint and does not use a try (2026-12-02) */
+  const slip = t => norm(t).toUpperCase().replace(/0/g, 'O');
+  for (let i = 0; i < N; i++) if (!L2[i].gf && !L2.some(y => y.side === 1 && norm(y.f) === f[i])){ const y = L2.find(y => y.side === 1 && slip(y.f) === slip(f[i]));
+    if (y) return {msg: /0/.test(f[i]) && !/0/.test(norm(y.f)) ? `Almost: check your typing in “${esc(f[i])}”. Use the letter O, not the number zero.` : `Almost: check the capital letters in “${esc(f[i])}”. Each element symbol is one capital letter, or a capital then a small letter (Co is cobalt; CO is carbon and oxygen).`, empty: true}; }
   for (let i = 0; i < N; i++) if (!L2[i].gf){ const p = parseF(f[i]); if (!p.ok) return {msg: p.msg}; }
   /* match the typed products to the right ones (any order) */
   const used = new Set(), map = [];
@@ -470,7 +474,7 @@ function checkIonic(def, inp){ const A = ionAns(def), sp0 = inp.sp || [], n = in
     if (v === 's' && !x.split) return {msg: `Look at ${fm(x.f)}(${x.s}) again: only aqueous strong electrolytes are written as separate ions.`};
     if (v === 'k' && x.split) return {msg: `Look at ${fm(x.f)}(aq) again: is it a strong electrolyte dissolved in water?`}; }
   for (const x of A) if (x.split) for (let q = 0; q < x.ions.length; q++){ const raw = String(n[x.j + '_' + q] ?? '').trim();
-    if (!raw) return {msg: 'Type how many of each ion.', empty: true};
+    if (!raw) return {msg: 'Type how many of each ion. Type 1 if there is only one.', empty: true};
     if (!/^\d+$/.test(raw) || +raw !== x.c * x.ions[q][1]) return {msg: `Check the number of ${ionD(x.ions[q][0])}: multiply the coefficient (${x.c}) by how many ${ionD(x.ions[q][0])} are in one ${fm(x.f)}.`}; }
   return {ok: true}; }
 const answerIonic = def => { const o = {sp: [], n: {}}; ionAns(def).forEach(x => { o.sp[x.j] = x.split ? 's' : 'k'; x.ions.forEach(([, k], q) => { o.n[x.j + '_' + q] = String(x.c * k); }); }); return o; };
@@ -564,7 +568,7 @@ const WHY1 = {'Combination': 'Combination makes one product from two or more rea
   'Single displacement': 'Single displacement: an element replaces another element in a compound (A + BC → AC + B). Is there an uncombined element in the reactants?', 'Double displacement': 'Double displacement: two compounds swap partners (AB + CD → AD + CB). Are both reactants compounds?',
   'Combustion': 'Combustion needs O₂ as a reactant.'};
 function why2(v, want){ if (v === 'Gas evolution' && want === 'Redox') return 'A gas formed, but look for an element changing into an ion (or back). Gas made by a redox reaction is classified Redox.';
-  return {'Precipitation': 'Precipitation means a solid forms from two solutions. Did that happen here?', 'Acid-base': 'Acid-base needs an acid and a base that make water. Is that what you have?', 'Gas evolution': 'Gas evolution is a double displacement that makes a gas. Did a gas come out of a double displacement here?',
+  return {'Precipitation': 'Precipitation means a solid forms from two solutions. Did that happen here?', 'Acid-base': 'Acid-base: an acid and a base make water and a salt, and nothing else. When a gas or a solid also forms, this lab classifies the reaction by that (Gas evolution or Precipitation). What forms here?', 'Gas evolution': 'Gas evolution is a double displacement that makes a gas. Did a gas come out of a double displacement here?',
     'Redox': 'Redox reactions have an uncombined element in the reactants or products. Is there one here?', 'Combustion': 'Combustion needs O₂ as a reactant.', 'No reaction': 'No reaction means no precipitate, gas or water forms. No visible change alone is not enough. Check what you felt and what the products are.'}[v]; }
 const TYPE_H1 = ['Scheme 1 looks at the pattern.<br>• A + B → AB: combination<br>• AB → A + B: decomposition<br>• A + BC → AC + B: single displacement<br>• AB + CD → AD + CB: double displacement<br>• fuel + O₂: combustion'];
 const TYPE_H2 = ['Scheme 2 asks what forms.<br>• A solid forms from two solutions → precipitation<br>• Water forms from an acid and a base → acid-base<br>• A gas forms in a double displacement → gas evolution<br>• An element becomes an ion, or an ion becomes an element → redox<br>• A fuel burns in O₂ → combustion<br>• Only ions in water, nothing new → no reaction', 'Gas made by a redox reaction is classified Redox, not gas evolution.'];
@@ -615,7 +619,8 @@ function renderRx(el){ const id = S().cur;
   const D = RX[id], r = rx(id), st = steps(id, r), now = st.findIndex(x => !x.done), cur = st[now];
   let ctl = stepsHTML(st) + `<div class="looks"><small>The tube now</small><span id="lk">${esc(desc(id, r))}</span></div>`;
   if (cur){ if (cur.html) ctl += cur.html; if (cur.opts && cur.opts.length) ctl += `<div class="btnrow" id="opRow">${cur.opts.map((o, i) => `<button class="btn" id="op${i}">${o.l}</button>`).join('')}</div>`; }
-  else ctl += fb('✅ Station work done. Write your observations in the notebook below.', 'good');
+  else ctl += id === 's5' && r.h && r.h.x < 0.97 ? fb(`Station work done. ${r.h.T < 356 ? 'The crystals never melted, so the reaction did not happen.' : 'The melt was still changing when you stopped.'} Write what you saw in the notebook below, or tap “Start this station over” to heat it longer.`, 'warn')
+    : fb('✅ Station work done. Write your observations in the notebook below.', 'good');   /* honest: no ✅ when the KClO₃ never reacted (2026-12-02) */
   ctl += extras(id, r, cur) + L.obsHTML('Follow the step marked ▶.');
   ctl += `<div class="btnrow"><button class="btn" id="redo" style="flex:0 1 auto">Start this station over</button></div>`;
   const nx = IDS.find(x => x !== id && !stDone(x));
@@ -722,8 +727,10 @@ function renderQs(el){ const Q = DQ();
    <div class="calcsec" id="q1box"><h3>1. Identify each as a salt, acid, base or hydrocarbon</h3>${oneAtATime(Q1.length, i => 'Q1_' + i, i => `<div class="qbox" id="q1_${i}"><b>${Q1[i][0]}</b>${choiceHTML('Q1_' + i, ['Salt', 'Acid', 'Base', 'Hydrocarbon'], Q1[i][0])}</div>`, i => `${Q1[i][0]}: <b>${esc(CK('Q1_' + i).v)}</b>${SA('Q1_' + i)}`)}</div>
    <div class="calcsec" id="q2box"><h3>2. Balance each equation (fill in the blanks)</h3>${oneAtATime(Q2.length, i => 'Q2_' + i, i => `<div class="qbox" id="q2_${i}"><b>2${'abcdef'[i]}.</b>${molHTML('Q2_' + i, Q2[i])}</div>`, i => `2${'abcdef'[i]}. ${molH(Q2[i])}${SA('Q2_' + i)}`)}</div>
    <h3>Written questions</h3><p class="tip">Answer in your own words, using your own observations.</p>${L.discHTML(Q)}
-   ${qsDone() ? fb('✅ Questions done.', 'good') + L.nextBtn('report', 'Make my report') : !allRx() || !cleanDone() ? fb('Your report opens when all 10 stations, the clean-up and these questions are done.', 'info') : ''}`;
-  wireChoice(el); Q2.forEach((d, i) => wireMol(el, 'Q2_' + i, d)); wireFoot(el); L.wireDisc(el, Q, () => {}); }
+   <div id="qsEnd">${qsEnd()}</div>`;
+  wireChoice(el); Q2.forEach((d, i) => wireMol(el, 'Q2_' + i, d)); wireFoot(el);
+  L.wireDisc(el, Q, () => { const e = $('qsEnd'), h = qsEnd(); if (e && e.innerHTML !== h){ e.innerHTML = h; L.wireGo(e); } }); }   /* the done line and report button appear as soon as the last answer is long enough (2026-12-02) */
+const qsEnd = () => qsDone() ? fb('✅ Questions done.', 'good') + L.nextBtn('report', 'Make my report') : !allRx() || !cleanDone() ? fb('Your report opens when all 10 stations, the clean-up and these questions are done.', 'info') : '';
 
 /* ======================= report ======================= */
 const typeTxt = id => `Scheme 1: ${CK('T1_' + id).ok ? esc(CK('T1_' + id).v) + SA('T1_' + id) : '—'} &nbsp; Scheme 2: ${CK('T2_' + id).ok ? esc(CK('T2_' + id).v) + SA('T2_' + id) : '—'}`;

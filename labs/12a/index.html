@@ -40,7 +40,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb, pick} = L;
@@ -317,7 +317,7 @@ function phHints(t){ const p = P[t.prod];
 function recHTML(t){ const c = t.ph, H = phHints(t);
   return `<div class="rec"><label class="f" for="tcol">Color after adding the dye (your own words)</label>${t.colorOK ? `<p><b>${esc(t.color)}</b> ✓</p>` : `<input class="num" id="tcol" autocomplete="off" spellcheck="true" value="${esc(t.color)}">
     <div class="btnrow"><button class="btn ${t.color ? 'go' : ''}" id="tcolOK">Save the color</button></div><div id="tcolFb" aria-live="polite">${t.colFb || ''}</div>`}
-   <label class="f" for="tph" style="margin-top:8px">pH (nearest 0.5)${c.as ? ' <i>(shown)</i>' : ''}</label>${c.ok ? `<p><b>${esc(c.v)}</b> ✓</p>${c.fb}` : `<div class="inline"><input class="num" id="tph" inputmode="decimal" autocomplete="off" value="${esc(c.v)}"><button class="btn primary" id="tphOK">✓ Check</button></div>
+   <label class="f" for="tph" style="margin-top:8px">pH (nearest 0.5)${c.as ? ' <i>(shown)</i>' : ''}</label>${c.ok ? `<p><b>${esc(c.v)}</b> ✓</p>${c.fb}` : `<div class="inline"><input class="num" id="tph" inputmode="decimal" autocomplete="off" placeholder="like 6.0 or 6.5" value="${esc(c.v)}"><button class="btn primary" id="tphOK">✓ Check</button></div>
     <div class="btnrow"><button class="btn hint" id="tphH">💡 Hint</button>${c.t >= 2 && !t.strip ? '<button class="btn" id="tphStrip">🧻 Use a pH indicator strip</button>' : ''}${c.t >= SHOW ? '<button class="btn show" id="tphS">👀 Show answer</button>' : ''}</div>${t.strip && !c.ok ? stripHTML(t) : ''}<div aria-live="polite">${c.fb}${c.h ? `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>` : ''}</div>`}
    ${t.vj < 0.5 && !c.ok ? '<div class="btnrow"><button class="btn" id="moreJ">Add more cabbage juice (to about 1 mL)</button></div>' : ''}
    <div class="cmp" data-cmp="${S().cur}">${cmpInner(t)}</div></div>`; }
@@ -330,6 +330,7 @@ function wireRec(t){ const ta = $('tcol');
     save(); rer(); });
   const ip = $('tph'); if (ip){ ip.oninput = () => { t.ph.v = ip.value; save(); }; ip.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('tphOK').click(); } }; }
   on('tphOK', () => { checkPH(t, ($('tph') || {}).value || ''); keepIfDone(t); save(); rer(); });
+  document.querySelectorAll('#station [data-desc="strip"]').forEach(x => x.onclick = () => { const tx = stripWords(t); L.say('🗣 ' + esc(tx), 'info'); L.described('strip', tx); });
   on('tphStrip', () => { t.strip = 1; note(t, 'Hard to read against the standards, so a pH indicator strip was used.'); L.say('You dip a pH indicator strip in the tube and lay it beside the chart.'); save(); rer(); });
   on('tphH', () => { t.ph.h = Math.min(phHints(t).length, t.ph.h + 1); save(); rer(); });
   on('tphS', () => { const c = t.ph; c.v = phAns(t); c.num = +c.v; c.ok = true; c.as = true; S().calc.as['ph_' + t.n] = true;
@@ -355,9 +356,17 @@ function stripHTML(t){ const bl = !!P[t.prod].bleach, ph = bl ? 12.5 : t.mpH, fa
   const mine = `<rect x="0" y="0" width="30" height="76" rx="3" fill="#fbfbf8" stroke="#cbd5e1"/>` + pads.map((c, k) => `<rect x="5" y="${4 + k * 18}" width="20" height="14" rx="2" fill="${c}" stroke="#00000022"/>`).join('');
   return `<div class="panel strip"><h3>🧻 pH indicator strip (0–14)</h3>
     <p class="tip">You dipped a fresh strip in your tube for a second and laid it next to the chart. Match all four pads to one column (or between two columns).${bl ? ' Bleach partly bleaches the pads, so the colors look washed out: read it right away.' : ''}</p>
-    <svg viewBox="0 0 384 92" role="img" aria-label="Color chart for pH 0 to 14, four pads per pH">${chart}</svg>
-    <div class="mystrip"><b>Your strip</b><svg viewBox="0 0 30 76" role="img" aria-label="Your strip: four colored pads. ${esc(pads.map((c, k) => 'pad ' + (k + 1)).join(', '))}">${mine}</svg></div>
+    <svg viewBox="0 0 384 92" role="img" aria-label="Color chart for pH 0 to 14, four pads per pH. The chart in words is below.">${chart}</svg>
+    <div class="mystrip"><b>Your strip</b><svg viewBox="0 0 30 76" role="img" aria-label="Your strip: four colored pads. Tap Describe the strip in words to hear their colors.">${mine}</svg></div>
+    <div class="btnrow">${L.descBtn('strip', 'Describe the strip in words')}</div>
+    <details class="panel"><summary><b>The chart in words</b></summary><p class="tip" style="margin-top:0">Pads from top to bottom, for each pH.</p><ul class="ideas">${Array.from({length: 15}, (_, v) => `<li>pH ${v}: ${[0, 1, 2, 3].map(k => padWord(STRIP[k][v])).join(', ')}</li>`).join('')}</ul></details>
     <p class="tip">Type the pH you read from the strip in the pH box above.</p></div>`; }
+/* 2026-12-02 student-eye review: the strip was color only. Pad colors in words (nearest named color in OKLab), for the strip and the chart. */
+const PADW = [['deep pink-red', '#c8184a'], ['red', '#d42a3a'], ['red-orange', '#e2482a'], ['orange', '#ee7a22'], ['gold', '#f0aa20'], ['yellow', '#f2c31c'], ['olive', '#b0a646'], ['gray-green', '#8f9b6c'], ['gray-blue', '#7a9296'], ['blue', '#4a72a6'], ['rose', '#d24a58'], ['pink', '#c23a72'], ['brick red', '#b4442c'], ['dark red', '#6e1e34'], ['purple', '#5c1f5c'], ['pale', '#f4f1e8']].map(([n, h]) => [n, okOf(h)]);
+const padWord = hex => { const c = okOf(hex); return PADW.map(([n, k]) => [n, dE(c, k)]).sort((a, b) => a[1] - b[1])[0][0]; };
+const stripWords = t => { const bl = !!P[t.prod].bleach, ph = bl ? 12.5 : t.mpH, fade = bl ? .55 : 0;
+  const w = [0, 1, 2, 3].map(k => { let c = padAt(k, ph); if (fade) c = hexOf(mixOK(okOf(c), okOf('#f4f1e8'), fade)); return padWord(c); });
+  return `A lab partner reads your strip, top pad to bottom: ${w.join(', ')}. Find the chart column that matches.`; };
 function checkPH(t, raw){ const c = t.ph; raw = String(raw).trim(); c.v = raw; const r = L.readNum(raw);
   if (isNaN(r.v)){ c.fb = fb(r.msg, 'bad'); return; }
   if (L.decs(r) !== 1 || !/[05]$/.test(raw)){ c.fb = fb('Estimate to the nearest 0.5: one decimal place ending in .0 or .5 (for example 6.0 or 6.5).', 'bad'); return; }

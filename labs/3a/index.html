@@ -45,7 +45,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
@@ -274,10 +274,10 @@ function wireRec(id){ const l = lamp(id), E = env(), ev = $('eyeV'), zv = $('zoo
   const msg = (h, k) => { l.fb = fb(h, k); const m = $('rdMsg'); if (m) m.innerHTML = l.fb; L.announce(h); };
   const inp = $('rdIn'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
   /* any whole number on the scale is kept as typed: a misread, a reading at the edge of a line or an unusual color stays in the data and is noted for the report */
-  on('rdRec', () => { const raw = $('rdIn').value.trim();
+  on('rdRec', () => { const raw = L.cleanTxt($('rdIn').value);   /* "488 nm" is fine: the unit is stripped */
     if (!l.sel) return msg('Pick the color of the line under the hairline first.', 'bad');
     const h = underHair(id); if (h.k === 'none') return msg('There is no line under the hairline. Move it onto a line first.', 'bad');
-    if (!/^\d{3}$/.test(raw)) return msg(/^\d{3}\.\d+$/.test(raw) ? 'Record a whole number of nm. Estimate one place past the 10 nm marks.' : 'Type the scale reading as a whole number of nm (for example 512).', 'bad');
+    if (!/^\d{3}$/.test(raw)) return msg(/^\d{3}\.\d+$/.test(raw) ? 'Record a whole number of nm. Estimate one place past the 10 nm marks.' : 'Type only the number: the scale reading as a whole number of nm (for example 512).', 'bad');
     const v = +raw, hv = scaleAt(l.u, E.rev), mir = E.rev && Math.abs(v - hv) > 2 && Math.abs(v - (1100 - hv)) <= 2 && Math.abs(hv - 550) > 4;
     if (v < 380 || v > 720) return msg('The scale runs from 380 to 720 nm. Type the number at the hairline.', 'bad');
     if (l.recs.some(r => Math.abs(r.u - l.u) <= (dataOf(id).band ? 5 : 4))) return msg('You already recorded this line. Move on to another one.', 'warn');
@@ -303,7 +303,7 @@ function notebookHTML(id){ const rs = lamp(id).recs;
   return `<div class="tablewrap" tabindex="0" role="region" aria-label="Notebook: lines recorded"><table class="t"><tr><th>#</th><th>Scale reading (nm)</th><th>Color</th></tr>${rs.length ? rs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.raw)}</td><td>${r.col}</td></tr>`).join('') : '<tr><td colspan="3">No lines recorded yet.</td></tr>'}</table></div>
    <div class="cmp"><p><b>Your drawing</b> (the data-sheet chart runs from 400 nm on the left to 700 nm on the right)</p>${stripSVG(id)}</div>`; }
 const LTIP = {He: '', N: 'Nitrogen gives a band spectrum: fuzzy bands instead of single sharp lines. Record at least 4 bands, spread across the spectrum.',
-  air: 'Like nitrogen, air gives fuzzy bands. Record at least 4 bands, spread across the spectrum.', Ne: 'Neon has many lines close together. Some merge into one blurry band on this spectroscope.',
+  air: 'Air gives fuzzy bands, not sharp lines. Record at least 4 bands, spread across the spectrum.', Ne: 'Neon has many lines close together. Some merge into one blurry band on this spectroscope.',
   Hg: '', mys: 'Record it just like the others. You will compare it with your earlier drawings.', H: 'The manual names the hydrogen lines violet (n = 5 → 2), green (n = 4 → 2) and red (n = 3 → 2). A fourth line (n = 6 → 2, deep violet near 410 nm) is very faint and often hard to see.'};
 function renderBench(el, id, ids, sid){ const l = lamp(id), st = lampSteps(id), now = st.findIndex(x => !x.done), cur = st[now], rec = cur && cur.rec;
   let ctl = stepsHTML(st);
@@ -356,7 +356,7 @@ const mkNm = (ni, mk) => ({lab: 'λ (nm)', want: () => 1e9 / invW(ni), sf: [4],
   hints: () => mk ? ['1 m = 10⁹ nm, so multiply meters by 10⁹.', `λ = ${L.cdone(mk) ? L.prettyNum(S().calc.v[mk]) : 'your λ in'} m × 10⁹ nm/m`] : [`n<sub>i</sub> = ${ni}, n<sub>f</sub> = 2.`, `1/λ = (1.097 × 10⁷ m⁻¹)(1/2² − 1/${ni}²)`, 'Then λ = 1 ÷ (1/λ) in meters, then × 10⁹ nm/m. Give 4 significant figures.'], wrong: v => wrongR(v, ni, 'nm')});
 function hMeas(k){ const rs = lamp('H').recs; if (!rs.length) return null; const t = lamNm(TG[k]); return rs.reduce((a, r) => Math.abs(r.r - t) < Math.abs(a.r - t) ? r : a); }
 const calcNm = k => L.use('n' + k, lamNm(TG[k]));
-const mkD = k => ({lab: `Difference, ${CNM[k].toLowerCase()} (nm)`, want: () => (hMeas(k) ? hMeas(k).r : 0) - calcNm(k), tolAbs: 0.55, sci: false,
+const mkD = k => ({lab: `Difference, ${CNM[k].toLowerCase()} (nm)`, want: () => (hMeas(k) ? hMeas(k).r : 0) - calcNm(k), tolAbs: 0.55, sci: false, neg: true,
   hints: () => ['Difference = measured − calculated. Keep the sign.', `${CNM[k]}: ${hMeas(k) ? esc(hMeas(k).raw) : '…'} nm − ${L.cdone('n' + k) ? esc(S().calc.v['n' + k]) : 'your calculated'} nm`],
   wrong: v => { const w = (hMeas(k) ? hMeas(k).r : 0) - calcNm(k); return Math.abs(v + w) <= 0.55 && Math.abs(w) > 0.6 ? 'Check the order: measured − calculated. Start from your measured value.' : null; }});
 const CALC = {iv: Object.assign(mkInv(5), {lab: '1/λ, violet (m⁻¹)'}), mv: Object.assign(mkM(5, 'iv'), {lab: 'λ, violet (m)'}), nv: Object.assign(mkNm(5, 'mv'), {lab: 'λ, violet (nm)'}),
@@ -372,7 +372,7 @@ const fmtM = k => { const m = hMeas(k); return m ? m.raw : '…'; };
 const rwOpts = () => [`Green (${fmtM('g')} nm) < Violet (${fmtM('v')} nm) < Red (${fmtM('r')} nm)`, `Violet (${fmtM('v')} nm) < Green (${fmtM('g')} nm) < Red (${fmtM('r')} nm)`, `Red (${fmtM('r')} nm) < Green (${fmtM('g')} nm) < Violet (${fmtM('v')} nm)`];
 const CO3 = ['Violet < Green < Red', 'Green < Red < Violet', 'Red < Green < Violet'], TR3 = ['n = 5→2 < n = 4→2 < n = 3→2', 'n = 3→2 < n = 4→2 < n = 5→2', 'n = 4→2 < n = 3→2 < n = 5→2'];
 Object.assign(CALC, {
-  rw: {lab: 'Increasing wavelength (your measured values)', get choice(){ return rwOpts(); }, want: () => rwOpts()[1], choiceHint: 'Not quite. Put your three measured numbers in order from smallest to largest.', hints: () => ['Look at your measured hydrogen wavelengths in the table above.']},
+  rw: {lab: 'Increasing wavelength (your measured values)', get choice(){ return rwOpts(); }, want: () => rwOpts()[1], choiceHint: 'Not quite. Put your three measured numbers in order from smallest to largest.', hints: () => ['Look at your measured hydrogen wavelengths from the Rydberg station.']},
   rf: {lab: 'Increasing frequency', choice: CO3, want: () => CO3[2], choiceHint: 'Not quite. c = λν: frequency goes up as wavelength goes down.', hints: () => ['c = λν, and c is constant.', 'The shortest wavelength has the highest frequency.']},
   re: {lab: 'Increasing energy', choice: CO3, want: () => CO3[2], choiceHint: 'Not quite. E = hν: energy goes up with frequency.', hints: () => ['E = hν = hc/λ.', 'Higher frequency means more energy per photon.']},
   rt: {lab: 'The 3 energy-level changes, increasing energy', choice: TR3, want: () => TR3[1], choiceHint: 'Not quite. Which drop covers the biggest gap in energy? Levels get closer together as n goes up, but a drop from higher up still covers more of them.', hints: () => ['ΔE = (constant)(1/2² − 1/n<sub>i</sub>²).', 'The bracket grows as n<sub>i</sub> grows: 3 → 2 is the smallest drop.']},

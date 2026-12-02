@@ -64,7 +64,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
@@ -203,8 +203,8 @@ function checkMetals(k){ const key = 'm' + k, c = CK(key), s = SMP[k], st = S().
   const bad = sel.filter(e => !allowedOf(s.fam).includes(e)); let msg;
   if (bad.length){ const b = bad[0];
     if ((b === 'Na' || b === 'Ca') && st.looks.some(x => x.burn || x.flame !== 'blue')) msg = 'Yellow and yellow-orange can come from burning cotton or from a yellow flame, not only from sodium or calcium. Look again with a fresh swab in a blue flame, and pull it out after 1 to 2 seconds.';
-    else if (!st.looks.some(x => x.clear)) msg = `${FTN[b]} (${b}) gives a ${FTC[b]} flame in the table. Was your look at this sample a clear one? You can take another look with a fresh swab.`;
-    else msg = `${FTN[b]} (${b}) gives a ${FTC[b]} flame in the table. Does that match what you saw?`; }
+    else if (!st.looks.some(x => x.clear)) msg = `${FTN[b]} (${b}) gives ${/^[aeiou]/i.test(FTC[b]) ? 'an' : 'a'} ${FTC[b]} flame in the table. Was your look at this sample a clear one? You can take another look with a fresh swab.`;
+    else msg = `${FTN[b]} (${b}) gives ${/^[aeiou]/i.test(FTC[b]) ? 'an' : 'a'} ${FTC[b]} flame in the table. The flame you saw was a different color: read the description of your sample again.`; }
   else msg = sel.some(e => needOf(s.fam).includes(e)) ? `Look at the table: more than one element gives a ${s.fam} flame. List every one.` : 'Those are close shades. Also list every element whose color in the table matches yours exactly.';
   failK(key, msg); }
 /* elements in each sample spectrum */
@@ -507,10 +507,10 @@ function wireRec(id){ const l = lamp(id), ev = $('eyeV'), zv = $('zoomV');
   const msg = (h, k) => { l.fb = fb(h, k); const m = $('rdMsg'); if (m) m.innerHTML = l.fb; L.announce(h); };
   const inp = $('rdIn'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
   /* any whole number on the scale is kept as typed: a misread, an edge reading or an unusual color stays in the data and is noted for the report */
-  on('rdRec', () => { const raw = $('rdIn').value.trim();
+  on('rdRec', () => { const raw = L.cleanTxt($('rdIn').value);   /* "488 nm" is fine: the unit is stripped */
     if (!l.sel) return msg('Pick the color of the line under the hairline first.', 'bad');
     const h = underHair(id); if (h.k === 'none') return msg('There is no line under the hairline. Move it onto a line first.', 'bad');
-    if (!/^\d{3}$/.test(raw)) return msg(/^\d{3}\.\d+$/.test(raw) ? 'Record a whole number of nm. Estimate one place past the 10 nm marks.' : 'Type the scale reading as a whole number of nm (for example 512).', 'bad');
+    if (!/^\d{3}$/.test(raw)) return msg(/^\d{3}\.\d+$/.test(raw) ? 'Record a whole number of nm. Estimate one place past the 10 nm marks.' : 'Type only the number: the scale reading as a whole number of nm (for example 512).', 'bad');
     const v = +raw, hv = scaleAt(l.u);
     if (v < 380 || v > 720) return msg('The scale runs from 380 to 720 nm. Type the number at the hairline.', 'bad');
     if (l.recs.some(r => Math.abs(r.u - l.u) <= 4)) return msg('You already recorded this line. Move on to another one.', 'warn');
@@ -592,11 +592,13 @@ const CALC = {
     wrong: v => Math.abs(v - 8) < .01 ? 'That is the plain average of 6, 8 and 10. Each isotope counts by how common it is: add the products.' : Math.abs(v - 2.6) < .05 ? 'That is the sum of the decimals × masses but missing one isotope. Add all three products.' : null}};
 ISO.forEach((m, i) => { const j = i + 1;
   CALC['pd' + j] = {lab: `Pb-${m}: ${PBP[i]}% as a decimal`, want: () => PBP[i] / 100, tolAbs: .00005, sci: false, hints: () => ['Divide the percent by 100.', `${PBP[i]} ÷ 100`], wrong: v => Math.abs(v - PBP[i]) < .001 ? 'Change the percent to a decimal: divide by 100.' : Math.abs(v - PBP[i] / 10) < 1e-6 ? 'Divide by 100, not by 10.' : null};
-  CALC['pp' + j] = {lab: `Pb-${m}: ${m} × decimal (g)`, want: () => m * L.use('pd' + j, PBP[i] / 100), tolAbs: .002, sci: false, hints: () => ['Multiply the mass by its decimal abundance.', `${m} × ${tv('pd' + j)}`], wrong: v => Math.abs(v - m * PBP[i]) < .5 ? 'Use the decimal, not the percent.' : null}; });
+  CALC['pp' + j] = {lab: `Pb-${m}: ${m} × decimal (g)`, want: () => m * L.use('pd' + j, PBP[i] / 100), tolAbs: .002, sci: false, hints: () => ['Multiply the mass by its decimal abundance.', `${m} × ${tv('pd' + j)}`], wrong: v => Math.abs(v - m * PBP[i]) < .5 ? 'Use the decimal, not the percent.' : keepAll('pp' + j, v, m * L.use('pd' + j, PBP[i] / 100))}; });
+/* 2026-12-02 student-eye review: a correctly rounded product ("49.6" for 49.646) is told why it is not taken: keep every digit here */
+const keepAll = (k, v, w) => { const d = L.decs(L.readNum(S().calc.v[k])); return Math.abs(v - w) <= 0.5 * 10 ** -d + 1e-9 ? 'Right value, but rounded. Keep every digit of each product here. Round only the final average.' : null; };
 const pbSum = () => [1, 2, 3, 4].reduce((a, j, i) => a + L.use('pp' + j, ISO[i] * PBP[i] / 100), 0);
 CALC.pavg = {lab: 'Average atomic mass of lead (g)', want: () => { const t = L.readNum(S().calc.v.pavg).v; return Math.abs(t - 207.2) < 1e-9 ? 207.2 : pbSum(); }, tolAbs: .01, sci: false,
   hints: () => ['Add all four products.', `${tv('pp1')} + ${tv('pp2')} + ${tv('pp3')} + ${tv('pp4')}`],
-  wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the four mass numbers. Add the four products instead.' : v > 1000 ? 'Use the decimals, not the percents.' : v < 200 ? 'Check that you added all four products.' : null};
+  wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the four mass numbers. Add the four products instead.' : v > 1000 ? 'Use the decimals, not the percents.' : v < 200 ? 'Check that you added all four products.' : keepAll('pavg', v, pbSum())};
 Object.entries(MINES).forEach(([k, M]) => { CALC['r' + k] = {lab: `${M.n} (g)`, want: () => avgOf(M.p), dec: 4, tolAbs: .0002, sci: false, /* 4 decimal places, as the page asks */
   hints: () => ['Same steps as for lead: percent → decimal, multiply by the mass, then add all four.', `${M.n}: ${ISO.map((m, i) => `${m} × ${+(M.p[i] / 100).toFixed(4)}`).join(' + ')}`, 'Report it to 4 decimal places (for example 207.1234).'],
   wrong: v => Math.abs(v - 206.25) < .05 ? 'That is the plain average of the mass numbers. Weight each by its abundance.' : v > 1000 ? 'Use the decimals, not the percents.' : null}; });
@@ -612,10 +614,10 @@ function renderMass(el){ const st = k => L.cdone(k), g = (keys, cls) => `<div cl
     <p><b>Step 1.</b> Change each percent to a decimal. 20% → 0.20</p>${g(['ed2', 'ed3'])}
     ${st('ed2') && st('ed3') ? `<p><b>Step 2.</b> Multiply each mass by its decimal. 6 × 0.20 = 1.2</p>${g(['ep2', 'ep3'])}` : ''}
     ${st('ep2') && st('ep3') ? `<p><b>Step 3.</b> Add the products.</p>${g(['eavg'], 'one')}` : ''}</div>`;
-  const pb = st('eavg') ? `<div class="calcsec"><h3>Lead in the painting</h3><p class="tip">Lead has four stable isotopes. The manual uses each mass number as the isotope’s mass.</p>
+  const pb = st('eavg') ? `<div class="calcsec"><h3>Lead in the painting</h3><p class="tip">Lead has four stable isotopes. The manual uses each mass number as the isotope’s mass. Keep every digit of each product. Round only the final average.</p>
     <div class="tablewrap" tabindex="0" role="region" aria-label="Lead isotopes"><table class="t"><tr><th>Isotope</th>${ISO.map(m => `<th>Pb-${m}</th>`).join('')}</tr><tr><td>Abundance</td>${PBP.map(p => `<td>${p}%</td>`).join('')}</tr></table></div>
     ${g(['pd1', 'pd2', 'pd3', 'pd4'])}${['pd1', 'pd2', 'pd3', 'pd4'].every(st) ? g(['pp1', 'pp2', 'pp3', 'pp4']) : ''}${['pp1', 'pp2', 'pp3', 'pp4'].every(st) ? g(['pavg'], 'one') : ''}</div>` : '';
-  const mines = st('pavg') ? `<div class="calcsec"><h3>Q3. Where did the lead come from?</h3><p class="tip">Lead ore from different mines has slightly different isotope abundances. A lead sample from the forgery’s white paint (some lead white was used) has an average atomic mass of <b>207.19 g</b>. Calculate each region’s average to 4 decimal places.</p>
+  const mines = st('pavg') ? `<div class="calcsec"><h3>Q3. Where did the lead come from?</h3><p class="tip">Lead ore from different mines has slightly different isotope abundances. A second white paint chip from the forgery, from a different spot, did contain a little lead white. Its lead has an average atomic mass of <b>207.19 g</b>. Calculate each region’s average to 4 decimal places.</p>
     <div class="tablewrap" tabindex="0" role="region" aria-label="Lead isotope abundances by region"><table class="t"><tr><th>Region</th>${ISO.map(m => `<th>Pb-${m}</th>`).join('')}</tr>${Object.values(MINES).map(M => `<tr><td>${M.n}</td>${M.p.map(p => `<td>${p.toFixed(2)}%</td>`).join('')}</tr>`).join('')}</table></div>
     ${g(RKEYS)}${RKEYS.every(st) ? g(['rsrc'], 'one') : ''}</div>` : '';
   el.innerHTML = `<h2>⚖️ Average atomic mass</h2><p class="tip">Average atomic mass = Σ (isotope mass × decimal abundance). The manual writes these averages in grams. Each answer gets 3 tries before 👀 Show answer opens.</p>

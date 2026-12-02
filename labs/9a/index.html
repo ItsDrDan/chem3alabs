@@ -10,7 +10,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -56,6 +56,9 @@ function panItem(){ const s = S(), e = s.env, A = s.A, B = s.B;
     case 'B0': return e.mB;
     case 'B2': return e.mB + trueB().mass;
   } return 0; }
+/* 2026-12-02 student-eye review: a flask that weighs less than the empty flask (tared with the flask on the pan) cannot be recorded */
+const lessThanEmpty = (v, before) => { if (!(v < +before)) return false;
+  L.say('This is less than your earlier mass of this flask. The balance was tared with the flask on it. Take the flask off, tap Tare (zero) with the pan empty, then weigh again.', 'bad'); return true; };
 const BAL = {id: 'ana', type: 'ana', label: '', item: panItem, onLabel: 'Flask on the pan', putLabel: 'Put the flask on the pan', onRecord: null};
 
 /* ---------------- stations ---------------- */
@@ -117,7 +120,7 @@ function renderA(el){ const s = S(), A = s.A, e = s.env;
      <div class="btnrow"><button class="btn" id="sc" ${A.paperOn ? '' : 'disabled'}>Scoop NaCl</button><button class="btn" id="tp" ${A.paperOn ? '' : 'disabled'}>Tap in a little</button><button class="btn" id="lt" ${A.salt > 0 ? '' : 'disabled'}>Take a little out</button></div>
      <div class="btnrow"><button class="btn" id="po" ${A.salt > 0 ? '' : 'disabled'}>Pour it into flask A</button></div>
      <p class="tip">This weighing is only approximate. You find the exact mass of salt by weighing the flask before and after.</p></div>`; }
-  else if (!A.saltRec){ PAN = 'A1'; BAL.label = 'Mass of flask + stopper + NaCl'; BAL.onRecord = raw => { A.saltRec = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
+  else if (!A.saltRec){ PAN = 'A1'; BAL.label = 'Mass of flask + stopper + NaCl'; BAL.onRecord = (raw, v) => { if (lessThanEmpty(v, A.empty)) return; A.saltRec = raw; offPan(); L.say(`Recorded <b>${raw} g</b>.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   else if (!(A.dissolved && A.color)){ ctl = `<div class="btnrow"><button class="btn" id="hf" ${A.half ? 'disabled' : ''}>Fill about halfway with DI water</button><button class="btn" id="fc" ${A.half && !A.color ? '' : 'disabled'}>Add 1 drop of food coloring</button>
      <button class="btn" id="sw" ${A.half && !A.dissolved ? '' : 'disabled'}>Stopper and swirl to dissolve</button></div>
      <div class="btnrow"><button class="btn" id="ff" ${A.half ? '' : 'disabled'}>Fill to the line now</button></div>`; }
@@ -125,7 +128,7 @@ function renderA(el){ const s = S(), A = s.A, e = s.env;
      else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
        <div class="btnrow"><button class="btn go" id="fm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
   else if (!mixedA()) ctl = invHTML(A.inverts);
-  else if (!A.soln){ PAN = 'A2'; BAL.label = 'Mass of flask + stopper + Solution A'; BAL.onRecord = raw => { A.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution A is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
+  else if (!A.soln){ PAN = 'A2'; BAL.label = 'Mass of flask + stopper + Solution A'; BAL.onRecord = (raw, v) => { if (lessThanEmpty(v, A.saltRec)) return; A.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution A is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   el.innerHTML = `<h2>🧂 Make Solution A</h2><p class="tip">A concentrated “stock” NaCl solution in a 50-mL volumetric flask. 🥽 Wear goggles and a lab coat. DI water is deionized water: very pure water with the ions taken out.</p>
    <div class="bench"><div class="scene">${sceneSVG('A')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${notebook()}${doneA() ? fb('✅ Solution A is made.', 'good') + L.nextBtn('B', 'Make Solution B') : ''}`;
@@ -176,7 +179,7 @@ function renderB(el){ const s = S(), A = s.A, B = s.B; const steps = [
      else ctl = `<div class="grp">Fill to the mark</div><p class="tip">Zoom in on the neck. Squirt or add drops until the bottom of the meniscus sits on the line, with your eye level with the line.</p>
        <div class="btnrow"><button class="btn go" id="bfm">🔍 Fill to the mark (zoom in on the neck)</button></div>`; }
   else if (!mixedB()) ctl = invHTML(B.inverts);
-  else if (!B.soln){ PAN = 'B2'; BAL.label = 'Mass of flask + stopper + Solution B'; BAL.onRecord = raw => { B.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution B is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
+  else if (!B.soln){ PAN = 'B2'; BAL.label = 'Mass of flask + stopper + Solution B'; BAL.onRecord = (raw, v) => { if (lessThanEmpty(v, B.empty)) return; B.soln = raw; offPan(); L.say(`Recorded <b>${raw} g</b>. Solution B is ready.`, 'ok'); save(); L.render(); }; ctl = L.balanceHTML(BAL); }
   el.innerHTML = `<h2>💧 Make Solution B</h2><p class="tip">A dilution: 10.00 mL of Solution A made up to 25.00 mL.</p>
    <div class="bench"><div class="scene">${sceneSVG('B')}</div><div class="ctl">${stepsHTML(steps)}${ctl}${L.obsHTML('Follow the step marked ▶.')}</div></div>
    ${notebook()}${doneB() ? fb('✅ Solution B is made. Compare the colors. B is lighter, because the same dye and salt are spread through more water.', 'good') + L.nextBtn('calc', 'Go to the calculations') : ''}`;
@@ -304,7 +307,7 @@ function detHTML(){ const s = S(), A = s.A, B = s.B, e = s.env, a = trueA(), b =
    ${s.notes.length ? `<h3>Your technique notes</h3><ul class="tip">${s.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }
 function renderDet(el){ if (!(calcDone() && qDone())){ el.innerHTML = '<h2>🔎 Lab detective</h2><p class="tip">Finish the calculations and the questions first.</p>'; return; } S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and questions are done. Here are the hidden true values for your bench, and what your technique did to your numbers.</p>${detHTML()}
-   <details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+   <details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;

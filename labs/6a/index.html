@@ -96,7 +96,7 @@ body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{out
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, clamp} = L;
@@ -194,6 +194,9 @@ const POOL = {CH4: ['C H H H H', '0-1 0-2 0-3 0-4'], CH3OH: ['C O H H H H', '0-1
 const POOLK = Object.keys(POOL);
 const UTC = {};
 const UT = i => { const f = S().unk[i]; return UTC[f] || (UTC[f] = {id: 'u' + i, f, g: T(...POOL[f])}); };
+/* the atom in the student's own model that the questions ask about (same element and bond count as the manual's centre atom D.c):
+   the 3-D words describe it, not the first atom the student happened to place (2026-12-02 student-eye review) */
+const ciIn = (g, D) => { const want = D.g.a[D.c], n = nbrs(D.g, D.c).length; const i = g.a.findIndex((x, k) => x.el === want.el && nbrs(g, k).length === n); return i >= 0 ? i : centerOf(g); };
 const centerOf = g => { let r = 0; const sc = i => nbrs(g, i).length * 10 + (g.a[i].el !== 'H' ? 1 : 0); for (let i = 1; i < g.a.length; i++) if (sc(i) > sc(r)) r = i; return r; };
 /* VSEPR answer for one atom */
 const EGN = {1: 'linear', 2: 'linear', 3: 'trigonal planar', 4: 'tetrahedral'};
@@ -232,6 +235,8 @@ const ISOMER = 'That is a real molecule, but a different one (an isomer). Read t
 function checkModel(g, Tg, f){ const b = baseCheck(g, Tg, f, 'model'); if (b) return b;
   const h = holesText(g); if (h.tot) return {msg: `Holes left: ${h.tot} (${h.txt}). A correct model has every hole filled.`};
   if (iso(g, Tg, true)) return {ok: true};
+  /* 2026-12-02 student-eye review: "C3H4" does not show the bonding, so say which C3H4 the manual wants (propyne fills every hole too) */
+  if (f === 'C3H4') return {msg: `That is a real C3H4${g.b.some(x => x.o === 3) ? ' (propyne)' : ''}, and every hole is filled. This lab wants the one in the manual: two double bonds, with 2 H on each end carbon.`, isomer: true};
   return {msg: ISOMER, isomer: true}; }
 const BONDRULE = 'Each atom usually makes this many bonds: C makes 4, N makes 3, O makes 2, and H and the halogens (F, Cl, Br, I) make 1. This is the same as the number of holes in each kit ball.';
 function checkLewis(g, Tg, f, VE){ const b = baseCheck(g, Tg, f, 'structure'); if (b) return b;
@@ -245,6 +250,8 @@ function checkLewis(g, Tg, f, VE){ const b = baseCheck(g, Tg, f, 'structure'); i
   return {ok: true}; }
 function checkFormula(raw, Tg){ const p = parseF(raw); if (p.msg) return {msg: p.msg, empty: !String(raw || '').trim()};
   const c = counts(Tg); if (sameCounts(p.m, c)) return {ok: true};
+  /* a typing slip (zero for the letter O, or a capital slip) is named and does not use a try (2026-12-02 student-eye review) */
+  const fix = parseF(String(raw).replace(/0/g, 'O')); if (/0/.test(String(raw)) && fix.m && sameCounts(fix.m, c)) return {msg: 'Almost: check your typing. Use the letter O for oxygen, not the number zero.', empty: true};
   const sameEls = Object.keys(p.m).sort().join() === Object.keys(c).sort().join();
   return {msg: sameEls ? 'You have the right elements. Count the balls of each color again.' : 'Check the colors: Table 1 (📋 References) shows which element each color is.'}; }
 
@@ -262,7 +269,7 @@ function opAdd(g, el, cfg, sel){ const have = counts(g)[el] || 0, max = cfg.lim[
   const h = cp(g); h.a.push({el, lp: 0}); const i = h.a.length - 1;
   if (sel != null && sel < g.a.length){ const r = opBond(h, sel, i, cfg);
     if (r.g) return {g: r.g, msg: `Added ${nm(r.g, i)}, bonded to ${nm(r.g, sel)}.`, keepSel: true};
-    return {g: h, msg: `Added ${nm(h, i)} on its own: ${r.msg}`, note: r.note, selNew: i}; }
+    return {g: h, msg: `Added ${nm(h, i)} on its own: ${r.msg}`, selNew: i}; }   /* no notebook note: the lab tried that bond, not the student (2026-12-02) */
   return {g: h, msg: `Added ${nm(h, i)}. It is selected: tap a ball to bond another atom to it.`, selNew: i}; }
 function opBond(g, i, j, cfg){ if (i === j) return {msg: ''};
   const bi = findB(g, i, j); if (bi >= 0) return opCycle(g, bi, cfg);
@@ -801,7 +808,7 @@ function ctxFor(id, mode){ const D = MOL[id] || null, U = /^u/.test(id) ? UT(+id
 /* the steps of one molecule */
 function molSteps(id){ const D = MOL[id], m = mol(id), X = aroundTxt(D);
   const ve = {txt: `Count the valence electrons in ${fm(D.f)}.`, done: L.cdone('ve_' + id), html: () => calcBox('ve_' + id)};
-  const view = {txt: 'Look at your model in 3-D. Turn it to see its shape from several sides.', done: !!m.seen, html: () => viewerHTML(id + '_v', m.g, {allowLP: D.part === 1, label: `3-D model of ${D.f}`, ci: D.c})
+  const view = {txt: 'Look at your model in 3-D. Turn it to see its shape from several sides.', done: !!m.seen, html: () => viewerHTML(id + '_v', m.g, {allowLP: D.part === 1, label: `3-D model of ${D.f}`, ci: ciIn(m.g, D)})
     + `<div class="btnrow"><button type="button" class="btn go" id="seenBtn">I have looked at its shape →</button></div>`};
   const geo = isGiven(id) ? {txt: 'Read the geometry the manual gives for this molecule.', done: !!m.given, html: () => `<div class="fld"><p style="margin:0">The manual fills these in for ${fm(D.f)}:</p><p style="margin:6px 0 0"><b>Electron group geometry:</b> ${D.given[0]}<br><b>Molecular geometry:</b> ${D.given[1]}</p></div><div class="btnrow"><button type="button" class="btn go" id="givenBtn">Got it →</button></div>`}
     : {txt: `Count the electron groups around ${esc(X)}, then name the electron group geometry and the molecular geometry around ${esc(X)}.`, done: geoDone(id), html: () => geoHTML(id)};
@@ -815,7 +822,7 @@ function molSteps(id){ const D = MOL[id], m = mol(id), X = aroundTxt(D);
 function geoHTML(id){ const D = MOL[id], m = mol(id), X = aroundTxt(D); let h = calcBox('gr_' + id);
   if (L.cdone('gr_' + id)) h += `<div class="fld">${choiceHTML('EG_' + id, GEOS, `Electron group geometry around ${X}`)}</div>`;
   if (CK('EG_' + id).ok) h += `<div class="fld">${choiceHTML('MG_' + id, GEOS, `Molecular geometry around ${X}`)}</div>`;
-  return h + viewerHTML(id + '_v', m.g, {allowLP: true, label: `3-D model of ${D.f}`, ci: D.c, reveal: CK('MG_' + id).ok ? vsepr(D.g, D.c).mg : null}); }
+  return h + viewerHTML(id + '_v', m.g, {allowLP: true, label: `3-D model of ${D.f}`, ci: ciIn(m.g, D), reveal: CK('MG_' + id).ok ? vsepr(D.g, D.c).mg : null}); }
 function builtHTML(id){ const D = MOL[id], g = mol(id).g, cc = conn(g), h = holesText(g);
   return `<div class="fld"><p style="margin:0 0 6px">Your Lewis structure as kit balls and connectors:</p>${drawSVG(g, 'model', {label: `Model of ${D.f} built from the Lewis structure`, max: 300})}
    <p class="tip" style="margin:6px 0 0">${plural(cc.short, 'short connector')} (single bonds) and ${plural(cc.long, 'long connector')} (${cc.long ? 'double and triple bonds' : 'none needed'}). Holes left: ${h.tot}${h.tot ? '' : ' ✓ every hole is filled'}.</p></div>
@@ -847,7 +854,7 @@ function pickerList(ids, cur){ let h = '', sec = '';
   return h + '</div>'; }
 function renderPart(el, part){ const ids = part === 1 ? P1 : P2, k = 'p' + part; let cur = S().cur[k]; if (!ids.includes(cur)) cur = S().cur[k] = ids.find(x => !molDone(x)) || ids[0];
   const head = part === 1 ? `<h2>🧩 Part 1: Lewis structure first</h2><p class="tip">For each molecule: count the valence electrons, draw the Lewis structure, build it with the kit, look at it in 3-D, then name its geometry.</p>`
-    : `<h2>🧩 Part 2: Build the model first</h2><p class="tip">Now build the model before you draw anything. The kit tells you when it is right: every hole filled. Then look at it in 3-D, count the valence electrons, add the lone pairs, and name its geometry.</p>`;
+    : `<h2>🧩 Part 2: Build the model first</h2><p class="tip">Now build the model before you draw anything. The kit tells you when it is right: every hole filled, with the atoms joined in the order the formula shows. Then look at it in 3-D, count the valence electrons, add the lone pairs, and name its geometry.</p>`;
   const all = part === 1 ? p1Done() : p2Done();
   el.innerHTML = head + pickerHTML(ids, cur) + molWork(cur) + (all ? fb(`✅ Part ${part} is done.`, 'good') + L.nextBtn(part === 1 ? 'p2' : 'unk', part === 1 ? 'Go to Part 2' : 'Go to the unknown models') : '');
   el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S().cur[k] = b.dataset.pick; save(); rer(); focusWork(); });

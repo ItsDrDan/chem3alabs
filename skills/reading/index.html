@@ -7,7 +7,7 @@
 .score{font-size:15px;font-weight:700}.inst{display:flex;align-items:center;gap:10px}.inst svg{flex:0 0 40px;width:40px;height:40px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;border-radius:10px;padding:3px}.inst{font-size:20px;font-weight:800;margin:0 0 4px}</style>
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -42,7 +42,7 @@ function renderPractice(el){ const T = L.S.tr; if (!T.cur) T.cur = newItem(); co
  $('rd').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); (T.answered ? $('nx') : $('chk')).click(); } };
  $('chk').onclick = () => { const raw = $('rd').value.trim(), r = L.readNum(raw); if (isNaN(r.v)){ $('msg').innerHTML = fb(r.msg, 'bad'); return; }
   const tol = k.minor * 0.34, ok = Math.abs(r.v - T.cur.v) <= tol, dOK = L.decs(r) === k.dec, ans = T.cur.v.toFixed(k.dec);
-  T.tried++; if (ok && dOK){ T.right++; T.streak++; T.msg = fb(`✅ ${esc(raw)} ${esc(k.unit)} is a good reading (about ${ans}).`, 'good'); }
+  T.tried++; if (ok && dOK){ T.right++; T.streak++; T.msg = fb(`✅ ${esc(r.clean)} ${esc(k.unit)} is a good reading (about ${ans}).`, 'good'); }
   else { T.streak = 0; const e = T.cur.eye || 0, par = e && Math.abs(r.v - L.apparent(o, e)) <= tol;
    T.msg = fb(!dOK && ok ? `Right value, but record <b>${k.dec} decimal place${k.dec === 1 ? '' : 's'}</b>: ${ans} ${esc(k.unit)}.` : par ? `That is how it looks with your eye <b>${L.eyeText(e, k.flat ? 'the top of the column' : 'the liquid')}</b> (parallax). With your eye level it reads about <b>${ans} ${esc(k.unit)}</b>.` : `This one reads about <b>${ans} ${esc(k.unit)}</b>. ${k.down ? 'Remember: buret numbers increase going down.' : 'Count the small lines up from the last numbered line.'}`, 'bad'); }
   T.answered = true; T.typed = raw; L.save(); L.render(); L.announce(T.msg); const nx = $('nx'); if (nx) nx.focus(); };

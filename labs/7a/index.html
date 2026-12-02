@@ -30,7 +30,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -394,7 +394,7 @@ const sfA = (k, n) => { const str = sfmt(CALC[k].want(), n), c = sfStr(str); ret
   CALC['m_' + k] = {lab: `Mass of solution, ${F} (g)`, want: () => mSol(k), dec: 2, sci: false,
     hints: () => ['Mass of solution = (mass of calorimeter and solution) − (mass of the empty calorimeter).', `${esc(R1(k).sol)} g − ${esc(S().p1.calRec)} g`],
     wrong: v => cl(v, +R1(k).sol) ? 'Subtract the mass of the empty calorimeter.' : cl(v, mSol(k) - +R1(k).sRec) ? 'The dissolved solid is part of the solution. Do not subtract it.' : null};
-  CALC['dT_' + k] = {lab: `Change in temperature, ${F} (°C)`, want: () => dT1(k), dec: 1, sci: false,
+  CALC['dT_' + k] = {lab: `Change in temperature, ${F} (°C)`, want: () => dT1(k), dec: 1, sci: false, neg: true,
     hints: () => ['ΔT = final temperature − initial temperature. Keep the sign.', `${esc(R1(k).tf)} °C − ${esc(R1(k).ti)} °C`], wrong: v => cl(v, -dT1(k)) ? 'Use final minus initial. Check the sign.' : null};
   CALC['q_' + k] = {lab: `Heat of solution, q solution, ${F} (J)`, want: () => L.use('m_' + k, mSol(k)) * C_W * L.use('dT_' + k, dT1(k)), sf: () => sfA('q_' + k, sfq1(k)),
     hints: () => ['q = m × c × ΔT, with c = 4.184 J/(g·°C). Keep the sign of ΔT.', `(${cvv('m_' + k)} g)(4.184 J/g·°C)(${cvv('dT_' + k)} °C). Round to the fewest significant figures of m and ΔT.`],
@@ -406,7 +406,7 @@ const sfA = (k, n) => { const str = sfmt(CALC[k].want(), n), c = sfStr(str); ret
     choiceHint: 'Not quite. Look at the sign of q<sub>reaction</sub>: positive means the process absorbed heat from the water.', hints: () => ['If the water got colder, the reaction took heat from it (endothermic). If the water got warmer, the reaction gave off heat (exothermic).']}; });
 Object.assign(CALC, {
   mw: {lab: 'Mass of H₂O (g)', want: mW, dec: 2, sci: false, hints: () => ['Mass of H₂O = (calorimeter + water) − (empty calorimeter, from Part 1).', `${esc(R2().wcw)} g − ${esc(S().p1.calRec)} g`], wrong: v => cl(v, +R2().wcw) ? 'Subtract the empty calorimeter.' : null},
-  dTw: {lab: 'Change in temperature of water (°C)', want: dT2, dec: 1, sci: false, hints: () => ['ΔT = T<sub>f</sub> − T<sub>i</sub>. The water cooled, so expect a negative number.', `${esc(R2().tf)} °C − ${esc(R2().ti)} °C`], wrong: v => cl(v, -dT2()) ? 'ΔT = final − initial. Check the sign.' : null},
+  dTw: {lab: 'Change in temperature of water (°C)', want: dT2, dec: 1, sci: false, neg: true, hints: () => ['ΔT = T<sub>f</sub> − T<sub>i</sub>. The water cooled, so expect a negative number.', `${esc(R2().tf)} °C − ${esc(R2().ti)} °C`], wrong: v => cl(v, -dT2()) ? 'ΔT = final − initial. Check the sign.' : null},
   qw: {lab: 'q water (kJ)', want: () => L.use('mw', mW()) * C_W * L.use('dTw', dT2()) / 1000, sf: () => sfA('qw', sfqw()),
     hints: () => ['q<sub>water</sub> = m × c × ΔT, using the mass of the water you started with. Then J ÷ 1000 = kJ.', `(${cvv('mw')} g)(4.184 J/g·°C)(${cvv('dTw')} °C) ÷ 1000 J/kJ`],
     wrong: v => { const w = CALC.qw.want(); return cl(v, w * 1000) ? 'Convert joules to kilojoules (÷ 1000).' : cl(v, -w) ? 'The water lost heat, so q<sub>water</sub> is negative.' : cl(v, (L.use('mw', mW()) + mI()) * C_W * dT2() / 1000) ? 'Use only the water you started with, not water + ice.' : null; }},
@@ -426,7 +426,7 @@ const benchDone = () => runDone(S().p1.cit) && runDone(S().p1.carb) && runDone(S
 const calcDone = () => benchDone() && L.calcAll(allKeys());
 function renderCalc(el){ const n = allKeys().filter(L.cdone).length, g = (title, keys) => `<div class="calcsec"><h3>${title}</h3><div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   const P1 = S().p1, d = k => `${esc(FORM[k])}: T<sub>i</sub> ${esc(R1(k).ti)} °C, T<sub>f</sub> ${esc(R1(k).tf)} °C, calorimeter and solution ${esc(R1(k).sol)} g`;
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own data. c = 4.184 J/(g·°C). Show work with units on paper and keep track of significant figures. <span class="pill">${n}/${allKeys().length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Use your own data. c = 4.184 J/(g·°C). Show work with units on paper and keep track of significant figures. Keep extra digits on values you use later. <span class="pill">${n}/${allKeys().length}</span></p>
    <h3>Part 1: Exothermic and endothermic changes</h3><p class="tip">Empty calorimeter: <b>${esc(P1.calRec)} g</b>.</p>
    ${g(d('cit'), K1('cit'))}${L.calcAll(K1('cit')) ? g(d('carb'), K1('carb')) : fb('Finish H₃C₆H₅O₇ to unlock Na₂CO₃ (done the same way).', 'info')}
    ${L.calcAll([...K1('cit'), ...K1('carb')]) ? `<h3>Part 2: Heat of fusion</h3><p class="tip">Calorimeter + water ${esc(R2().wcw)} g; T<sub>i</sub> ${esc(R2().ti)} °C; T<sub>f</sub> ${esc(R2().tf)} °C; calorimeter + water + ice ${esc(R2().fin)} g. ΔH<sub>fus</sub> (accepted) = 6.01 kJ/mol; H₂O = 18.02 g/mol.</p>${g('Water', ['mw', 'dTw', 'qw'])}${L.calcAll(['mw', 'dTw', 'qw']) ? g('Ice', ['mi', 'ni', 'qi']) : ''}${L.calcAll(['mw', 'dTw', 'qw', 'mi', 'ni', 'qi']) ? g('Was energy conserved?', ['sum', 'dH']) : ''}` : ''}
@@ -479,7 +479,7 @@ function causes2(){ const R = R2(), T = truth2(), out = [];
   return out; }
 /* compares sizes, not signed values: −1200 J against a true −1160 J is "3 % larger in size", not "−3 %" */
 const sizeDiff = (y, t) => { const d = (Math.abs(y) - Math.abs(t)) / Math.abs(t) * 100, r = Math.round(Math.abs(d));
-  return r === 0 ? 'within 1 % in size' : `${r} % ${d > 0 ? 'larger' : 'smaller'} in size`; };
+  return r === 0 ? 'within 1 % in size' : d > 200 ? `much larger in size (${Math.floor(Math.abs(y) / Math.abs(t))} times)` : `${r} % ${d > 0 ? 'larger' : 'smaller'} in size`; };
 function detHTML(){ const E = env(), v = S().calc.v, rows1 = ['cit', 'carb'].map(k => { const t = truth1(k), y = L.readNum(v['qr_' + k]).v; return `<tr><td>${FORM[k]}</td><td>${L.cv('qr_' + k)} J</td><td>${t.qrx.toFixed(0).replace(/^-/, '−')} J</td><td>${isFinite(y) ? sizeDiff(y, t.qrx) : '—'}</td></tr>`; }).join('');
   const T = truth2(), dh = L.readNum(v.dH).v, R = R2(), C = causes2();
   return `<h3>Part 1: the heat each solid really took in or gave off</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t"><tr><th><span class="sr">Measurement</span></th><th>Your q<sub>reaction</sub></th><th>True (from the solid that dissolved)</th><th>Difference</th></tr>${rows1}</table></div>
@@ -509,7 +509,7 @@ function techList(){ const P1 = S().p1, A = [P1.cit, P1.carb], R = R2(), out = [
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
-  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and answers are in, so here is what really happened on your bench.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and answers are in, so here is what really happened on your bench.</p>${detHTML()}<details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ================= report ================= */
 const cv = L.cv, SA = L.SA;

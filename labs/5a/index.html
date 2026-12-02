@@ -12,7 +12,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -70,7 +70,7 @@ const Tof = cool => 22 + 680 * Math.exp(-cool / 0.75);         /* °C after `coo
 function coolNow(){ const C = S().C; return C.cool + (C.pos === 'bal' && C.panAt ? (Date.now() - C.panAt) / 6000 : 0); }
 const tempNow = () => S().C.burner && S().C.pos === 'tri' ? 22 + 728 * (1 - Math.exp(-S().C.ht / 0.9)) : Tof(coolNow());
 const warmOff = T => -0.00035 * (T - 22);                       /* g: warm object makes the balance read light */
-function feel(T){ return T > 500 ? 'glowing faintly red' : T > 150 ? 'very hot: heat shimmer above it' : T > 60 ? 'hot: you feel the heat from 5 cm away' : T > 25 ? 'slightly warm' : 'room temperature'; }
+function feel(T){ return T > 500 ? 'is glowing faintly red' : T > 150 ? 'feels very hot: heat shimmer above it' : T > 60 ? 'feels hot: you feel the heat from 5 cm away' : T > 25 ? 'feels slightly warm' : 'feels room temperature'; }
 function lookOf(f){ return f > 0.99 ? 'white to light gray powder' : f > 0.97 ? 'light gray powder with a few dark specks' : f > 0.85 ? 'gray, with dark specks of unreacted metal' : 'dark gray, with shiny bits of metal'; }
 
 /* ---------------- balance ---------------- */
@@ -105,7 +105,7 @@ function tick(){ const s = S(), r = s.run; if (!r){ clearInterval(TIMER); return
 function runText(){ const r = S().run; return r ? `${LABEL[r.kind]}: <b>${mmss(r.done)}</b> of ${mmss(r.target)}` : ''; }
 function finishRun(kind, early){ const s = S(), A = s.A, B = s.B, C = s.C;
   if (kind === 'glow'){ A.st = 'toMesh'; L.say('The crucible glows faintly red. Any moisture or residue has burned off.', 'ok'); }
-  else if (kind === 'cool') L.say(`Cooling: ${mmss(C.cool)} on the mesh. It feels ${feel(tempNow())}.`, '');
+  else if (kind === 'cool') L.say(`Cooling: ${mmss(C.cool)} on the mesh. It ${feel(tempNow())}.`, '');
   else if (kind === 'ajar'){ B.st = 'lidOff'; L.say(C.lid === 'closed' ? 'Five minutes are up. The turnings look almost the same as before.' : 'Five minutes are up. The turnings are turning gray-white.', ''); }
   else if (kind === 'open'){ B.st = 'toMesh'; if (early){ B.early = true; note(`Stopped the strong heating after ${B.tO.toFixed(1)} minutes (the procedure says 15 minutes).`); }
     L.say(early ? `You turned off the heat at ${mmss(B.tO)}.` : 'Fifteen minutes of strong heating done.', early ? '' : 'ok'); }
@@ -164,7 +164,7 @@ function sceneSVG(){ const s = S(), A = s.A, B = s.B, C = s.C, e = s.env, r = s.
     if (r) o += `<rect x="326" y="54" width="${76 * clamp(r.done / r.target, 0, 1)}" height="2" fill="#7ef0b0"/>`; }
   KIT = null;
   const where = {tri: 'on the clay triangle', mesh: 'on the wire mesh', bal: 'on the balance', bench: 'on the bench'}[C.pos];
-  return `<svg viewBox="0 0 420 300" role="img" aria-label="Bench: ring stand with iron ring and clay triangle, Bunsen burner${C.burner ? ' (lit)' : ''}, wire mesh and analytical balance. The crucible is ${where}${B.xfer ? ', holding ' + lookOf(f) : ''}. It feels ${feel(T)}.${B.flare ? ' The magnesium is flaring with a bright white light.' : ''}">${K.defs()}${o}</svg>`; }
+  return `<svg viewBox="0 0 420 300" role="img" aria-label="Bench: ring stand with iron ring and clay triangle, Bunsen burner${C.burner ? ' (lit)' : ''}, wire mesh and analytical balance. The crucible is ${where}${B.xfer ? ', holding ' + lookOf(f) : ''}. It ${feel(T)}.${B.flare ? ' The magnesium is flaring with a bright white light.' : ''}">${K.defs()}${o}</svg>`; }
 
 /* hands-on: tap or drag things in the picture. Each one drives a button in the step panel (the keyboard and screen-reader path). */
 function handsOn(){ const C = S().C, onPan = !!(L.balanceState('ana') || {}).on;
@@ -188,7 +188,7 @@ function wireToMesh(next){ const C = S().C;
   on('tm', () => { C.burner = false; C.ht = 0; C.pos = 'mesh'; C.cool = 0; next(); L.say('On the wire mesh. Let it cool to room temperature (about 5 minutes).', ''); save(); L.render(); });
   on('tb', () => { note('Started to set the hot crucible on the bench top.'); L.say('A hot crucible scorches the counter (or paper). Set it on the wire mesh instead.', 'bad'); }); }
 function coolCtl(withLid){ const C = S().C, T = tempNow(), ready = T < 23.5;
-  return `<div class="panel"><h3>⏱️ Cooling on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${mmss(C.cool)}</b>. Hold your hand near it. It feels <b>${feel(T)}</b>.</p>
+  return `<div class="panel"><h3>⏱️ Cooling on the wire mesh</h3><p style="margin:0 0 6px">Time on the mesh: <b>${mmss(C.cool)}</b>. Hold your hand near it. It <b>${feel(T)}</b>.</p>
    <p class="tip judge">🧑‍🔬 <b>Your call.</b> Decide from what you see and feel, as you would in the lab.</p><div class="btnrow"><button class="btn" id="w1">Wait 1 minute</button><button class="btn" id="w5">Wait 5 minutes</button></div>
    <div class="grp">Carry it to the analytical balance</div><div class="btnrow"><button class="btn" id="ct">With crucible tongs</button><button class="btn" id="cf">With your fingers</button>${withLid ? '<button class="btn" id="cl">With the lid still on (tongs)</button>' : ''}</div></div>`; }
 function wireCool(after){ const C = S().C;
@@ -196,7 +196,7 @@ function wireCool(after){ const C = S().C;
   const carry = (how, lid) => { const T = tempNow();
     if (how === 'fingers' && T > 50){ L.say('Too hot to touch. Use the crucible tongs.', 'bad'); return; }
     if (how === 'fingers'){ C.oil += +rnd(0.0003, 0.0010).toFixed(5); note('Handled the crucible with bare fingers (skin oils add mass).'); }
-    C.lidOn = !!lid; C.pos = 'bal'; C.panAt = Date.now(); offPan(); after();
+    C.lidOn = !!lid; C.pos = 'bal'; C.panAt = Date.now(); offPan(); after(); if (T > 60) note('Put the crucible on the analytical balance while it was still hot.');
     L.say(T > 60 ? 'It is still hot. Hot objects should not go on an analytical balance.' : T > 25 ? 'It still feels slightly warm.' : how === 'fingers' ? 'You carried it in your fingers.' : 'Carried with tongs.', T > 60 ? 'warn' : ''); save(); L.render(); };
   on('ct', () => carry('tongs')); on('cf', () => carry('fingers')); on('cl', () => carry('tongs', true)); }
 function warmNote(parts, what){ if (parts.T > 24.2){ note(`${what}: the crucible was still warm on the balance.`); return ' The last digit kept going up while you wrote it down.'; } return ''; }
@@ -352,10 +352,10 @@ const CALC = {
     wrong: v => close(v, L.use('mMg', D().mMg) * MG) ? 'Divide by the molar mass. Do not multiply.' : close(v, L.use('mMg', D().mMg) / OX) ? 'Use the molar mass of Mg (24.31 g/mol).' : null},
   nO: {lab: 'Moles of O in the compound (mol)', want: () => D().nO, sf: () => two(sfNum(L.use('mO', D().mO))), hints: () => ['moles of O atoms = grams of O ÷ 16.00 g/mol.'],
     wrong: v => close(v, L.use('mO', D().mO) / 32.00) ? 'Count O atoms, not O₂ molecules. Use 16.00 g/mol.' : close(v, L.use('mO', D().mO) * OX) ? 'Divide by the molar mass. Do not multiply.' : null},
-  rMg: {lab: 'Mg (moles, not reduced)', want: () => D().rMg, sf: () => two(sfNum(L.use('mMg', D().mMg))), hints: () => ['Write the moles of Mg from above. Example: Mg 0.006243 O 0.006151.']},
-  rO: {lab: 'O (moles, not reduced)', want: () => D().rO, sf: () => two(sfNum(L.use('mO', D().mO))), hints: () => ['Write the moles of O from above.']},
-  sMg: {lab: 'Simplified: Mg', want: () => D().sMg, dec: 1, tolAbs: 0.051, sci: false, hints: () => ['Divide both mole numbers by the smaller one.', 'Report each to 1 decimal place, like the example Mg 1.0 O 1.0.']},
-  sO: {lab: 'Simplified: O', want: () => D().sO, dec: 1, tolAbs: 0.051, sci: false, hints: () => ['Divide the moles of O by the smaller of the two mole numbers.', 'Report it to 1 decimal place.']},
+  rMg: {lab: 'Mg (moles, not reduced): copy your moles of Mg', want: () => D().rMg, sf: () => two(sfNum(L.use('mMg', D().mMg))), hints: () => ['Write the moles of Mg from above. Example: Mg 0.006243 O 0.006151.']},
+  rO: {lab: 'O (moles, not reduced): copy your moles of O', want: () => D().rO, sf: () => two(sfNum(L.use('mO', D().mO))), hints: () => ['Write the moles of O from above.']},
+  sMg: {lab: 'Simplified: Mg, to 1 decimal place (like 1.0)', want: () => D().sMg, dec: 1, tolAbs: 0.051, sci: false, hints: () => ['Divide both mole numbers by the smaller one.', 'Report each to 1 decimal place, like the example Mg 1.0 O 1.0.']},
+  sO: {lab: 'Simplified: O, to 1 decimal place', want: () => D().sO, dec: 1, tolAbs: 0.051, sci: false, hints: () => ['Divide the moles of O by the smaller of the two mole numbers.', 'Report it to 1 decimal place.']},
   form: {lab: 'Empirical formula of magnesium oxide', choice: FORMULAS, want: () => D().form, choiceHint: 'Not quite. Which formula has the whole-number Mg : O ratio closest to your simplified ratio?', hints: () => ['Look at your simplified ratio. Round to the nearest simple whole-number ratio.', 'Mg 1 : O 1 is MgO. Mg 1 : O 2 is MgO₂. Mg 2 : O 1 is Mg₂O.']},
   pMg: {lab: '% Mg in your product', want: () => D().pMg, sf: () => [Math.min(sfNum(L.use('mMg', D().mMg)), sfNum(L.use('mOx', D().mOx)))], /* a final result: no extra digit (4-sf masses give 4 sf) */ hints: () => ['Use your data, not the formula.', '% Mg = mass of Mg ÷ mass of compound × 100.'], wrong: v => close(v, L.use('mMg', D().mMg) / L.use('mO', D().mO) * 100) ? 'Divide by the mass of the whole compound, not the oxygen.' : null},
   pO: {lab: '% O in your product', want: () => D().pO, sf: () => two(Math.min(sfNum(L.use('mO', D().mO)), sfNum(L.use('mOx', D().mOx)))), hints: () => ['% O = mass of O ÷ mass of compound × 100.', 'Check: % Mg + % O should be 100 %.']},
@@ -401,23 +401,23 @@ function techNotes(){ const s = S(), n = s.notes, B = s.B, out = [], has = re =>
   if (B.stirred) out.push('<b>Broke up the ash:</b> metal inside the crust could react. A tiny bit of powder stayed on the rod.');
   return out; }
 function techList(){ const s = S(), n = s.notes, A = s.A, B = s.B, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), no = re => !n.some(t => re.test(t));
-  chk(!A.wet, 'Kept the crucible dry while cleaning', 'Rinsed the crucible with water');
+  chk(no(/Rinsed the crucible/), 'Kept the crucible dry while cleaning', 'Rinsed the crucible with water');   /* same rule as Lab detective's list (2026-12-02) */
   chk(!B.closed, 'Lid slightly open for the first 5 minutes', 'Lid on tight for the first 5 minutes');
   chk(no(/Stopped the strong heating|Stopped reheat/), 'Heated for the full times (15 minutes, then 10-minute reheats)', 'Turned off the heat early at least once');
   chk(!(B.s > 0), 'No MgO smoke lost during a flare', 'Some MgO escaped as smoke during a flare');
   chk(no(/Looked directly/), 'Looked away from the flares', 'Looked straight at a flare');
   chk(no(/bare fingers/), 'Moved the crucible with tongs', 'Touched the crucible with bare fingers');
-  chk(no(/still warm/), 'Weighed at room temperature', 'Weighed the crucible while it was still warm');
+  chk(no(/still warm|while it was still hot/), 'Weighed at room temperature', 'Put the crucible on the balance while it was still warm');
   chk(no(/not zeroed/), 'Zeroed the balance before each weighing', 'Weighed at least once without zeroing the balance');
   chk(B.weighs.length >= 2 && agree(B.weighs), 'Last two weighings agreed within 0.001 g', 'Last two weighings did not agree within 0.001 g');
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
-  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and post-lab are done. Here are the hidden true values for your bench, next to your own data.</p>${detective()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and post-lab are done. Here are the hidden true values for your bench, next to your own data.</p>${detective()}<details class="panel" open><summary><b>${L.techTitle()}</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 function renderCalc(el){ const n = KEYS.filter(L.cdone).length;
   const g = (title, keys, extra) => `<div class="calcsec"><h3>${title}</h3>${extra || ''}<div class="cgrid">${keys.map(k => L.cInput(k)).join('')}</div></div>`;
   const m = L.calcAll(['mMg', 'mOx', 'mO']), mol = m && L.calcAll(['nMg', 'nO']), rat = mol && L.calcAll(['rMg', 'rO']), simp = rat && L.calcAll(['sMg', 'sO', 'form']);
-  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Show your work. Watch your significant figures. Keep extra digits on values you use later. Mg 24.31 g/mol, O 16.00 g/mol. <span class="pill">${n}/${KEYS.length}</span></p>
+  el.innerHTML = `<h2>🧮 Calculations</h2><p class="tip">Show your work. Watch your significant figures. Keep extra digits on values you use later. Mg 24.31 g/mol, O 16.00 g/mol. <span class="pill">${n}/${KEYS.length}</span></p>${notebook()}
    ${g('Calculated masses', ['mMg', 'mOx', 'mO'])}
    ${m ? g('Moles', ['nMg', 'nO']) : fb('Finish the masses first.', 'info')}
    ${mol ? g('Mole ratio without reducing', ['rMg', 'rO']) : ''}
@@ -444,8 +444,8 @@ function renderPost(el){ const p = S().P, nm = EL[p.el][0]; CALC.qform.choice = 
    ${g('Mass percent composition', ['qpX', 'qpO'])}${L.calcAll(['qpX', 'qpO']) ? g('Moles of each element', ['qnX', 'qnO']) : ''}${L.calcAll(['qnX', 'qnO']) ? g('Formula and name', ['qform', 'qname']) : ''}
    <h3>Written questions</h3>${L.discHTML(Q)}
    <p class="tip">💡 Report what you really observed. Real data have errors. An honest result with a note about what went wrong is always better than data changed to look “right”.</p>
-   <div id="qNext">${postDone() ? fb('✅ Post-lab done.', 'good') + L.nextBtn('report', 'Make my report') : ''}</div>`;
-  L.wireCalc(el); L.wireDisc(el, Q, () => { $('qNext').innerHTML = postDone() ? fb('✅ Post-lab done.', 'good') + L.nextBtn('report', 'Make my report') : ''; L.wireGo($('qNext')); }); }
+   <div id="qNext">${postDone() ? fb('✅ Post-lab done.', 'good') + L.nextBtn('det', 'See what really happened') : ''}</div>`;
+  L.wireCalc(el); L.wireDisc(el, Q, () => { $('qNext').innerHTML = postDone() ? fb('✅ Post-lab done.', 'good') + L.nextBtn('det', 'See what really happened') : ''; L.wireGo($('qNext')); }); }
 
 /* ---------------- report ---------------- */
 const cv = L.cv, SA = L.SA;

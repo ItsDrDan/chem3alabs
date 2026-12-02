@@ -28,7 +28,7 @@ table.ctab td,table.ctab th{text-align:center;min-width:44px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=24"></script>
+<script src="../../shared/lab.js?v=26"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -481,7 +481,7 @@ const CALC = {
     wrong: v => { const d = DV(), cu = L.use('cuR', d.cu), sr = L.use('sR', d.sR); return near(v, sr / cu) ? 'That is sulfur ÷ copper. The manual asks for copper ÷ sulfur.' : near(v, cu / L.use('s0', d.s0)) ? 'Use the sulfur that reacted, not all of the sulfur you added.' : near(v, cu / L.use('comp', d.comp)) ? 'Divide by the sulfur that reacted, not the whole compound.' : null; }},
   avg: {lab: 'Average mass ratio of the class, excluding yours', want: () => DV().avg, dec: 2, sci: false, hints: () => ['Add the 13 ratios from Groups A to M and divide by 13.', 'Leave your own ratio out of the average.'],
     wrong: v => { const d = DV(), n2 = (a, b) => Math.abs(a - b) <= 0.006; return n2(v, (d.sum + d.own) / 14) ? 'That average includes your own ratio. Use only the 13 other groups.' : n2(v, d.sum / 14) || n2(v, d.sum / 12) ? 'There are 13 other groups: divide by 13.' : null; }},
-  pd: {lab: '% difference from the class average', want: () => DV().pd, sci: false,
+  pd: {lab: '% difference from the class average', want: () => DV().pd, sci: false, neg: true,
     sf: () => Math.abs(DV().pd) < 1e-9 ? [] : [2, 3, 4].filter(n => n <= Math.max(2, rsf())), /* like the ratio: its sig figs (2 to 4 accepted) */
     hints: () => { const d = DV(); return ['% difference = (your ratio − class average) ÷ class average × 100.', `= (${esc(S().calc.v.ratio || '')} − ${esc(S().calc.v.avg || '')}) ÷ ${esc(S().calc.v.avg || '')} × 100. A negative answer means yours is below the average.`, `Round it like your ratio: ${Math.max(2, rsf())} significant figures (2 to ${Math.max(2, rsf())} are accepted).`]; },
     wrong: v => { const d = DV(); return Math.abs(d.pd) > 0.2 && Math.abs(v + d.pd) < 0.15 ? 'Subtract the class average from your ratio (yours − average), and keep the sign.' : Math.abs(v - (d.own - d.av) / d.own * 100) < 0.05 ? 'Divide by the class average, not by your own ratio.' : Math.abs(d.pd) > 0.2 && Math.abs(v - d.pd / 100) < 0.0015 ? 'Multiply by 100 to make it a percent.' : null; }}};
