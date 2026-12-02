@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Run ten test-tube reactions, record what you see, classify each reaction two ways, and write its molecular, complete ionic and net ionic equations.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=20"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -46,7 +46,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=22"></script>
+<script src="../../shared/lab.js?v=23"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -624,7 +624,7 @@ function renderRx(el){ const id = S().cur;
    <div class="bench"><div class="scene" id="scn">${scene(id, r)}</div><div class="ctl">${ctl}</div></div>
    ${benchDone(id) ? notebookHTML(id) : `<p class="tip">📓 Your notebook for this station opens when the bench steps are done.</p>`}
    ${stDone(id) ? fb(`✅ Station ${D.n} is done.`, 'good') + `<div class="btnrow">${nx ? `<button class="btn primary go" id="nxt">Next: Station ${RX[nx].n} →</button>` : `<button class="btn primary go" data-go="clean">All ten stations done: go to clean-up →</button>`}<button class="btn" id="back2">← All stations</button></div>` : ''}`;
-  on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); $('station').scrollIntoView(); });
+  on('back', toPick); on('back2', toPick); on('nxt', () => { S().cur = nx; L.say(''); save(); L.render(); const c = $('station'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView(); if (window.ddFrame && ddFrame.honored) ddFrame.top(); });   /* in a Canvas frame a plain scrollIntoView would move the Canvas page */
   /* hands-on: tap the tube (or hold the burner in Station 5) instead of the buttons; the buttons stay for keyboard and screen readers */
   L.scene($('scn'), [{box: id === 's5' ? [120, 60, 70, 150] : [TX - 10, TT - 14, TW + 20, TB - TT + 18], label: 'Test tube', below: true, tap: Array.from({length: 8}, (_, i) => '#op' + i)}].concat(id === 's5' ? [{box: [182, 196, 46, 66], label: 'Burner flame', below: true, hold: '#hHeat'}] : []));
   if (cur){ (cur.opts || []).forEach((o, i) => on('op' + i, () => { if (o.anim) addAnim(id, o.l); o.f(r); save(); rer(); })); if (cur.wire) cur.wire(r); }

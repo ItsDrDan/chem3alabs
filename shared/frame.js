@@ -89,7 +89,11 @@ window.ddFrame = {honored: false, top: function () {}};
   }
   function placeDialog(d) {
     if (!d.open) return;
-    d.style.top = anchorY(Math.min(640, pageHeight())) + 'px';
+    // Top edge a little above the tap, not centered on it: the frame cannot see the Canvas window, and Safari/WebKit
+    // (the iPhone and iPad Canvas app) does not scroll the Canvas page for scrollIntoView below, so a centered 640 px
+    // dialog opened from the upper half of the screen put its title and ✕ above the screen.
+    var box = Math.min(640, pageHeight()), y = pointerSeen ? lastY : 0;
+    d.style.top = Math.max(0, Math.min(y - 80, pageHeight() - box)) + 'px';
     try { d.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   }
   function placeCanvas() {

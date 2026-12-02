@@ -4,7 +4,7 @@
 <meta name="description" content="Interactive simulations of every CHEM 3A lab at Fresno City College, for make-ups and practice. Students collect their own data, do the calculations, and print a lab report. Free and openly licensed (CC BY 4.0).">
 <meta name="author" content="Daniel Kwasniewski">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="shared/lab.css?v=20"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="shared/lab.css?v=21"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
 <script src="shared/art.js?v=7"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
@@ -153,5 +153,5 @@ document.getElementById('heroArt').innerHTML = heroSVG();
 document.getElementById('nLabs').textContent = LABS.length; document.getElementById('nSims').textContent = LABS.filter(L => L.sim).length;
 document.getElementById('skillGrid').innerHTML = SKILLS.map(([i, t, d, u]) => `<a class="skill" href="${u}"><span class="ic" aria-hidden="true">${Art.icon(i)}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('');
 </script>
-<script src="shared/frame.js?v=1"></script><!-- keeps the Canvas iframe the right height -->
+<script src="shared/frame.js?v=2"></script><!-- keeps the Canvas iframe the right height -->
 </body></html>

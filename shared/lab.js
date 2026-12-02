@@ -695,7 +695,7 @@ function reportStation(el){ const R = CFG.report, to = reportTo(); statTech();
 /* ---------------- start ---------------- */
 /* keeps a Canvas iframe the right height */
 function canvasResize(){ if (window.parent === window || window.ddFrame) return;
-  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=1'); document.head.appendChild(sc); }
+  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=2'); document.head.appendChild(sc); }
 /* first-time tour (games/brand/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
    No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
 function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];

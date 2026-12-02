@@ -147,7 +147,7 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 /* ---------- print ---------- */
 #report{display:none}
 @media print{body{background:#fff}.topbar,.wrap>*:not(#report),footer.site,.toast{display:none!important}#report{display:block!important;font-size:12px}
- #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:11px}
+ #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:12px}#report small{font-size:11.5px}
  #report section{break-inside:auto}#report tr,#report figure,#report svg,#report img{break-inside:avoid;page-break-inside:avoid}
  #report h1,#report h2,#report h3{break-after:avoid;page-break-after:avoid}#report thead{display:table-header-group}
  /* a header row never sits alone at a page bottom; short tables, lists and boxes stay whole */
@@ -214,7 +214,7 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 label.motion{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px;margin:4px 0 0}label.motion input{width:20px;height:20px}
 /* the "Stop moving pictures" switch does what the device reduced-motion setting does */
 html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
-#report .lic{font-size:9.5px;color:#555;margin:10px 0 0;border-top:1px solid #bbb;padding-top:3px;break-before:avoid;page-break-before:avoid}
+#report .lic{font-size:11px;color:#555;margin:10px 0 0;border-top:1px solid #bbb;padding-top:3px;break-before:avoid;page-break-before:avoid}
 /* phones and narrow windows: controls first, the picture stays on screen at the bottom while you tap (his rule: controls above the picture) */
 @media(max-width:900px){
  .bench{display:flex;flex-direction:column;gap:10px}
