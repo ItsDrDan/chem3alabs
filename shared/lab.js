@@ -77,7 +77,7 @@ const prettyNum = raw => { const p = sciParts(raw), neg = t => esc(String(t).tri
   return p && p.e ? `${neg(p.m)} × 10<sup>${esc(supE(p.e))}</sup>` : neg(raw || ''); };
 
 /* ---------------- state ---------------- */
-const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], sent: null, notes: [], desc: {}, obs: null});
+const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], ansHint: [], sent: null, notes: [], desc: {}, obs: null});
 const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
 function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.key) || 'null'); } catch (e) {}
   S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
@@ -200,13 +200,14 @@ function tidy(){ const st = $('station'); if (!st) return; benchLayout(st);
   document.querySelectorAll('#station button.go, #dlgBody button.go').forEach(b => { if (!b.querySelector(':scope > .sugg')) b.insertAdjacentHTML('beforeend', '<span class="sr sugg"> (suggested)</span>'); });
   document.querySelectorAll('#station button.desc[data-desc]:not([data-dw]), #dlgBody button.desc[data-desc]:not([data-dw])').forEach(b => { b.dataset.dw = '1'; if (!b.onclick && CFG.describe && CFG.describe[b.dataset.desc]) b.onclick = () => { const t = CFG.describe[b.dataset.desc](); say('🗣 ' + t, 'info'); described(b.dataset.desc, t); }; });
   refocus(); }
-/* Phones (≤900 px): the picture and the status line #obs sit together in one sticky box at the bottom of the screen, so the result of a
-   tap is always in view (the CHEM 1A pattern). Controls come first. On wider screens the bench is put back the way the lab drew it. */
+/* Phones (≤900 px): controls come first, then the status line #obs, then the picture, in one box that scrolls with the page (not pinned
+   since 2026-12-02: a pinned picture covered controls). The status line sits right under the controls so a tap's result is next to the
+   button. On wider screens the bench is put back the way the lab drew it. */
 const PHONE = window.matchMedia ? matchMedia('(max-width:900px)') : {matches: false, addEventListener(){}};
 function benchLayout(st){ st.querySelectorAll('.bench').forEach(b => { let col = b.querySelector(':scope>.scenecol');
   const sc = col ? col.querySelector(':scope>.scene') : b.querySelector(':scope>.scene'), ctl = b.querySelector(':scope>.ctl'); if (!sc || !ctl) return;
   if (PHONE.matches){ if (!col){ col = document.createElement('div'); col.className = 'scenecol'; sc.before(col); col.appendChild(sc); }
-    const nu = ctl.querySelector('#obs'); if (nu){ col.querySelectorAll('#obs').forEach(x => x.remove()); col.appendChild(nu); } }
+    const nu = ctl.querySelector('#obs'); if (nu){ col.querySelectorAll('#obs').forEach(x => x.remove()); col.prepend(nu); } }
   else if (col){ const o = col.querySelector('#obs'); col.before(sc); if (o && !ctl.querySelector('#obs')) ctl.appendChild(o); col.remove(); } }); }
 PHONE.addEventListener('change', () => tidySoon());
 let TIDY = 0; const tidySoon = () => { if (TIDY) return; TIDY = requestAnimationFrame(() => { TIDY = 0; tidy(); }); };
@@ -313,8 +314,26 @@ function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(
 function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
   return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + (/[.?!]$/.test(q.t) ? ' ' : '. ') : ''}</b>${q.q} <small class="tip">(pasting is off)</small></label><textarea id="ans${i}">${esc(a)}</textarea>
   <ul class="ideas" id="ideas${i}">${ideasHTML(q, a)}</ul>
-  <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qfb${i}"></div></div>`; }).join(''); }
-const ideasHTML = (q, a) => q.ideas.map(([l, re]) => `<li>${re.test(a) ? '✅' : '⬜'} ${l}</li>`).join('') + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : '');
+  <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qfb${i}">${qHintHTML(i, q)}</div></div>`; }).join(''); }
+/* 2026-12-02 (his call: "try not to give away answers if possible only hints if needed"): the idea list never names an idea the student
+   has not written. Before typing it only says how many ideas the answer should cover. While typing, a covered idea shows "✅ <idea>"
+   (it is already in their words) and each missing one shows "⬜ One more idea to find". The 💡 Hint button names the next missing idea,
+   one per tap, without the part in parentheses (that part can hold a value). Reveals are saved (S.ansHint) and the report says how many. */
+const nIdeas = n => `${n} key idea${n === 1 ? '' : 's'}`;
+const ideasHTML = (q, a) => { const n = q.ideas.length, got = q.ideas.map(([, re]) => re.test(a)), k = got.filter(Boolean).length;
+  return `<li class="ihead">Your answer should cover ${nIdeas(n)}${String(a || '').trim() ? `: ${k} found so far.` : '.'}</li>`
+    + (String(a || '').trim() ? q.ideas.map(([l], j) => `<li>${got[j] ? '✅ ' + l : '⬜ One more idea to find'}</li>`).join('') : '')
+    + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : ''); };
+const hintName = l => String(l).replace(/<[^>]+>/g, '').replace(/\s*\([^)]*\)/g, '').trim();
+const qHints = i => (S.ansHint = S.ansHint || [], S.ansHint[i] = Array.isArray(S.ansHint[i]) ? S.ansHint[i] : []);
+function qHintHTML(i, q, extra){ const R = (Array.isArray((S.ansHint || [])[i]) ? S.ansHint[i] : []).filter(j => q.ideas[j]);
+  if (!R.length && !extra) return '';
+  return `<div class="hintbox">${q.hint ? q.hint + '<br>' : ''}${R.map(j => `💡 Think about: ${esc(hintName(q.ideas[j][0]))}`).join('<br>')}${extra ? (R.length || q.hint ? '<br>' : '') + extra : ''}</div>`; }
+/* one tap: name the next idea that is neither in the answer nor named yet */
+function qHintTap(i, q){ const R = qHints(i), a = S.ans[i] || ''; const j = q.ideas.findIndex(([, re], j) => !R.includes(j) && !re.test(a));
+  if (j < 0) return qHintHTML(i, q, '<small>Every key idea is already in your answer or named here.</small>');
+  R.push(j); save(); const left = q.ideas.some(([, re], m) => !R.includes(m) && !re.test(a));
+  return qHintHTML(i, q, left ? '<small>Tap 💡 again for another idea.</small>' : ''); }
 const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
 const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
 const sampleNote = (i, q, hits) => sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`;
@@ -325,7 +344,7 @@ function wireDisc(root, Q, onChange){ if (TEST) AQ = Q;
       const was = !!$('qs' + i).firstElementChild;
       $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav();
       if (!was && $('qs' + i).firstElementChild) announce('👀 Sample answer is open now.'); }; });
-  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const h = `<div class="hintbox">${Q[b.dataset.qh].hint}</div>`; $('qfb' + b.dataset.qh).innerHTML = h; announce(h); });
+  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, h = qHintTap(i, Q[i]); $('qfb' + i).innerHTML = h; announce(h); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
     const h = fb('<b>Sample answer.</b> Read it, then write your own version. Your report says you viewed it, and flags answers that match it.<br>' + esc(Q[i].sample), 'info');
     $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false">' + h + '</div>'; announce(h); }); }
@@ -661,7 +680,8 @@ const SA = k => S.calc.as[k] ? ' <i>(shown)</i>' : '';
 /* Lab detective's technique panel title: "Technique summary: 6 of 13" (a ✅ in the title read as "all good" at 2 of 12) */
 const techTitle = () => { let T = null; try { T = typeof window.techList === 'function' ? window.techList() : null; } catch (e) {} return Array.isArray(T) && T.length ? `Technique summary: ${T.filter(x => x && x[0]).length} of ${T.length}` : 'Technique summary'; };
 const cv = k => prettyNum(cleanTxt(S.calc.v[k]));
-function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
+const hintUse = i => { const n = Array.isArray((S.ansHint || [])[i]) ? S.ansHint[i].length : 0; return n ? ` <i>(${n} idea hint${n > 1 ? 's' : ''} used)</i>` : ''; };
+function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}${hintUse(i)}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
 /* ---------------- make-up links ----------------
    The labs are open for practice. The report PDFs (and the send-a-copy button) open only with a make-up link from the instructor:
    labs/<id>/?makeup=<payload>.<signature>, payload = base64url JSON {l: lab id, n: student name, x: last day YYYY-MM-DD}.

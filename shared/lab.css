@@ -122,7 +122,7 @@ table.t td.x{text-decoration:line-through;color:#8a97a3}
 /* ---------- questions ---------- */
 .qbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
 textarea{width:100%;min-height:120px;border:1px solid #9fb2c2;border-radius:10px;padding:10px;font-size:16px;resize:vertical;background:#fff}
-.ideas{list-style:none;padding:0;margin:8px 0;font-size:14.5px}.ideas li{padding:2px 0}
+.ideas{list-style:none;padding:0;margin:8px 0;font-size:14.5px}.ideas li{padding:2px 0}.ideas li.ihead{font-weight:700}
 .nocopy,.nocopy *{-webkit-user-select:text;user-select:text}/* selectable so select-to-speak works; the copy event is still blocked */
 /* ---------- dialog + toast ---------- */
 dialog{border:0;border-radius:16px;padding:16px 18px;width:min(560px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0005;color:var(--ink)}
@@ -217,14 +217,16 @@ label.motion{display:flex;gap:8px;align-items:center;min-height:44px;font-size:1
 /* the "Stop moving pictures" switch does what the device reduced-motion setting does */
 html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
 #report .lic{font-size:11px;color:#555;margin:10px 0 0;border-top:1px solid #bbb;padding-top:3px;break-before:avoid;page-break-before:avoid}
-/* phones and narrow windows: controls first, the picture stays on screen at the bottom while you tap (his rule: controls above the picture) */
+/* phones and narrow windows: controls first, then the status line and the picture (his rule: controls above the picture).
+   2026-12-02 (his call): the picture is NOT pinned on phones any more. Pinned, it covered controls; it now scrolls with the page and
+   can be bigger. Wider screens keep their sticky picture (the min-width:901px rule above). */
 @media(max-width:900px){
  .bench{display:flex;flex-direction:column;gap:10px}
  .bench>.ctl{order:-1}
- .bench>.scene,.bench>.scenecol{position:sticky;bottom:0;z-index:4;align-self:stretch;box-shadow:0 -10px 16px -8px #0005;border-radius:14px 14px 10px 10px}
- .bench>.scene svg,.bench>.scenecol>.scene svg{max-height:30vh}
- .bench>.scenecol{background:var(--card);padding-top:6px}.bench>.scenecol>.scene{box-shadow:none}
- .bench>.scenecol>.obs{margin:6px 0 0;padding:7px 12px;font-size:14.5px;line-height:1.35}
+ .bench>.scene,.bench>.scenecol{position:relative;align-self:stretch;border-radius:14px}
+ .bench>.scene svg,.bench>.scenecol>.scene svg{max-height:55vh}
+ .bench>.scenecol{background:var(--card)}
+ .bench>.scenecol>.obs{margin:0 0 6px;padding:7px 12px;font-size:14.5px;line-height:1.35}
  #station{overflow:clip;min-width:0}
 }
 /* forced colors (Windows High Contrast): keep the current tab and step visible */

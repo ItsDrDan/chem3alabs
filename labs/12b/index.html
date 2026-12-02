@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="You standardize a sodium hydroxide solution with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=23"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -22,14 +22,12 @@
 .live{font-weight:700;margin:6px 0 0}
 .curve{display:block;width:100%;max-width:420px;margin:6px auto;background:#fff;border-radius:10px;border:1px solid var(--line)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0003}
-/* titration bench: the drip controls sit in one compact group right above the sticky flask picture (phones, shared lab.css) */
+/* titration bench: the drip controls sit in one compact group right above the flask picture (phones, shared lab.css) */
 .drip{border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin:4px 0 6px;background:#f8fafc}
 .drip .dbtn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 0}
 .drip .dbtn .btn{min-height:44px;padding:6px 4px;font-size:14px;line-height:1.15}
 .vrow{display:flex;gap:8px;align-items:center;justify-content:space-between}.vrow .btn{flex:0 0 auto;min-height:44px}
 .added{font-weight:600;color:var(--muted);font-size:13.5px;margin:0}
-/* phones: the flask picture is sticky at the bottom, so anything scrolled into view (focus, find) stops above it */
-@media(max-width:900px){html{scroll-padding-bottom:calc(30vh + 30px)}}
 .valve{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:2px 0 0}.valve small{font-weight:700;color:var(--muted);font-size:12.5px}
 .valve input{width:100%;height:44px;accent-color:var(--teal)}.vtx{font-weight:800;margin:0}
 .swirlg{transform-box:fill-box;transform-origin:50% 100%;animation:swirl .9s ease-in-out infinite alternate}@keyframes swirl{from{transform:rotate(-2.6deg) translateX(-2px)}to{transform:rotate(2.6deg) translateX(2px)}}
@@ -38,7 +36,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=27"></script>
+<script src="../../shared/lab.js?v=28"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -327,15 +325,16 @@ function wirePip(t){ const P2 = S().p2, pp = t.pip, E = env();
 function flaskWords(t){ const lk = shown(t), b = bur();
   return `The flask on ${t.white ? 'white paper' : 'the bench'}: the solution looks ${lk}.${t.flashD && !(look(t).k > 0) && t.ind ? ` The last pink flash lasted about ${Math.max(0.5, Math.round(t.flashD * 2) / 2)} s.` : ''} ${t.added ? soFar(t.added) + '.' : 'No NaOH added yet.'} Buret: ${levelWords(b.R)}`; }
 function titrCtl(t){ if (t.ranOut) return fb('The NaOH went below the 25-mL mark, where the buret has no scale. You cannot know how much went in, so this trial has to be redone.', 'bad') + `<div class="btnrow"><button class="btn go" id="redoT">Redo this trial</button></div>`;
-  return `<div class="drip" role="group" aria-labelledby="dripH" id="drip"><div class="grp" id="dripH" style="margin-top:0">Drip: turn the stopcock, or press and hold</div>
+  /* 2026-12-02: the drip group comes last, so on phones (picture no longer pinned) it sits right above the status line and the flask */
+  return `<div class="btnrow"><button class="btn tog" id="swT" aria-pressed="${t.swirl}">${t.swirl ? '🔄 Swirling: on' : '🔄 Swirling: off'}</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 15 s</button></div>
+   <div class="btnrow"><button class="btn" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button>${L.descBtn('flask', 'Describe the flask in words')}</div>
+   <div class="btnrow"><button class="btn" id="redoT" style="flex:0 1 auto">Redo this trial</button></div>
+   <p class="tip">Keyboard: focus a Hold button and hold Space. A tap on Hold is a short burst. Near the end, use 1 drop or ½ drop and watch how long the pink lasts.</p>
+   <div class="drip" role="group" aria-labelledby="dripH" id="drip"><div class="grp" id="dripH" style="margin-top:0">Drip: turn the stopcock, or press and hold</div>
    <div class="valve"><small aria-hidden="true">Closed</small><input type="range" id="valve" min="0" max="100" step="1" value="${VALVE}" aria-label="Stopcock: how far it is turned open" aria-valuetext="${esc(vText(VALVE))}"><small aria-hidden="true">Wide open</small></div>
    <div class="vrow"><p class="vtx" id="vtx">${esc(vText(VALVE))}</p><button class="btn" id="vClose" ${VALVE > 0 ? '' : 'disabled'}>Close</button></div>
    <div class="dbtn"><button class="btn hold" id="hF" aria-pressed="false">Hold: fast</button><button class="btn hold" id="hS" aria-pressed="false">Hold: drops</button><button class="btn" id="d1">1 drop</button><button class="btn" id="dH">½ drop</button></div>
-   <p class="added" id="live">${t.added ? soFar(t.added) : 'No NaOH added yet.'}</p></div>
-   <div class="btnrow"><button class="btn tog" id="swT" aria-pressed="${t.swirl}">${t.swirl ? '🔄 Swirling: on' : '🔄 Swirling: off'}</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 15 s</button></div>
-   <div class="btnrow"><button class="btn" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button>${L.descBtn('flask', 'Describe the flask in words')}</div>
-   <p class="tip">Keyboard: focus a Hold button and hold Space. A tap on Hold is a short burst. Near the end, use 1 drop or ½ drop and watch how long the pink lasts.</p>
-   <div class="btnrow"><button class="btn" id="redoT" style="flex:0 1 auto">Redo this trial</button></div>`; }
+   <p class="added" id="live">${t.added ? soFar(t.added) : 'No NaOH added yet.'}</p></div>`; }
 const soFar = v => v < 0.25 ? 'Added so far: a few drops' : 'Added so far: about ' + about(v) + ' mL';
 function live(t){ const lv = $('live'); if (lv) lv.textContent = t.added ? soFar(t.added) : 'No NaOH added yet.'; redraw('flask', t); }
 const addNaOH = (t, dv) => { t.added += dv; t.mol += dv * t.c / 1000; };
@@ -401,15 +400,18 @@ function wireEnd(t){ if (t.ph !== 'end') return;
     L.say(`Trial ${t.n} kept. The flask went to the waste beaker.`, ''); save(); L.render(); });
   on('redoE', () => redoTrial(t, `Redone (${t.end} end color).`));
   document.querySelectorAll('#station [data-desc="flask"]').forEach(x => x.onclick = () => { const tx = flaskWords(t); L.say('🗣 ' + esc(tx), 'info'); L.described('flask', tx); }); }
-function curveSVG(t){ const eqV = eqMol(t, true) / t.c * 1000, stop = t.added, xm = Math.max(eqV * 1.25, stop * 1.08), W = 320, H = 196, Lf = 34, R = 10, T = 20, B = 26;
+/* f: font scale (the PDF prints the curves smaller, so their words print larger) */
+function curveSVG(t, f = 1){ const fs = n => +(n * f).toFixed(1); const eqV = eqMol(t, true) / t.c * 1000, stop = t.added, xm = Math.max(eqV * 1.25, stop * 1.08), W = 320, H = 196, Lf = 34, R = 10, T = 20, B = Math.round(10 + fs(9) + fs(9.5));
   const X = x => Lf + (x / xm) * (W - Lf - R), Y = p => T + (14 - p) / 14 * (H - T - B); let d = '';
   for (let i = 0; i <= 160; i++){ const x = xm * i / 160; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(pHat(t, x)).toFixed(1); }
-  let s = `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Titration curve: pH rises slowly, then jumps steeply at the equivalence point. A dot shows where you stopped."><rect x="${Lf}" y="${Y(10)}" width="${W - Lf - R}" height="${Y(8.2) - Y(10)}" fill="#fbcfe8" opacity=".6"/><text x="${Lf + 4}" y="${Y(10) + 11}" font-size="9" fill="#9d174d">phenolphthalein turns pink</text>`;
-  for (let p = 0; p <= 14; p += 2) s += `<line x1="${Lf}" x2="${W - R}" y1="${Y(p)}" y2="${Y(p)}" stroke="#eef2f6"/><text x="${Lf - 5}" y="${Y(p) + 3}" font-size="9" text-anchor="end" fill="#64748b">${p}</text>`;
-  for (let v = 0; v <= xm; v += 5) s += `<text x="${X(v)}" y="${H - 12}" font-size="9" text-anchor="middle" fill="#64748b">${v}</text>`;
-  s += `<line x1="${Lf}" x2="${Lf}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/><line x1="${Lf}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#94a3b8"/><text x="${(Lf + W) / 2}" y="${H - 1}" font-size="9.5" text-anchor="middle" fill="#334155">NaOH added (mL)</text><text x="${Lf - 5}" y="11" font-size="9.5" font-weight="700" text-anchor="end" fill="#334155">pH</text>`;
-  s += `<path d="${d}" fill="none" stroke="#1f6fa8" stroke-width="2.2"/><line x1="${X(eqV)}" x2="${X(eqV)}" y1="${T}" y2="${H - B}" stroke="#334155" stroke-dasharray="4 3"/><text x="${X(eqV) - 3}" y="${H - B - 4}" font-size="9" text-anchor="end" fill="#334155">equivalence point</text>`;
-  const ps = pHat(t, stop); s += `<circle cx="${X(stop)}" cy="${Y(ps)}" r="5" fill="#ec4899" stroke="#fff" stroke-width="1.5"/><text x="${X(stop) > W - 90 ? X(stop) - 8 : X(stop) + 8}" y="${Y(ps) - 8}" font-size="9.5" font-weight="700" text-anchor="${X(stop) > W - 90 ? 'end' : 'start'}" fill="#9d174d">you stopped</text></svg>`;
+  let s = `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Titration curve: pH rises slowly, then jumps steeply at the equivalence point. A dot shows where you stopped."><rect x="${Lf}" y="${Y(10)}" width="${W - Lf - R}" height="${Y(8.2) - Y(10)}" fill="#fbcfe8" opacity=".6"/><text x="${Lf + 4}" y="${Y(10) + fs(11)}" font-size="${fs(9)}" fill="#9d174d">phenolphthalein turns pink</text>`;
+  for (let p = 0; p <= 14; p += 2) s += `<line x1="${Lf}" x2="${W - R}" y1="${Y(p)}" y2="${Y(p)}" stroke="#eef2f6"/><text x="${Lf - 5}" y="${Y(p) + 3}" font-size="${fs(9)}" text-anchor="end" fill="#64748b">${p}</text>`;
+  for (let v = 0; v <= xm; v += 5) s += `<text x="${X(v)}" y="${H - B + 2 + fs(9)}" font-size="${fs(9)}" text-anchor="middle" fill="#64748b">${v}</text>`;
+  s += `<line x1="${Lf}" x2="${Lf}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/><line x1="${Lf}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#94a3b8"/><text x="${(Lf + W) / 2}" y="${H - 1}" font-size="${fs(9.5)}" text-anchor="middle" fill="#334155">NaOH added (mL)</text><text x="${Lf - 5}" y="11" font-size="${fs(9.5)}" font-weight="700" text-anchor="end" fill="#334155">pH</text>`;
+  s += `<path d="${d}" fill="none" stroke="#1f6fa8" stroke-width="2.2"/><line x1="${X(eqV)}" x2="${X(eqV)}" y1="${T}" y2="${H - B}" stroke="#334155" stroke-dasharray="4 3"/><text x="${X(eqV) - 3}" y="${H - B - 4}" font-size="${fs(9)}" text-anchor="end" fill="#334155">equivalence point</text>`;
+  /* 2026-12-02: the indicator in this flask first lasted t.eo mL past equivalence (lighting, swirling, the eye), so the dot sits on the
+     curve at stop − t.eo: a stop at the first faint pink lands in the pink band, never below it (the gap is under 0.3 mL, a few pixels) */
+  const xs = clamp(stop - (t.eo || 0), 0, xm), ps = pHat(t, xs); s += `<circle cx="${X(xs)}" cy="${Y(ps)}" r="5" fill="#ec4899" stroke="#fff" stroke-width="1.5"/><text x="${X(xs) > W - 90 ? X(xs) - 8 : X(xs) + 8}" y="${Y(ps) - 8}" font-size="${fs(9.5)}" font-weight="700" text-anchor="${X(xs) > W - 90 ? 'end' : 'start'}" fill="#9d174d">you stopped</text></svg>`;
   return s; }
 const CURVE_TIP = 'Near the equivalence point (where the NaOH exactly uses up the acid) the pH jumps steeply. So one drop takes the flask from colorless into the pink range of phenolphthalein.';
 /* fading flash animation */
@@ -529,8 +531,9 @@ function detHTML(print){ const v = S().calc.v, T = trueVals();
    <tr><th>Part II</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(2)}</table></div>
    <h3>What moved your numbers</h3>${C.length ? `<ul>${C.map(c => `<li>${c}</li>`).join('')}</ul>` : '<p>Nothing stood out. The small differences that are left come from reading the buret and judging the faint pink. In real labs that is about one or two drops (0.05 to 0.1 mL) per trial.</p>'}
    ${print   /* the PDF: a closed <details> prints as its summary line only, so the curves print open, two to a row */
-    ? (() => { const fig = [1, 2].flatMap(p => kept(p).slice(0, 4).map((t, i) => `<figure style="display:inline-block;width:49%;margin:0 0 6px;vertical-align:top"><figcaption>${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</figcaption>${curveSVG(t)}</figure>`)), rows = [];
-        for (let i = 0; i < fig.length; i += 2) rows.push(fig.slice(i, i + 2).join(''));   /* each row stays whole; the heading and tip stay with the first row */
+    ? (() => { /* 2026-12-02: one row per part (3 or 4 curves across, words printed larger), so 8 curves fit on one page instead of two */
+        const n = Math.max(3, ...[1, 2].map(p => Math.min(4, kept(p).length))), w = (100 / n - 0.6).toFixed(1), f = n > 3 ? 1.35 : 1.2;
+        const rows = [1, 2].map(p => kept(p).slice(0, 4).map((t, i) => `<figure style="display:inline-block;width:${w}%;margin:0 0.3% 6px;vertical-align:top"><figcaption>${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</figcaption>${curveSVG(t, f)}</figure>`).join('')).filter(Boolean);   /* each row stays whole; the heading and tip stay with the first row */
         return rows.map((r, i) => `<div style="break-inside:avoid;page-break-inside:avoid">${i ? '' : `<h3>📈 Titration curves for your kept trials</h3><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>`}${r}</div>`).join(''); })()
     : `<details class="panel"><summary><b>📈 Titration curves for your kept trials</b></summary><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>${[1, 2].map(p => kept(p).slice(0, 4).map((t, i) => `<h4 style="margin:8px 0 0">${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</h4>${curveSVG(t)}`).join('')).join('')}</details>`}`; }
 function techList(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), all = [...K1, ...K2], L2 = [], chk = (ok, good, bad, name) => L2.push([!!ok, ok ? good : bad, name || good]), n = f => all.filter(f).length;

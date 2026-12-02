@@ -18,11 +18,13 @@
      judgment   no highlighted (.go) button on a judgment step (rinse, swirl, tare, ...); .go counts per station are printed as info
      hold       Lab.hold answers a plain click(); every press-and-hold button met on the walk answers a plain click()
      contrast   the current + done station tab: text contrast at least 4.5:1, from computed styles
-     phone      (12b only) 375 x 667 titration bench: flask picture and the drop / hold controls on screen together
+     phone      (12b only) 375 x 667 titration bench: with the drip group at the top, the flask picture and the drop / hold controls are on
+                screen together, no control is covered, and the picture is not pinned (2026-12-02: phones scroll the picture with the page)
      units      (once per run, engine) 2026-12-02 student-eye blocker: "16.8304 g" typed in a balance records 16.8304 (no unit, no NaN);
                 units the box names are read ("21.6 °C", "434.1 nm", "723.7 mmHg", "2.7 cm³"); an unreadable entry says "Type only the
                 number" and uses no try; a typed unit is stored without it; 👀 Show answer never prints NaN; ± shows on a negative box
-                (check-autoplay.js also types every balance and scale reading with its unit, so each lab's own data path is covered)
+                (check-autoplay.js also types every balance and scale reading with its unit, so each lab's own data path is covered);
+                written-question checklist: before typing no idea is named, the 💡 Hint names one idea per tap, missing ideas stay unnamed
    Prints FAIL lines, a summary table, and exits 1 if anything failed. */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -156,7 +158,27 @@ async function unitsCheck(page){ return ev(page, async () => { const bad = [], s
   if (!/±/.test(box.querySelector('#row___m') ? box.querySelector('#row___m').textContent : '')) bad.push('calc: no ± button on a box whose answer is negative (×10ⁿ off)');
   c.tries.__n = 3; const nr = document.getElementById('row___n'), tmp = document.createElement('div'); tmp.innerHTML = Lab.cInput('__n'); nr.replaceWith(tmp.firstElementChild); Lab.wireCalc(box);
   const sb = document.querySelector('[data-cs="__n"]'); if (!sb) bad.push('calc: no Show answer button after 3 tries'); else { sb.click(); if (/NaN/.test(c.v.__n || '') || /NaN/.test(c.fb.__n || '') || c.ok.__n) bad.push(`calc: Show answer printed NaN or marked a NaN answer right ("${c.v.__n}")`); }
-  box.remove(); return bad; }); }
+  box.remove();
+  /* 2026-12-02 idea checklist: before typing no idea is named; the 💡 Hint button names one missing idea per tap (no part in parentheses);
+     a covered idea shows ✅ with its name, a missing one only "One more idea to find"; hint use is saved and reported */
+  const NM = ['Zebra idea alpha', 'Quokka idea beta', 'Narwhal idea gamma'], QQ = []; QQ[40] = {t: 'Test question', q: 'Explain.', hint: 'Look at your data.', sample: 'x',
+    ideas: [[NM[0] + ' (value 2.5)', /zebra/i], [NM[1], /quokka/i], [NM[2], /narwhal/i]]};
+  Lab.S.ans[40] = ''; if (Lab.S.ansHint) Lab.S.ansHint[40] = []; const qb = document.createElement('div'); qb.id = '__ideas'; document.body.appendChild(qb); qb.innerHTML = Lab.discHTML(QQ); Lab.wireDisc(qb, QQ);
+  const txt = () => qb.textContent, named = () => NM.filter(n => txt().includes(n.split(' ')[0]));
+  if (named().length) bad.push(`ideas: before typing the page names ${named().join(', ')}`);
+  if (!/should cover 3 key ideas/.test(txt())) bad.push('ideas: before typing it does not say "Your answer should cover 3 key ideas"');
+  const hb = qb.querySelector('[data-qh="40"]'); if (!hb) bad.push('ideas: no 💡 Hint button'); else {
+    hb.click(); if (named().length !== 1 || !txt().includes('Think about: ' + NM[0])) bad.push(`ideas: first Hint tap should name exactly "${NM[0]}", named ${JSON.stringify(named())}`);
+    if (/2\.5/.test(txt())) bad.push('ideas: the hint gave the part in parentheses (a value)');
+    hb.click(); if (named().length !== 2) bad.push(`ideas: second Hint tap should name 2 ideas in all, named ${named().length}`); }
+  const ta = qb.querySelector('#ans40'); ta.value = 'The narwhal part is clear.'; ta.dispatchEvent(new Event('input', {bubbles: true}));
+  const il = qb.querySelector('#ideas40').textContent; if (!il.includes('✅ ' + NM[2])) bad.push('ideas: a covered idea does not show ✅ with its name');
+  if ((il.match(/One more idea to find/g) || []).length !== 2) bad.push('ideas: each missing idea should show "One more idea to find" (2 expected)');
+  if (il.includes(NM[0]) || il.includes(NM[1])) bad.push('ideas: the checklist names a missing idea');
+  if (!(Lab.S.ansHint && Lab.S.ansHint[40] && Lab.S.ansHint[40].length === 2)) bad.push('ideas: hint reveals are not saved in S.ansHint');
+  if (!/2 idea hints used/.test(Lab.answersHTML(QQ))) bad.push('ideas: the report does not say "2 idea hints used"');
+  qb.remove(); Lab.S.ans.length = Math.min(Lab.S.ans.length, 40); if (Lab.S.ansHint) Lab.S.ansHint.length = Math.min(Lab.S.ansHint.length, 40);
+  return bad; }); }
 
 /* ---------- one lab ---------- */
 async function checkLab(browser, base, L){
@@ -320,12 +342,13 @@ async function checkLab(browser, base, L){
         const ph = await ev(page, () => { const vis = e => !!(e.offsetParent || e.getClientRects().length); const sc = document.querySelector('#station .scene');
           const ctl = [...document.querySelectorAll('#station button')].filter(b => vis(b) && /1 drop|½ drop|hold/i.test(b.textContent));
           if (!sc || !ctl.length) return {miss: !sc ? 'no #station .scene' : 'no drop controls'};
-          ctl[0].scrollIntoView({block: 'nearest'}); const H = innerHeight, box = e => { const r = e.getBoundingClientRect(); return {t: Math.round(r.top), b: Math.round(r.bottom)}; };
-          return {H, scene: box(sc), ctl: ctl.map(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          (ctl[0].closest('.drip') || ctl[0]).scrollIntoView({block: 'start'}); const H = innerHeight, pin = [sc, sc.closest('.scenecol')].filter(Boolean).map(e => getComputedStyle(e).position).find(p => p === 'sticky' || p === 'fixed') || '', box = e => { const r = e.getBoundingClientRect(); return {t: Math.round(r.top), b: Math.round(r.bottom)}; };
+          return {H, pin, scene: box(sc), ctl: ctl.map(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             return {x: b.textContent.trim().slice(0, 24), ...box(b), covered: !!hit && hit !== b && !b.contains(hit) && r.top >= 0 && r.bottom <= H, by: hit ? (hit.closest('.scene') ? '#station .scene' : hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className ? '.' + hit.className.split(' ')[0] : '')) : ''}; })}; });
         await sleep(100);
         if (ph.miss) fail(L, 'phone', '12b titration bench: ' + ph.miss);
         else { const off = [{x: 'flask picture', ...ph.scene}, ...ph.ctl].filter(o => o.t < -1 || o.b > ph.H + 1);
+          if (ph.pin) fail(L, 'phone', `375x667 titration bench: the flask picture is pinned (position: ${ph.pin}); since 2026-12-02 it scrolls with the page on phones`);
           ph.ctl.filter(c => c.covered).forEach(c => fail(L, 'phone', `375x667 titration bench: "${c.x}" is covered by ${c.by} on top of it`));
           if (off.length) fail(L, 'phone', `375x667 titration bench: not on screen together: ${off.map(o => `${o.x} (${o.t}..${o.b})`).join(', ')}`); else pass(L, 'phone');
           info(L, `phone: screen ${ph.H}, picture ${ph.scene.t}..${ph.scene.b}, controls ${ph.ctl.map(c => c.t + '..' + c.b).join(' ')}`); }
