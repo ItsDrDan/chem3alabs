@@ -59,7 +59,10 @@ const supE = e => String(e).replace(/^\+/, '').replace('-', '−');
 function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${esc(p.m)} × 10<sup>${esc(supE(p.e)) || '□'}</sup><small>${p.e && p.e !== '-' ? '= ' + esc(String(+(p.m + 'e' + p.e.replace(/^\+/, '')))) : 'Now type the exponent.'}</small>`; }
 function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
 /* a box with ×10ⁿ off still gets ± when its answer can be negative (def.neg, or the wanted value is below 0) */
-const canNeg = def => { if (def.neg != null) return !!def.neg; try { return +def.want() < 0; } catch (e) { return false; } };
+/* 2026-12-02 tap test: showing ± only when THIS student's answer is negative gave the sign away (7a citric ΔT got ±, Na2CO3 did not).
+   Quantities whose sign can go either way (changes, heats, differences, errors) always get ±. */
+const SIGNED = /change in|Δ|\bheat\b|\bq\b|difference|error|ΔH|enthalpy/i;
+const canNeg = def => { if (def.neg != null) return !!def.neg; if (SIGNED.test(String(def.lab || '') + ' ' + String(def.short || ''))) return true; try { return +def.want() < 0; } catch (e) { return false; } };
 const negTool = id => `<div class="sci"><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button></div>`;
 function wireSci(root){
   root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
