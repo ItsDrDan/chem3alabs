@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Scoop beads of the made-up element Fresnocitium, weigh and count each color isotope, and calculate a weighted average atomic mass.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 2a Atomic Mass (FCC CHEM 3A Lab Manual, department edition). Model: a supply bin of "Fresnocitium" beads with three
      color isotopes. Each color has its own mean bead mass (about 0.04 to 0.13 g, shuffled among the colors per student) with
      2 to 4 % bead-to-bead variation, and a bin abundance of about 20 to 50 %. A full 100-mL beaker holds a number of beads set by
@@ -19,7 +19,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, sfmt, fb} = L;
@@ -243,7 +243,7 @@ function detective(){ const s = S(), e = s.env, v = s.calc.v, tru = trueAAM(e);
   return `<div class="panel det"><h3>🕵️ Lab detective: the real bin</h3><div class="tablewrap"><table class="t">
    <tr><th>Isotope</th><th>Bin abundance</th><th>Your Trial 1</th><th>Your Trial 2</th><th>True average bead mass</th></tr>
    ${C.map(c => `<tr><td>${CAP[c]}</td><td>${pct(c)} %</td><td>${esc(v['p' + c + 1])} %</td><td>${esc(v['p' + c + 2])} %</td><td>${e.m[c].toFixed(4)} g (± ${(e.sd[c] * 100).toFixed(0)} % bead to bead)</td></tr>`).join('')}
-   <tr><th>Average atomic mass</th><td><b>${tru.toFixed(4)} g</b></td><td>${esc(v.aam1)} g (${diff('aam1')})</td><td>${esc(v.aam2)} g (${diff('aam2')})</td><td></td></tr></table></div>
+   <tr><th>Average atomic mass</th><td><b>${tru.toFixed(4)} g</b></td><td>${esc(v.aam1)} g (${diff('aam1')})</td><td>${esc(v.aam2)} g (${diff('aam2')})</td><td class="blank"></td></tr></table></div>
    <ul class="tip" style="padding-left:18px">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`; }
 
 /* ---------------- questions ---------------- */
@@ -309,6 +309,20 @@ L.start({id: '2a', code: 'Exp 2a', title: 'Atomic Mass', key: 'chem3a.2a.v1', so
   manualCredit: 'the FCC CHEM 3A Lab Manual (Department of Chemistry, Fresno City College; Gruet, Uvarov and Yates)',
   credits: ['The bead element “Fresnocitium” and its “Nature’s Mix” come from the activity design in Exp 2a of the department manual.'],
   videos: [{id: 'Ia26SFitnIE', title: 'Isotopes: percent abundances and atomic masses (Dr. Dan)'}, {id: 'FEl475fUSqY', title: 'Percents you will see in chemistry (Dr. Dan)'}]});
+
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student shakes the bin, tares the empty
+   balance before every weighing with the doors closed, sorts one at a time, counts every bead right, then works every box */
+window.autoPlay = async () => { const A = L.auto;
+  for (const t of [0, 1]){ A.go(t ? 't2' : 't1');
+    for (let i = 0; i < 40 && !trialDone(t); i++){ const s = S(), T = s.tr[t], c = C.find(x => !T.rec[x] || !T.cnt[x]);
+      if (t === 0 && !s.beaker) await A.weigh('ana');
+      else if (!T.scooped) A.must(s.binMixed ? '#scp' : '#shk');
+      else if (!T.mix) await A.weigh('ana');
+      else if (!T.sorted) A.must('#srt');
+      else if (c && !T.rec[c]) await A.weigh('ana');
+      else if (c){ A.type('#cntIn', T.beads[c].length); A.must('#cntRec'); }
+      else A.must('#ret'); } }
+  A.go('calc'); await A.solve(); A.go('q'); await A.answer(); A.go('report'); };
 
 window.selfTest = () => { const out = [];
   for (let i = 0; i < 200; i++){ const e = makeEnv(); const ms = C.map(c => e.m[c]);

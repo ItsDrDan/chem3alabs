@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Roll dice for mystery ions, acids and molecular compounds, then write their formulas and names, and finish with a Final Battle of mixed compounds.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 4b Rolling for Compound Initiative (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same activity).
      A naming activity with no instruments: the student's data are their dice rolls and the formulas and names they write.
      Dice: Phase 1 2d20 (die 1 cation, die 2 anion, 12 rows), Phase 2 1d20 (acid, 9 rows), Phase 3 2d10 (die 1 first element, die 2 one of
@@ -45,7 +45,7 @@ table.t td{white-space:nowrap}table.t td.nm{white-space:normal;min-width:150px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 /* ===== DICE CHARTS: Phase 1 and 2 follow the class Dice -> Ion Key page; Phase 3 (2d10) is this simulation's own ===== */
@@ -570,6 +570,21 @@ L.start({id: '4b', code: 'Exp 4b', title: 'Rolling for Compound Initiative', key
   videos: [{id: 'CTvvJRGMdxY', title: 'How to name ionic compounds (Dr. Dan)'}, {id: 'hLxGdWoM7Fk', title: 'Naming acids and bases (Dr. Dan)'}, {id: 'VjF8XYfvkLI', title: 'Naming covalent molecules (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a student who knows the rules rolls each row and
+   fills every box right the first time (✓ Check and the choice buttons; never 👀 Show answer), then wins the Final Battle */
+window.autoPlay = async () => { const A = L.auto;
+  const fill = async keys => { for (const k of keys){ if (CK(k).ok) continue; const D = DEF(k);
+      if (D.kind === 'choice') A.must(`[data-cg="${k}"][data-v="${CSS.escape(D.want)}"]`); else { A.type('#t_' + k, D.want); A.must(`[data-kc="${k}"]`); }
+      if (!CK(k).ok) throw new Error(`4b autoPlay: ${k} did not take “${D.want}”`); } };
+  A.go('intro'); A.must('#goQ');
+  for (const p of ['ionic', 'acid', 'mol']){ A.go(p);
+    for (let n = 0; n < 40 && !phaseDone(p); n++){ const i = curIdx(p);
+      if (!rows(p)[i]){ A.must('#roll'); await A.until(() => !ROLLING, 3000, 'the dice'); }
+      await fill(rowKeys(p, i)); } }
+  A.go('final'); await fill(finKeys());
+  finItems().forEach((it, r) => { const R = finRes(it); A.type('#sc' + r, `${R.type}: ${it.given === 'name' ? R.name + ' → ' + R.f : R.f + ' → ' + R.name}`); });
+  A.go('report'); };
+
 window.selfTest = () => { const out = [], no = m => out.push(m), txt = h => String(h).replace(/<[^>]+>/g, '');
   const REFC = 'Na+ sodium|K+ potassium|H+ hydrogen|Li+ lithium|Al3+ aluminum|Ca2+ calcium|Cr3+ chromium(III)|Mg2+ magnesium|Fe3+ iron(III)|Fe2+ iron(II)|Cu2+ copper(II)|Cu+ copper(I)|Ni2+ nickel(II)|Ag+ silver|Zn2+ zinc|Co2+ cobalt(II)|Cs+ cesium|Rb+ rubidium|NH4+ ammonium|Ba2+ barium'.split('|');
   const REFA = 'H2PO4- dihydrogen phosphate|Cr2O72- dichromate|HCO3- hydrogen carbonate|Br- bromide|CrO42- chromate|CO32- carbonate|Cl- chloride|SO32- sulfite|N3- nitride|F- fluoride|NO2- nitrite|HPO42- hydrogen phosphate|NO3- nitrate|HSO4- hydrogen sulfate|I- iodide|OH- hydroxide|O2- oxide|PO43- phosphate|MnO4- permanganate|S2- sulfide'.split('|');

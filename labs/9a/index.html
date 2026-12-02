@@ -3,14 +3,14 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 9a Solutions and Dilutions · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 9a: make a NaCl stock solution and a dilution, then calculate molarity, mass percent, mass-volume percent, molality and density.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 9a Solutions and Dilutions (FCC CHEM 3A Lab Manual, Fall 2026). Solution A: 4.5–6.0 g NaCl in a 50-mL volumetric flask;
      Solution B: 10.00 mL of A diluted to 25.00 mL. Physics: NaCl(aq) density at ~21 °C ≈ 0.9982 + 0.7105 w + 0.21 w² (w = mass fraction),
      Class A glassware tolerances (50 mL ±0.05, 25 mL ±0.03, 10-mL pipet ±0.02), fill-to-the-mark and mixing technique carry into the data. -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -354,6 +354,34 @@ function carefulRun(){ const e = {fA: VA + rnd(-0.04, 0.04), fB: VB + rnd(-0.025
   const sB = salt / VAt * deliv, VBt = e.fB + lB, mB = solnMass(sB, VBt);
   return {dA: mA / VA, dB: mB / VB, dAtrue: mA / VAt, MAerr: (salt / MM / (VA / 1000)) / (salt / MM / (VAt / 1000)) - 1, MBerr: (salt / MM * VP / VA / (VB / 1000)) / (sB / MM / (VBt / 1000)) - 1, salt}; }
 window.carefulRun = carefulRun;
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student tares the weighing paper, weighs
+   with the doors closed after taring the empty pan, dissolves the salt before filling, fills and pipets to the line with the eye level,
+   inverts each flask more than 10 times, lets the pipet drain (no blow-out), then works every box */
+window.autoPlay = async () => { const A = L.auto, s = S();
+  A.go('A');
+  for (let i = 0; i < 80 && !doneA(); i++){ const a = s.A;
+    if (!a.label) A.must('#aLab');
+    else if (!a.empty) await A.weigh('ana');
+    else if (!a.poured){ const v = +saltText();
+      if (!a.paperOn) A.must('#wpOn'); else if (Math.abs((a.tare || 0) - WP()) > 0.004 && a.salt === 0) A.must('#wpT');
+      else if (v < 3.9) A.must('#sc'); else if (v < 4.7) A.must('#tp'); else if (v > 5.8) A.must('#lt'); else A.must('#po'); }
+    else if (!a.saltRec) await A.weigh('ana');
+    else if (!a.half) A.must('#hf'); else if (!a.color) A.must('#fc'); else if (!a.dissolved) A.must('#sw');
+    else if (!a.set){ if (!a.nearLine) A.must('#nl'); else { A.must('#fm'); await A.fill(); } }
+    else if (!mixedA()){ await A.hold('#invH', 7600); A.must('#invDone'); }
+    else if (!a.soln) await A.weigh('ana'); }
+  A.go('B');
+  for (let i = 0; i < 60 && !doneB(); i++){ const b = s.B;
+    if (!b.label) A.must('#bLab');
+    else if (!b.empty) await A.weigh('ana');
+    else if (b.pip === 'empty') A.must('#pd');
+    else if (b.pip === 'above'){ A.must('#pz'); await A.fill(); }
+    else if (b.pip !== 'delivered') A.must('#pdr');
+    else if (!b.set){ if (!b.near) A.must('#bn'); else { A.must('#bfm'); await A.fill(); } }
+    else if (!mixedB()){ await A.hold('#invH', 7600); A.must('#invDone'); }
+    else if (!b.soln) await A.weigh('ana'); }
+  A.go('calc'); await A.solve(); A.go('q'); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const out = []; if (Math.abs(rho(0.10) - 1.0707) > 0.002) out.push('rho'); const m = solnMass(5, 50); if (Math.abs(m - rho(5 / m) * 50) > 1e-6) out.push('solnMass');
   /* fill to the mark: eye above makes the meniscus look higher (you stop short, flask underfilled); eye below the reverse; level shows the truth */
   if (!(L.neckApparent(-0.04, -1, 260) > -0.04) || !(L.neckApparent(0.04, 1, 260) < 0.04) || L.neckApparent(0.02, 0, 260) !== 0.02) out.push('fill-mark parallax');

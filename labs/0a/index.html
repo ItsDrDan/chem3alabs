@@ -3,7 +3,7 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 0a Lab Exploration · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 0a: find 20 pieces of lab equipment, practice with a buret, and make a stock solution and a dilution with volumetric glassware.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 0a Lab Exploration (FCC CHEM 3A Lab Manual, department edition). Part 1 scavenger hunt (20 items); Part 2 buret
      (fill, flush, read, deliver ~5 mL, dropwise ~1 mL, half drop); Part 3 NaCl stock in a 50-mL volumetric flask and a
      10.00 mL -> 50 mL dilution. Physics: buret column level tracks every bit of liquid (air bubble in the tip, funnel drips),
@@ -26,11 +26,13 @@
 .hold[aria-pressed="true"]{background:#d9f2ee;box-shadow:inset 0 0 0 3px var(--teal)}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid #0003}
 .live{font-weight:700;margin:6px 0 0}
+/* print: a section label row inside a data table (Measurements, Calculations, Lab-partner check) never ends a page */
+@media print{#report tr.sub{break-after:avoid;page-break-after:avoid}}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -567,19 +569,19 @@ function sketch(title, o, raw){ if (o.value == null || raw === '' || raw == null
   return `<figure class="sk">${svg}<figcaption>${esc(title)}<br><b>${esc(raw)} mL</b></figcaption></figure>`; }
 function dataHTML(){ const s = S(), H = s.H, B = s.B, F = s.F;
   return L.reportHeader('Data') + `<section><h2>Part 1: Scavenger Hunt</h2><p><b>Instructor check:</b> found all ${H.found.length === 20 ? '20' : H.found.length + ' of 20'} items in the simulation, ${H.miss} wrong pick${H.miss === 1 ? '' : 's'}.</p></section>
-  <section><h2>DATA TABLE – PART 2: Using a Buret</h2><table><tr><th colspan="2">Measurements</th></tr>
+  <section><h2>DATA TABLE – PART 2: Using a Buret</h2><table><tr class="sub"><th colspan="2">Measurements</th></tr>
   <tr><td>Graduated cylinder</td><td>${esc(B.cylRec)} mL</td></tr><tr><td>Initial buret reading</td><td>${esc(B.init)} mL</td></tr><tr><td>Final buret reading</td><td>${esc(B.final)} mL</td></tr>
-  <tr><th colspan="2">Calculations</th></tr><tr><td>Volume delivered by buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr>
-  <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Adding dropwise</td><td>Completed in simulation (${B.drops} drops)</td></tr><tr><td>Adding partial drop</td><td>Completed in simulation (rinsed in with the wash bottle)</td></tr></table>
+  <tr class="sub"><th colspan="2">Calculations</th></tr><tr><td>Volume delivered by buret</td><td>${cv('vDel')} mL${SA('vDel')}</td></tr>
+  <tr class="sub"><th colspan="2">Lab-partner check</th></tr><tr><td>Adding dropwise</td><td>Completed in simulation (${B.drops} drops)</td></tr><tr><td>Adding partial drop</td><td>Completed in simulation (rinsed in with the wash bottle)</td></tr></table>
   <h3>Meniscus sketches</h3><p class="tip">The meniscus at each of your readings, seen with the eye level with it.</p><div class="sketches">
    ${sketch('Graduated cylinder', {value: B.cyl, unit: 'mL', minor: 1, every: 10, mid: 5, dec: 1, tint: '#cfe8ff'}, B.cylRec)}
    ${sketch('Initial buret reading', {value: B.Ri, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, tint: COLORS[B.bc][1]}, B.init)}
    ${sketch('Final buret reading', {value: B.Rf, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, tint: COLORS[B.bc][1]}, B.final)}</div></section>
-  <section><h2>DATA TABLE – PART 3: Using Volumetric Flasks and Pipets</h2><table><tr><th colspan="2">Measurements</th></tr>
+  <section><h2>DATA TABLE – PART 3: Using Volumetric Flasks and Pipets</h2><table><tr class="sub"><th colspan="2">Measurements</th></tr>
   <tr><td>Mass of 50-mL volumetric flask + stopper (empty)</td><td>${esc(F.empty)} g</td></tr><tr><td>Mass of sodium chloride (NaCl, salt)</td><td>${esc(F.saltRec)} g</td></tr>
   <tr><td>Mass of 50-mL volumetric flask + stopper + stock solution</td><td>${esc(F.full)} g</td></tr><tr><td>Visual comparison of stock solution and diluted solution</td><td>${esc(F.cmp)}</td></tr>
-  <tr><th colspan="2">Calculations</th></tr><tr><td>Mass of stock solution made (salt and water)</td><td>${cv('mStock')} g${SA('mStock')}</td></tr><tr><td>Mass of water used to make the stock solution</td><td>${cv('mWater')} g${SA('mWater')}</td></tr>
-  <tr><th colspan="2">Lab-partner check</th></tr><tr><td>Pipet technique</td><td>Completed in simulation${F.blown ? ' (blew out the last drop)' : ''}</td></tr></table>
+  <tr class="sub"><th colspan="2">Calculations</th></tr><tr><td>Mass of stock solution made (salt and water)</td><td>${cv('mStock')} g${SA('mStock')}</td></tr><tr><td>Mass of water used to make the stock solution</td><td>${cv('mWater')} g${SA('mWater')}</td></tr>
+  <tr class="sub"><th colspan="2">Lab-partner check</th></tr><tr><td>Pipet technique</td><td>Completed in simulation${F.blown ? ' (blew out the last drop)' : ''}</td></tr></table>
   <p><b>Notebook notes:</b> ${s.notes.length ? esc(s.notes.join(' ')) : 'nothing unusual.'}</p></section>`; }
 function calcHTML(){ const s = S(), B = s.B, F = s.F;
   return L.reportHeader('Calculations, Results and Questions') + `<section><h2>CALCULATIONS</h2><p>
@@ -613,6 +615,45 @@ L.start({id: '0a', code: 'Exp 0a', title: 'Lab Exploration', key: 'chem3a.0a.v1'
    <div class="ref"><b>Analytical balance</b><br>Tare (zero) with the pan empty, or with the container on it when you weigh what you add. Record all 4 decimals.</div>`,
   sources: '<p>This lab follows Exp 0a in the CHEM 3A Lab Manual. The buret level follows every drop that leaves it. An air bubble left in the tip, or a funnel left on top, changes your readings the way it would at the bench. The salt water has the real density of salt water. Each flask, pipet and buret is as exact as real Class A glassware: very close, but not perfect. How many times you rinse the beaker decides how much salt reaches the flask.</p>',
   videos: [{id: '8kCMJML2hrg', title: 'Acing your CHEM 3A lab practical, part 1 (Dr. Dan)'}, {id: 'c3m2L5Ni3wk', title: 'Significant figures (Dr. Dan)'}]});
+
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student finds every item, fills the buret
+   with the stopcock closed, takes the funnel off and flushes the tip, reads at eye level, delivers about 5 mL, about 1 mL dropwise and
+   a half drop rinsed in; weighs with the doors closed (empty pan tared, beaker tared before the salt), rinses the beaker 3 times,
+   fills and pipets to the line at eye level, inverts more than 10 times, lets the pipet drain, then works every box */
+window.autoPlay = async () => { const A = L.auto, s = S(), e = s.env, B = s.B, F = s.F;
+  A.go('hunt'); for (let i = 0; i < 40 && !huntDone(); i++){ const t = s.H.order.find(x => !s.H.found.includes(x)); A.must(`#station [data-it="${t}"]`); }
+  A.go('buret');
+  for (let i = 0; i < 80 && !buretDone(); i++){ const st = B.st;
+    if (st === 'color') A.must('#station [data-bcl]');
+    else if (st === 'fill'){ if (B.open) A.must('#cockT'); else A.must('#pour'); }
+    else if (st === 'funnel') A.must('#fOff');
+    else if (st === 'flush') A.must('#flush');
+    else if (st === 'adjust') A.must(B.R <= 0.05 ? '#drain' : '#addm');
+    else if (st === 'init'){ A.must('#rdI'); await A.read(); }
+    else if (st === 'cyl'){ if (B.cyl < 21) A.must(B.cyl < 17 ? '#cP' : '#cD'); else if (B.cyl > 29) A.must('#cB'); else { A.must('#rdC'); await A.read(); } }
+    else if (st === 'xfer') A.must('#xf');
+    else if (st === 'fcolor') A.must(`#station [data-fcl]:not([data-fcl="${B.bc}"])`);
+    else if (st === 'five'){ await A.hold('#hold', 5600); A.must('#d5'); }
+    else if (st === 'drop'){ await A.hold('#hold', (Math.round(1 / e.drop) - 1) * 500 + 200); A.must('#d1'); }
+    else if (st === 'half') await A.hold('#hold', 720);
+    else if (st === 'rinse') A.must('#rin');
+    else if (st === 'final'){ A.must('#rdF'); await A.read(); } }
+  A.go('flask');
+  for (let i = 0; i < 80 && !flaskDone(); i++){ const st = F.st;
+    if (st === 'empty' || st === 'full') await A.weigh('ana');
+    else if (st === 'salt'){ const Bs = L.balanceState('salt');
+      if (Bs.doors !== 'closed') A.must('[data-bd="salt"]'); else if (!Bs.on) A.must('[data-bp="salt"]'); else if (Math.abs(Bs.tare - e.mBk) > 1e-9) A.must('[data-bz="salt"]');
+      else if (F.salt < 4.3) A.must(F.salt < 3.4 ? '#sc' : '#tpi'); else if (F.salt > 5.7) A.must('#lto');
+      else { await A.until(() => Bs.recent.length >= 2, 4000, 'the balance display'); A.type('#bi_salt', $('br_salt').textContent.replace(/[^\d.\-]/g, '')); A.must('[data-br="salt"]'); } }
+    else if (st === 'wet') A.must('#wet'); else if (st === 'pour') A.must('#pr');
+    else if (st === 'rinse') A.must(F.rinses < 3 ? '#rn' : F.vol < 18 ? '#dw' : '#swl');
+    else if (st === 'color') A.must('#dye');
+    else if (st === 'mark'){ if (!F.near) A.must('#nl'); else { A.must('#fm'); await A.fill(); } }
+    else if (st === 'inv' || st === 'inv2'){ await A.hold('#invH', 7600); A.must('#invDone'); }
+    else if (st === 'pip'){ if (F.pip === 'empty') A.must('#pd'); else if (F.pip === 'above'){ A.must('#pz'); await A.fill(); } else A.must('#pdr'); }
+    else if (st === 'mark2'){ if (!F.near2) A.must('#nl2'); else { A.must('#fm2'); await A.fill(); } }
+    else if (st === 'cmp') A.must('#station [data-cmp="s"]'); }
+  A.go('calc'); await A.solve(); A.go('q'); await A.answer(); A.go('det'); A.go('report'); };
 
 window.selfTest = () => { const out = [];
   if (Math.abs(rho(0.10) - 1.0707) > 0.002) out.push('rho(0.10)');

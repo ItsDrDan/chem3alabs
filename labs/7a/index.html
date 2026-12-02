@@ -3,7 +3,7 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 7a Calorimetry · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 7a: dissolve citric acid and sodium carbonate in a coffee-cup calorimeter to see endothermic and exothermic changes, then melt ice in water and test whether q water + q ice = 0.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 7a Calorimetry (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions).
      Part 1: 4.8-5.2 g citric acid (H3C6H5O7, endothermic) or sodium carbonate (Na2CO3, exothermic) dissolved in 45.0-55.0 mL DI water.
      Part 2: 2-3 squares of ice melted in 45.0-55.0 mL water; q water = m c dT, q ice = n x 6.01 kJ/mol, c = 4.184 J/(g C), 18.02 g/mol.
@@ -30,7 +30,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -575,6 +575,40 @@ function simP2(E, o = {}){ const R = newRun('ice'); R.mw = (o.V || rnd(45, 55)) 
   for (let k = 0; k < nc; k++){ const c = E.cube[k], w = rnd(...WET[o.wet ? 'drip' : 'shake']), C = R.mw * C_W + E.ccup; R.T = C * R.T / (C + w * C_W); R.mw += w; R.ice += c; R.ice0 += c; mi += c + w; step(R, E, 8, false); }
   R.lid = o.lid !== false; R.therm = true; let n = 0; while (n++ < 4000){ step(R, E, 1, o.stir !== false); if (ready(R)) break; }
   const Tf = R.Tth + E.off, qw = mw0 * C_W * (Tf - Ti) / 1000, ni = mi / MM_W; return {Ti, Tf, qw, ni, mi, dH: -qw / ni, sum: qw + ni * HFUS, cw: E.cal + mw0}; }
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student weighs with no lid, tares the
+   weighing paper, keeps 45.0–55.0 mL and 4.80–5.20 g, stirs until the thermometer settles before the initial reading, keeps the lid on,
+   reads the lowest/highest point once, shakes the water off 2 squares of ice, rinses the cup, then works every box */
+window.autoPlay = async () => { const A = L.auto;
+  const thermo = async R => { /* lid + thermometer in, stir until it settles, read once */
+    if (!R.therm) A.must('#tLid'); for (let i = 0; i < 40 && !settled(R); i++) A.must('#st15'); A.must('#rdTi'); await A.read(); };
+  const cyl = async R => { if (!R.V) A.must('#cFill');
+    for (let i = 0; i < 30; i++){ A.must('#cRead'); await A.read(); const v = +R.vRec; if (inRange(v) && v >= 46 && v <= 54) break; A.must(v < 50 ? '#cAdd' : '#cOut'); }
+    A.must('#cPour'); };
+  const mix = async R => { for (let i = 0; i < 200 && !ready(R); i++) A.must('#st15'); A.must('#rdTf'); await A.read(); A.must('#mxDone'); };
+  for (const k of ['cit', 'carb']){ A.go(k); const R = S().p1[k];
+    for (let i = 0; i < 30 && !runDone(R); i++){
+      if (R.ph === 'cal') await A.weigh('top');
+      else if (R.ph === 'cyl') await cyl(R);
+      else if (R.ph === 'ti') await thermo(R);
+      else if (R.ph === 'weigh'){ if (!balOn()) A.must('[data-bp="top"]'); A.must('[data-bz="top"]');
+        for (let j = 0; j < 60 && !(R.solid >= 4.86 && R.solid <= 5.14); j++) A.must(R.solid > 5.14 ? '#wLs' : R.solid < 3.4 ? '#wSc' : '#wTp');
+        await A.weigh('top', {tare: false}); }
+      else if (R.ph === 'clean') A.must('#clB');
+      else if (R.ph === 'add') A.must('#adL');
+      else if (R.ph === 'mix') await mix(R);
+      else if (R.ph === 'wsol') await A.weigh('top');
+      else if (R.ph === 'empty') A.must('#emR'); } }
+  A.go('p2'); const R = S().p2;
+  for (let i = 0; i < 30 && !runDone(R); i++){
+    if (R.ph === 'cyl') await cyl(R);
+    else if (R.ph === 'wcw' || R.ph === 'fin') await A.weigh('top');
+    else if (R.ph === 'ti') await thermo(R);
+    else if (R.ph === 'bin') A.must('#toBin');
+    else if (R.ph === 'ice'){ while (R.cubes < 2) A.must('#icS'); A.must('#icL'); }
+    else if (R.ph === 'melt') await mix(R);
+    else if (R.ph === 'empty') A.must('#sink'); }
+  A.go('calc'); await A.solve(); A.go('q'); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const out = [], st = []; const p = (a, q) => { a = a.slice().sort((x, y) => x - y); return a[Math.floor(q * (a.length - 1))]; };
   for (let k = 0; k < 50; k++){ const E = fresh().env;
     if (E.cal < 4.1 || E.cal > 4.45) out.push('calorimeter mass');

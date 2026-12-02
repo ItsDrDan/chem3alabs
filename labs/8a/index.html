@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="You react a weighed piece of magnesium ribbon with hydrochloric acid in an upside-down gas tube, collect the hydrogen over water, and find the gas constant R.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 8a Determination of the Gas Constant R (FCC CHEM 3A Lab Manual, Fall 2026).
      Mg(s) + 2 H+(aq) -> Mg2+(aq) + H2(g), 24.31 g/mol, R accepted 0.082058 L·atm/(mol·K), 760 mmHg = 1 atm.
      Physics: the ribbon (0.022-0.027 g/cm) carries an oxide coat unless it is cleaned (MgO uses acid but makes no H2). The H2 is
@@ -31,7 +31,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -507,6 +507,29 @@ L.start({id: '8a', code: 'Exp 8a', title: 'Determination of the Gas Constant R',
   videos: [{id: 'T0fOuTmNY6g', title: 'Introduction to the Ideal Gas Law (Dr. Dan)'}, {id: 'gpjC3C_zkoE', title: 'Dalton’s Law of Partial Pressure (Dr. Dan)'}, {id: 'bfW4V1krrkY', title: 'Gas Stoichiometry: Ideal Gas Law (Dr. Dan)'}]});
 
 /* ---------------- self test ---------------- */
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student cuts 1.6 cm on the ruler, cleans it
+   with steel wool, tares the weighing paper and closes the doors, trims to 0.040 g or less, pours the water down the side, fills to the
+   brim, covers the hole to invert, reads at eye level, waits for the reaction to finish, neutralizes into the aqueous waste, works every box */
+window.autoPlay = async () => { const A = L.auto, M = () => mg(), X = () => rx(), D = () => ms();
+  A.go('mg');
+  for (let i = 0; i < 40 && !mgDone(); i++){ const m = M();
+    if (m.ph === 'cut') A.must('#c16');
+    else if (m.ph === 'clean') A.must('#sw');
+    else if (m.ph === 'weigh'){ if (!(L.balanceState('ana') || {}).on) A.must('[data-bp="ana"]'); m.onPaper = false; A.must('[data-bz="ana"]'); A.must('#putMg'); await A.weigh('ana', {tare: false}); }
+    else if (m.ph === 'trim') A.must(+m.rec > LIMIT ? '#trim' : '#keep');
+    else if (m.ph === 'tie') A.must('#tie'); }
+  A.go('rx'); const order = {beaker: '#bk', acid: '#ac', water: '#wS', brim: '#tp', insert: '#ins', invert: '#iv', clamp: '#clp'};
+  for (let i = 0; i < 20 && !rxDone(); i++){ const ph = X().ph; A.must(order[ph]); if (ph === 'invert') await A.until(() => X().ph === 'clamp', 3000, 'the tube to turn over'); }
+  A.go('meas');
+  A.must('#rdT'); await A.read();
+  A.type('#inP', env().P.toFixed(1)); A.must('#recP');
+  A.type('#inW', vpAt(+D().T).toFixed(1)); A.must('#recW');
+  A.type('#inC', 'CRC Handbook of Chemistry and Physics, “Vapor Pressure of Water from 0 to 370 °C,” CRC Press.'); A.must('#recC');
+  for (let i = 0; i < 60 && fNow() < 1; i++) A.must('#wait');
+  A.must('#wait'); A.must('#rdV'); await A.read();
+  A.go('clean'); for (let i = 0; i < CLEAN.length; i++) A.must(`[data-cl="${i}_0"]`);
+  A.go('calc'); await A.solve(); A.go('q'); await A.solve(); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const out = [];
   for (let k = 0; k < 50; k++){ const E = fresh().env, X0 = freshRx();
     if (E.T < 20.3 || E.T > 23.2 || E.P < 744.5 || E.P > 747.2) out.push('env range');

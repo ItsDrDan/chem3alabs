@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="You standardize a sodium hydroxide solution with oxalic acid dihydrate, then titrate 6 Down soda to find its citric acid molarity and the grams of citric acid in a can of 7 Up.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 12b Determination of Citric Acid in Soda (FCC CHEM 3A Lab Manual, Fall 2026).
      Part I: H2C2O4 + 2 NaOH -> Na2C2O4 + 2 H2O (0.1000-0.1200 g H2C2O4·2H2O, 126.07 g/mol). Part II: H3C6H5O7 + 3 NaOH -> Na3C6H5O7 + 3 H2O
      (10.00 mL of "6 Down", 192.12 g/mol). Physics: the buret tracks the meniscus position R and the NaOH concentration inside it (a water film
@@ -38,7 +38,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb, gauss} = L;
@@ -485,7 +485,7 @@ const pct = (a, b) => ((a - b) / b * 100);
 const sgn = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1) + ' %';
 function trueVals(){ const E = env(); return {M: E.M, C6: E.C6, C7: E.C6 / 10, g: E.C6 / 10 * CAN_L * MM_CIT}; }
 function trialRows(p){ return kept(p).slice(0, 4).map((t, i) => { const need = eqMol(t, true) / t.c * 1000, net = +t.final - +t.init, d = net - need;
-  return `<tr><td>Trial ${i + 1}</td><td>${need.toFixed(2)}</td><td>${net.toFixed(2)}</td><td>${(d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2)} mL (${Math.abs(d / env().drop) < 0.5 ? 'within half a drop' : 'about ' + Math.round(Math.abs(d / env().drop)) + ' drop' + (Math.round(Math.abs(d / env().drop)) === 1 ? '' : 's') + (d > 0 ? ' over' : ' under')})</td><td>${esc(t.end)}</td></tr>`; }).join(''); }
+  return `<tr><td>Trial ${i + 1}</td><td>${need.toFixed(2)}</td><td>${net.toFixed(2)}</td><td>${(Math.abs(d) < 0.005 ? '' : d > 0 ? '+' : '−') + Math.abs(d).toFixed(2)} mL (${Math.abs(d / env().drop) < 0.5 ? 'within half a drop' : 'about ' + Math.round(Math.abs(d / env().drop)) + ' drop' + (Math.round(Math.abs(d / env().drop)) === 1 ? '' : 's') + (d > 0 ? ' over' : ' under')})</td><td>${esc(t.end)}</td></tr>`; }).join(''); }
 function causes(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), out = [], all = [...K1, ...K2], has = (A, re) => A.filter(t => t.notes.some(n => re.test(n)));
   const dil = K => K.length ? (1 - L.mean(K.map(t => t.c)) / s.env.M) * 100 : 0;
   if (b.na < 3) out.push(`<b>NaOH rinses: ${b.na} of 3.</b> Water on the buret walls diluted your first fill of NaOH. Each refill added fresh NaOH, so the NaOH got less diluted each time. In Part I it was ${dil(K1).toFixed(2)} % weaker than the bottle. In Part II it was ${dil(K2).toFixed(2)} % weaker. Weaker NaOH in Part I took more volume, so your NaOH molarity came out low. Your NaOH in Part II was stronger than that number says. So your citric acid result is low.`);
@@ -493,9 +493,13 @@ function causes(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), out = [
   if (b.bubble > 0 && b.filled) out.push('An air bubble is still in your buret tip. It never came out during a kept trial.');
   const off = (K, sign) => K.filter(t => sign * ((+t.final - +t.init) - eqMol(t, true) / t.c * 1000) > 1.5 * s.env.drop);
   const ov1 = off(K1, 1), ov2 = off(K2, 1), un1 = off(K1, -1), un2 = off(K2, -1), pl = a => `${a.length} trial${a.length > 1 ? 's' : ''}`;
-  if (ov1.length) out.push(`<b>Past the endpoint in Part I</b> (${pl(ov1)}). The NaOH volume was too big, so your NaOH molarity came out too low. Part II uses that molarity, so your citric acid result is low too.`);
+  /* 2026-12-02 (his call): a trial that stopped at the first faint pink can still read a little past equivalence, because where the
+     pink first lasts varies from flask to flask (t.eo). Those trials get the "endpoint varies" note, not "past the endpoint". */
+  const fpk = A => A.filter(t => t.end === 'faint pink'), dk = A => A.filter(t => t.end !== 'faint pink'), vary = [...fpk(ov1), ...fpk(ov2)];
+  if (vary.length) out.push(`<b>The endpoint varies</b> (${pl(vary)}). You stopped at the first faint pink, which is right. The faint pink just showed a little after the true equivalence point, as it often does: where the pink first lasts changes from flask to flask with the lighting, the swirling and the indicator. That is part of the normal spread between trials, not a mistake. It makes ${fpk(ov1).length ? 'your NaOH molarity a little low (and your citric acid a little low)' : ''}${fpk(ov1).length && fpk(ov2).length ? ' in Part I, and ' : ''}${fpk(ov2).length ? 'your citric acid a little high in Part II' : ''}.`);
+  if (dk(ov1).length) out.push(`<b>Past the endpoint in Part I</b> (${pl(dk(ov1))}). The NaOH volume was too big, so your NaOH molarity came out too low. Part II uses that molarity, so your citric acid result is low too.`);
   if (un1.length) out.push(`<b>Stopped before the endpoint in Part I</b> (${pl(un1)}). The NaOH volume was too small, so your NaOH molarity came out too high. Part II uses that molarity, so your citric acid result is high too.`);
-  if (ov2.length) out.push(`<b>Past the endpoint in Part II</b> (${pl(ov2)}). The extra NaOH volume makes the citric acid result high.`);
+  if (dk(ov2).length) out.push(`<b>Past the endpoint in Part II</b> (${pl(dk(ov2))}). The extra NaOH volume makes the citric acid result high.`);
   if (un2.length) out.push(`<b>Stopped early in Part II</b> (${pl(un2)}). Too little NaOH volume makes the citric acid result low.`);
   const sp = has(K1, /spilled/); if (sp.length) out.push(`<b>Spilled crystals</b> (${sp.length} trial${sp.length > 1 ? 's' : ''}). The mass you recorded was more than what reached the flask. So the moles of NaOH you calculated were too big. Your NaOH molarity came out high, and so did your citric acid.`);
   const ts = has(K1, /Tared with some/); if (ts.length) out.push('<b>Tared with crystals on the paper.</b> The recorded mass was less than the real mass in the flask. So your NaOH molarity came out low.');
@@ -509,7 +513,7 @@ function causes(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), out = [
   const lv = has(all, /Started with the buret level/); if (lv.length) out.push(`<b>Buret level outside 0–3 mL</b> at the start of ${lv.length} trial${lv.length > 1 ? 's' : ''}. Above the 0.00 mark there is no scale, so the reading cannot be right. A low start can run out of scale before the endpoint.`);
   const dr = has(K1, /doors open/); if (dr.length) out.push(`<b>Balance doors open</b> (${dr.length} weighing${dr.length > 1 ? 's' : ''}). Moving air makes the last digit jump by a few tenths of a milligram.`);
   return out; }
-function detHTML(){ const v = S().calc.v, T = trueVals();
+function detHTML(print){ const v = S().calc.v, T = trueVals();
   const row = (l, k, tv, unit) => { const y = L.readNum(v[k]).v; return `<tr><td>${l}</td><td>${L.cv(k)} ${unit}</td><td>${sfmt(tv, 4)} ${unit}</td><td>${isFinite(y) ? sgn(pct(y, tv)) : '—'}</td></tr>`; };
   const C = causes();
   return `<div class="tablewrap"><table class="t"><tr><th><span class="sr">Item</span></th><th>Yours</th><th>True value</th><th>Difference</th></tr>
@@ -518,7 +522,11 @@ function detHTML(){ const v = S().calc.v, T = trueVals();
    <div class="tablewrap"><table class="t"><tr><th>Part I</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(1)}
    <tr><th>Part II</th><th>Needed (mL)</th><th>Your net reading (mL)</th><th>Difference</th><th>End color</th></tr>${trialRows(2)}</table></div>
    <h3>What moved your numbers</h3>${C.length ? `<ul>${C.map(c => `<li>${c}</li>`).join('')}</ul>` : '<p>Nothing stood out. The small differences that are left come from reading the buret and judging the faint pink. In real labs that is about one or two drops (0.05 to 0.1 mL) per trial.</p>'}
-   <details class="panel"><summary><b>📈 Titration curves for your kept trials</b></summary><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>${[1, 2].map(p => kept(p).slice(0, 4).map((t, i) => `<h4 style="margin:8px 0 0">${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</h4>${curveSVG(t)}`).join('')).join('')}</details>`; }
+   ${print   /* the PDF: a closed <details> prints as its summary line only, so the curves print open, two to a row */
+    ? (() => { const fig = [1, 2].flatMap(p => kept(p).slice(0, 4).map((t, i) => `<figure style="display:inline-block;width:49%;margin:0 0 6px;vertical-align:top"><figcaption>${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</figcaption>${curveSVG(t)}</figure>`)), rows = [];
+        for (let i = 0; i < fig.length; i += 2) rows.push(fig.slice(i, i + 2).join(''));   /* each row stays whole; the heading and tip stay with the first row */
+        return rows.map((r, i) => `<div style="break-inside:avoid;page-break-inside:avoid">${i ? '' : `<h3>📈 Titration curves for your kept trials</h3><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>`}${r}</div>`).join(''); })()
+    : `<details class="panel"><summary><b>📈 Titration curves for your kept trials</b></summary><p class="tip">${CURVE_TIP} The dot shows where you stopped.</p>${[1, 2].map(p => kept(p).slice(0, 4).map((t, i) => `<h4 style="margin:8px 0 0">${p === 1 ? 'Part I' : 'Part II'} Trial ${i + 1}</h4>${curveSVG(t)}`).join('')).join('')}</details>`}`; }
 function techList(){ const s = S(), b = s.bur, K1 = kept(1), K2 = kept(2), all = [...K1, ...K2], L2 = [], chk = (ok, good, bad, name) => L2.push([!!ok, ok ? good : bad, name || good]), n = f => all.filter(f).length;
   chk(b.di >= 3 && b.na >= 3, 'Buret rinsed 3× with DI water and 3× with NaOH', `Buret rinses: ${b.di}× DI water, ${b.na}× NaOH`);
   chk(!s.notes.some(x => /air bubble was left/.test(x)) && !all.some(t => t.bub > 0), 'Air bubble cleared from the buret tip', 'Air bubble left in the buret tip');
@@ -567,7 +575,7 @@ function calcHTML(){ const c1 = tcols(1), c2 = tcols(2), hd = c => c.map(i => `<
    Moles of citric acid: ${cv('v2_1')} L × ${cv('M1avg')} mol NaOH/L × (1 mol H₃C₆H₅O₇ ÷ 3 mol NaOH) = <b>${cv('n2_1')} mol</b><br>
    Molarity of citric acid in 6 Down: ${cv('n2_1')} mol ÷ 0.01000 L = <b>${cv('C_1')} M</b><br>Molarity of citric acid in 7 Up®: ${cv('Cavg')} M ÷ 10 = <b>${cv('C7')} M</b> (a liter of “6 Down” has about 10 times as much citric acid as a liter of 7 Up®)<br>
    Grams citric acid in one can: ${cv('C7')} mol/L × 0.355 L × 192.12 g/mol = <b>${cv('g7')} g</b></p></section>
-  <section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>`; }
+  <section><h2>Technique summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML(true)}</section>`; }
 
 L.setCalc(CALC);
 L.start({id: '12b', code: 'Exp 12b', title: 'Determination of Citric Acid in Soda', key: 'chem3a.12b.v1', source: 'CHEM 3A Lab Manual',
@@ -591,6 +599,45 @@ L.start({id: '12b', code: 'Exp 12b', title: 'Determination of Citric Acid in Sod
   manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
   credits: ['Acid dissociation constants of oxalic and citric acid (for the titration curve): standard values, as listed in general chemistry references.', '7 Up® is a trademark of its owner. It is named here only to identify the soda. “6 Down” is the manual’s made-up name for the class soda sample.'],
   videos: [{id: 'Ca7o0AjwhcY', title: 'Acid-base titration stoichiometry: finding molarity (Dr. Dan)'}, {id: 'auELinUz1R4', title: 'Solution stoichiometry (Dr. Dan)'}]});
+
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student rinses the buret 3× with DI water and
+   3× with NaOH, clears the air bubble, starts every trial between 0 and 3 mL, reads at eye level, weighs on tared paper with the doors
+   closed, taps the crystals in and dissolves them, uses 2 drops of indicator on white paper, swirls, runs fast to about 1 mL before the
+   end, then goes drop by drop to the first lasting faint pink; in Part II the pipet is rinsed with soda, set on the line and drained */
+window.autoPlay = async () => { const A = L.auto, b = () => bur();
+  const level = () => { for (let i = 0; i < 40 && (b().R < 0.2 || b().R > 2.8); i++) A.must(b().R > 2.8 ? '#lvF' : '#lvD'); A.must('#lvOK'); };
+  const weigh = async t => { const B = L.balanceState('ana');
+    if (B.doors !== 'closed') A.must('[data-bd="ana"]'); if (!B.on) A.must('[data-bp="ana"]');
+    if (!t.w.solid && Math.abs(B.tare - env().paper) > 1e-9) A.must('[data-bz="ana"]');
+    for (let i = 0; i < 40 && t.w.solid < 0.085; i++) A.must('#wSc');
+    for (let i = 0; i < 40 && (t.w.solid < 0.1015 || t.w.solid > 0.1185); i++) A.must(t.w.solid > 0.1185 ? '#wLs' : '#wTp');
+    await A.weigh('ana', {tare: false}); };
+  const titrate = async t => { if (!t.swirl) A.must('#swT');
+    const fastTo = eqMol(t, true) / t.c * 1000 - 1.2; if (fastTo > t.added) await A.hold('#hF', (fastTo - t.added) / FAST * 1000);
+    for (let i = 0; i < 300 && look(t).k === 0 && !t.ranOut; i++) A.must('#d1');
+    A.must('#wat'); A.must('#rdF'); await A.read(); };
+  const pip = async t => { const P2 = S().p2, pp = t.pip;
+    if (!P2.soda) A.must('#soda'); else if (pp.state === 'empty') A.must(P2.wet === 'water' && P2.cond < 2 ? '#pR' : '#pD');
+    else if (pp.state === 'above'){ A.must('#pZ'); await A.fill(); } else A.must('#pDr'); };
+  A.go('pre'); await A.solve(); A.go('setup');
+  for (let i = 0; i < 3; i++) await A.hold('#rDI', 60); for (let i = 0; i < 3; i++) await A.hold('#rNa', 60);
+  A.must('#fill'); A.must('#bub'); level();
+  for (const p of [1, 2]){ A.go('p' + p);
+    for (let g = 0; g < 500 && !(kept(p).length >= 4 && S()['p' + p].cur < 0); g++){ const t = cur(p);   /* the optional Trial 4 too: every column of the report tables gets data */
+      if (!t){ A.must('#newT'); continue; }
+      switch (t.ph){
+        case 'fill': level(); break;
+        case 'init': A.must('#rdI'); await A.read(); break;
+        case 'weigh': await weigh(t); break;
+        case 'pour': A.must('#poC'); break;
+        case 'water': A.must(!t.water ? '#wa' : !t.dissolved ? '#swD' : '#toInd'); break;
+        case 'pip': await pip(t); break;
+        case 'ind': A.must(t.ind < 2 ? '#ind' : '#indOK'); break;
+        case 'place': A.must(!t.white ? '#wp' : '#put'); break;
+        case 'titr': await titrate(t); break;
+        case 'end': A.must('#keep'); break;
+        default: throw new Error('unknown phase ' + t.ph); } } }
+  A.go('calc'); await A.solve(); A.go('det'); A.go('report'); };
 
 /* ---------------- self test ---------------- */
 window.selfTest = () => { const out = [];

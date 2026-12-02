@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Run ten test-tube reactions, record what you see, classify each reaction two ways, and write its molecular, complete ionic and net ionic equations.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 10a Types of Reactions (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions, department wording where they differ).
      Qualitative lab: the student's own data are their observations, types and equations. Every checked answer uses the 3-try rule
      (Show answer only after 3 wrong tries, marked SA). Physics, per test tube: precipitates form at once and settle with a time constant
@@ -46,7 +46,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -775,6 +775,30 @@ L.start({id: '10a', code: 'Exp 10a', title: 'Types of Reactions', key: 'chem3a.1
 OBT();   /* move an older save's observations out of S.obs before the engine writes a status message there */
 
 /* ======================= self test ======================= */
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student takes the safe, careful choice at
+   every step (acid added slowly, gas collected mouth down and lit away from the tube, KClO₃ heated in the hood until nothing more happens,
+   moist litmus held above the liquid, wafting), watches for the time the manual asks, feels each tube, writes what was seen, then answers */
+window.autoPlay = async () => { const A = L.auto, chip = k => A.must(`[data-cg="${k}"][data-v="${CSS.escape(CHOICE[k].want)}"]`);
+  const eq = (k, ans) => { Object.assign(EQ(k, () => ({})), ans); A.must(`[data-kc="${k}"]`); };
+  const seen = () => { const o = $('obs'); return o ? o.textContent.replace(/\s+/g, ' ').trim() : ''; };
+  A.go('intro'); A.must('#goRx');
+  for (const id of IDS){ S().cur = id; save(); rer(); const r = rx(id), D = RX[id], saw = [];
+    for (let i = 0; i < 80 && !benchDone(id); i++){ const st = steps(id, r), cur = st.find(x => !x.done);
+      if (cur && cur.opts && cur.opts.length) A.must('#op0');
+      else if (id === 's5') A.must(r.h.x >= 0.97 ? '#hStop' : '#h15');
+      else { const need = Math.max(NEED[id] || 1, id === 's9' ? 3 : 1); if (r.t < need) A.must(`[data-w="${need >= 3 ? 3 : 1}"]`); else A.must('#feel'); }
+      const t = seen(); if (t && !saw.includes(t) && !/^Follow the step/.test(t)) saw.push(t); }
+    if (r.mixed && id !== 's5' && !r.felt && $('feel')){ A.must('#feel'); saw.push(seen()); }
+    saw.push(desc(id, r)); if (id === 's8') saw.push('The solubility table says KCl and Ba(NO₃)₂ are both soluble, so every ion stays dissolved.');
+    const said = []; saw.join(' ').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).forEach(x => { if (x && !said.includes(x) && !/if you like|^Keep it|^\d+ more seconds in the flame\.$/.test(x)) said.push(x); });
+    A.type('#ob', said.join(' ')); A.must('#obDone');
+    chip('T1_' + id); chip('T2_' + id); eq('M_' + id, answerMol(D.eq));
+    if (D.ionic){ eq('I_' + id, answerIonic(D.eq)); eq('N_' + id, answerNet(D.eq)); }
+    if (!stDone(id)) throw new Error('10a autoPlay: station ' + id + ' not done'); }
+  A.go('clean'); for (let i = 0; i < CLEAN.length; i++) A.must(`[data-cl="${i}_0"]`);
+  A.go('qs'); Q1.forEach((_, i) => chip('Q1_' + i)); Q2.forEach((d, i) => eq('Q2_' + i, answerMol(d))); await A.answer();
+  A.go('report'); };
+
 window.selfTest = () => { const out = [], bad = m => out.push(m);
   const bal = (Ls, Rs) => { const sum = arr => { const m = {}; let z = 0; arr.forEach(([f, n, q]) => { const a = atoms(f); for (const k in a) m[k] = (m[k] || 0) + a[k] * n; z += (q || 0) * n; }); return {m, z}; }; const A = sum(Ls), B = sum(Rs); return sameM(A.m, B.m) && A.z === B.z; };
   const allDefs = [...IDS.map(id => [id, RX[id].eq, RX[id].ionic]), ...Q2.map((d, i) => ['Q2_' + i, d, false])];

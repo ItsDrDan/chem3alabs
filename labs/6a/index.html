@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Draw Lewis structures, build ball-and-stick models with a virtual model kit, turn them in 3-D, and name each electron group and molecular geometry.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 6a Molecular Modeling (FCC CHEM 3A Lab Manual, Fall 2026; the department and Dr. Dan editions have the same lab).
      No instruments, no class data: the model kit is the instrument. Kit (manual Table 1): white H 1 hole x4, black C 4 holes x3,
      red O 2 x2, green Cl 1 x2, orange Br 1 x2, purple I 1 x2, blue N 3 x2 (a 4-hole ball with one hole plugged); 5 short rigid
@@ -90,11 +90,13 @@ body.bonddrag{cursor:crosshair}body.bonddrag *{user-select:none}.ab.dropover{out
 #report svg{max-width:130px;height:auto}
 #report .rt td{vertical-align:middle}
 #report .rt svg{display:block}
+/* print: the two molecule tables may run on from one page to the next (rows stay whole, the header repeats), so Part 2 does not leave half a page blank */
+@media print{#report table.rt{break-inside:auto!important;page-break-inside:auto!important}#report .rt td{padding-top:1px;padding-bottom:1px}#report section.keep{break-inside:avoid;page-break-inside:avoid}}
 </style>
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, clamp} = L;
@@ -913,7 +915,7 @@ function calcHTML(){ return L.reportHeader('Unknown Models and Summary')
   + `<section><h2>Unknown molecular models</h2><table class="rt"><thead><tr><th>Molecule</th><th>Molecular model</th><th>Chemical formula</th><th>Valence electrons</th><th>Lewis structure</th></tr></thead>${[0, 1, 2, 3, 4].map(i => { const u = 'u' + i, T0 = UT(i);
     return `<tr><td>#${i + 1}</td><td>${snapSVG(T0.g, `Unknown model #${i + 1}`, 160, 120)}</td><td>${CK('F_' + u).ok ? fm(CK('F_' + u).v) + SAk('F_' + u) : '—'}</td><td>${L.cdone('ve_' + u) ? L.cv('ve_' + u) + L.SA('ve_' + u) : '—'}</td><td>${CK('L_' + u).ok ? drawSVG(mol(u).g, 'lewis', {label: lewisLabel(mol(u).g, T0.f), max: 130}) + SAk('L_' + u) : '—'}</td></tr>`; }).join('')}</table>
     ${notesHTML([0, 1, 2, 3, 4].map(i => 'u' + i)).replace('<p>None: no kit-limit or hole errors.</p>', '')}</section>`
-  + `<section><h2>Summary</h2><p>Part 1: ${P1.filter(molDone).length} of ${P1.length} molecules done. Part 2: ${P2.filter(molDone).length} of ${P2.length}. Unknown models: ${[0, 1, 2, 3, 4].filter(unkDone).length} of 5.</p>
+  + `<section class="keep"><h2>Summary</h2><p>Part 1: ${P1.filter(molDone).length} of ${P1.length} molecules done. Part 2: ${P2.filter(molDone).length} of ${P2.length}. Unknown models: ${[0, 1, 2, 3, 4].filter(unkDone).length} of 5.</p>
     <p><b>Help used (answers shown):</b></p>${helpList()}</section>`; }
 
 /* ======================= start ======================= */
@@ -938,6 +940,37 @@ L.start({id: '6a', code: 'Exp 6a', title: 'Molecular Modeling', key: 'chem3a.6a.
 window.lab6a = {MOL, POOL, vsepr, CHOICE, iso, checkModel, checkLewis, checkFormula, geom3d, angleList, layout2d, opAdd, opBond, opCycle, opLP, T, cp, noLP, UT, mol, CK};
 
 /* ======================= (11) self test ======================= */
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student finishes every molecule in order.
+   The kit and Lewis builders take the right drawing (the graph the student would end with), then the page's own ✓ Check buttons judge it;
+   every typed box and geometry chip is answered right on the first try */
+window.autoPlay = async () => { const A = L.auto, chip = k => A.must(`[data-cg="${k}"][data-v="${CSS.escape(CHOICE[k].want())}"]`);
+  A.go('intro'); A.must('#introGo');
+  const geo = async id => { if (isGiven(id)){ A.must('#givenBtn'); return; } if (!L.cdone('gr_' + id)) await A.solve(); if (!CK('EG_' + id).ok) chip('EG_' + id); if (!CK('MG_' + id).ok) chip('MG_' + id); };
+  for (const [part, ids] of [[1, P1], [2, P2]]){ A.go('p' + part);
+    for (const id of ids){ S().cur['p' + part] = id; save(); rer(); const D = MOL[id], m = mol(id);
+      for (let i = 0; i < 12 && !molDone(id); i++){
+        if (part === 1){
+          if (!L.cdone('ve_' + id)) await A.solve();
+          else if (!CK('L_' + id).ok){ m.g = cp(D.g); A.must(`[data-kc="L_${id}"]`); }
+          else if (!m.built) A.must('#builtBtn');
+          else if (!m.seen) A.must('#seenBtn');
+          else await geo(id); }
+        else {
+          if (!CK('M_' + id).ok){ m.g = noLP(D.g); A.must(`[data-kc="M_${id}"]`); }
+          else if (!m.seen) A.must('#seenBtn');
+          else if (!L.cdone('ve_' + id)) await A.solve();
+          else if (!CK('L_' + id).ok){ m.g.a.forEach((x, j) => { x.lp = idealLP(m.g, j); }); A.must(`[data-kc="L_${id}"]`); }
+          else await geo(id); } }
+      if (!molDone(id)) throw new Error('6a autoPlay: molecule ' + id + ' not done'); } }
+  A.go('unk');
+  for (let i = 0; i < 5; i++){ S().cur.u = i; save(); rer(); const u = 'u' + i, T0 = UT(i);
+    for (let j = 0; j < 8 && !unkDone(i); j++){
+      if (!CK('F_' + u).ok){ const c = counts(T0.g), els = Object.keys(c).sort((a, b) => (a === 'C' ? -2 : a === 'H' ? -1 : 0) - (b === 'C' ? -2 : b === 'H' ? -1 : 0) || a.localeCompare(b));   /* written C first, then H, then the rest */
+        A.type('#t_F_' + u, els.map(e => e + (c[e] > 1 ? c[e] : '')).join('')); A.must(`[data-kc="F_${u}"]`); }
+      else if (!L.cdone('ve_' + u)) await A.solve();
+      else { mol(u).g = cp(T0.g); A.must(`[data-kc="L_${u}"]`); } } }
+  A.go('report'); };
+
 window.selfTest = () => { const out = [], bad = m => out.push(m);
   const VEX = {m0: 20, m1: 2, m2: 8, m3: 20, m4: 8, m5: 8, m6: 12, m7: 12, m8: 18, m9: 10, m10: 10, m11: 14, m12: 14, m13: 14, m14: 18, m15: 18, m16: 16, m17: 16, m18: 16};
   const GEO = {m0: [4, 'tetrahedral', 'bent'], m3: [4, 'tetrahedral', 'tetrahedral'], m4: [4, 'tetrahedral', 'bent'], m5: [4, 'tetrahedral', 'trigonal pyramidal'], m7: [3, 'trigonal planar', 'trigonal planar'],

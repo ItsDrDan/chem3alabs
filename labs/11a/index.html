@@ -3,7 +3,7 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 11a Synthesis of Alum · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 11a: dissolve aluminum foil in KOH, convert it to alum with sulfuric acid, crystallize it in an ice bath, collect it by vacuum filtration, and find your percent yield.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 11a Synthesis of Alum (FCC CHEM 3A Lab Manual, department edition, Fall 2026).
      2 Al + 2 KOH + 6 H2O -> 2 K[Al(OH)4] + 3 H2;  2 K[Al(OH)4] + H2SO4 -> 2 Al(OH)3 + K2SO4 + 2 H2O;
      2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O;  K2SO4 + Al2(SO4)3 + 24 H2O -> 2 KAl(SO4)2·12H2O.
@@ -29,7 +29,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -713,6 +713,41 @@ function simulate(E, o = {}){ const P = newBatch(); P.al = o.al || rnd(0.40, 0.5
   for (let i = 0; i < (o.nr ?? 3); i++) rinse(E, P, o.rinse || 'alc');
   P.fl.tv = o.tv ?? 3; transfer(E, P, true); P.pm.air = o.air ?? 20;
   const theo = P.al / MM_AL * MM_ALUM; return {pct: onWatch(P) / theo * 100, theo, P}; }
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student weighs with the doors closed on a
+   tared empty pan, adds about 0.4 g of foil, measures 20 mL of KOH at eye level in the hood, lets the foil react fully (a brief low warm
+   only if it slows), adds the acid in short squeezes while stirring, heats covered on medium until clear, cools on the bench, then 15 min
+   in ice with the alcohol chilling (scratches if nothing forms, swirls as soon as crystals start), filters on damp paper with the vacuum on,
+   rinses 3 times with the cold alcohol, dries under vacuum and in air, scrapes the crystals over, and uses the right waste containers */
+window.autoPlay = async () => { const A = L.auto, s = () => S(), run = () => A.until(() => !RUN, 60000, 'the lab clock');
+  /* the lab clock: stop it as soon as crystals start, so they can be swirled loose before they crust on the wall */
+  const watch = async () => { await A.until(() => !RUN || (B().cr.onset != null && !B().cr.swirled), 60000, 'the lab clock'); if (RUN) A.must('#stopRun'); await run(); };
+  A.go('pre'); await A.solve();
+  A.go('weigh'); await A.weigh('ana');
+  while (B().al < 0.34) A.must('#fBig'); while (B().al < 0.40) A.must('#fSm');
+  await A.weigh('ana', {tare: false}); A.must('#lab');
+  A.go('koh'); A.must('#hood'); A.must('#cyl');
+  for (let i = 0; i < 20; i++){ A.must('#rdC'); await A.read(); const r = +s().koh.read; if (Math.abs(r - 20) <= 0.5) break; A.must(r < 20 ? '#cUp' : '#cDn'); }
+  A.must('#pour'); await A.solve();
+  for (let i = 0; i < 20 && pieces(B().rx.left); i++){ A.must(B().rx.t >= 20 && rxAct(env(), B()) < 0.02 ? '#warm' : '#w5'); await run(); }
+  A.must('#done');
+  A.go('acid'); A.must('#pump'); if (!B().ac.stir) A.must('#stir');
+  for (let i = 0; i < 20 && B().ac.added < 7.45; i++) await A.hold('#hA', 900);
+  A.must('#aDone'); A.must('#cov');
+  for (let i = 0; i < 20 && (B().ac.solid >= 0.008 || !B().ac.t); i++){ A.must('#hM'); await run(); }
+  A.must('#off');
+  A.go('cryst'); A.must('#bch'); await watch(); A.must('#mk'); A.must('#alc'); A.must('#inI');
+  for (let i = 0; i < 30 && (B().cr.ice < 15 || B().cr.onset == null || !B().cr.swirled); i++){ const c = B().cr;
+    if (c.onset != null && !c.swirled) A.must('#sw');
+    else if (c.onset == null && c.ice >= 5 && !c.scratch) A.must('#scr');
+    else { A.must('#w5'); await watch(); } }
+  A.must('#toF');
+  A.go('filter'); A.must('#pap'); A.must('#dmp'); A.must('#vac'); A.must('#dmpC'); for (let i = 0; i < 3; i++) A.must('#rA');
+  for (let i = 0; i < 4; i++){ A.must('#dry1'); await run(); } A.must('#hoseOff');
+  A.go('mass'); await A.weigh('ana'); A.must('#xC');
+  for (let i = 0; i < 10 && wetR(B()) >= 0.015; i++){ A.must('#air'); await run(); }
+  await A.weigh('ana'); A.must('#cl1');
+  A.go('calc'); await A.solve(); A.go('disc'); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const out = [], q = (a, p) => { a = a.slice().sort((x, y) => x - y); return a[Math.floor(p * (a.length - 1))]; };
   /* molar mass of alum from the reference atomic masses */
   const mm = 39.10 + 26.98 + 2 * 32.07 + 20 * 16.00 + 24 * 1.008; if (Math.abs(mm - MM_ALUM) > 0.05) out.push('alum molar mass ' + mm.toFixed(2));

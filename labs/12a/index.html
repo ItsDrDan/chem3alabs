@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="You prepare a station, test 8 household products (items from home, such as vinegar or soap) with red cabbage juice, estimate each pH against the standards, then calculate [H3O+], pOH and [OH-] from your own data.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 12a pH of Household Items (FCC CHEM 3A Lab Manual, Fall 2026; department and Dr. Dan editions; the department edition adds the
      mortar and pestle). No class data was pulled for this lab: each product uses a real-world pH, jittered by up to ±0.2 per student.
      Color model: red cabbage anthocyanin colors at pH 1-13 are anchor points in OKLab; the indicator color at any pH is the straight
@@ -40,7 +40,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb, pick} = L;
@@ -694,6 +694,35 @@ L.start({id: '12a', code: 'Exp 12a', title: 'pH of Household Items', key: 'chem3
   manualCredit: 'Dr. Dan’s CHEM 3A Lab Manual (Fresno City College) and the department manual',
   credits: ['Typical pH values of the household products and the colors of red cabbage indicator from pH 1 to 13: common reference values (facts), set by the author for this simulation.'],
   videos: [{id: 'M5gCzKjb0kA', title: 'Introduction to the pH scale: pH, pOH, H⁺ and OH⁻ (Dr. Dan)'}, {id: 'AAOXGkcrUMg', title: 'Logarithms and antilogs for pH (Dr. Dan)'}, {id: 'tbcxL9K3KBU', title: 'Acid-base stoichiometry practice: neutralization, pH and pOH (Dr. Dan)'}]});
+
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student picks the procedure's option at every
+   step (crush to a fine powder, stir, about 40 mL, a pipet per station, tape on the large holes, location first, juice with force), judges
+   each tube against the standards (the nearest 0.5), cleans up the right way, then works every box and answers every question */
+window.autoPlay = async () => { const A = L.auto, has = s => !!document.querySelector(s), proc = st => { const i = (st.opts || []).findIndex(o => o.go); if (i < 0) throw new Error('no procedure option: ' + st.txt); A.must('#op' + i); };
+  A.go('intro'); A.must('#goP');
+  for (let g = 0; g < 80 && !prepDone(); g++){ const p = pr(), st = prepSteps().find(x => !x.done);
+    if (st.opts) proc(st);
+    else if (has('#cr1') || has('#crOK')) A.must(p.taps >= 4 ? '#crOK' : '#cr1');
+    else if (has('#sc1')) A.must(p.scoops >= 2 ? '#scOK' : '#sc1');
+    else if (has('#pr10')) A.must(p.vol > 45 ? '#prOut' : p.vol < 30 ? '#pr10' : p.vol < 36 ? '#pr2' : '#prOK');
+    else throw new Error('prep step with no control: ' + st.txt); }
+  A.go('test');
+  for (let g = 0; g < 400 && !testDone(); g++){ const t = curT();
+    if (!t || t.status === 'redo'){ A.must('#newT'); continue; }
+    if (t.status === 'kept'){ A.must('#nxtT'); continue; }
+    const st = tSteps(t).find(x => !x.done);
+    if (st.opts && st.opts.length) proc(st);
+    else if (st.rec){
+      if (!t.colorOK){ const n = clamp(Math.round(t.mpH), 2, 12); A.type('#tcol', P[t.prod].bleach ? 'pale yellow, fading' : STDN[n]); A.must('#tcolOK'); }
+      else { A.type('#tph', phAns(t)); A.must('#tphOK'); if (!t.ph.ok) throw new Error('pH estimate refused for ' + t.prod); } }
+    else if (has('[data-spot]')) A.must([...document.querySelectorAll('[data-spot]')].find(b => !b.disabled));
+    else if (has('[data-prod]')) A.must([...document.querySelectorAll('[data-prod]')].find(b => !b.disabled));
+    else if (has('#pq')) A.must(t.vp > 1.6 ? '#pOut' : t.vp < 0.85 ? '#pq' : '#pOK');
+    else throw new Error('test step with no control: ' + st.txt); }
+  A.go('clean'); CLEAN.forEach((c, i) => A.must(`[data-cl="${i}_${c.o.findIndex(o => o[1])}"]`));
+  A.go('calc'); await A.solve();
+  A.go('qs'); for (const k of ['qa', 'qb']){ const v = CHO[k].show(); A.must([...document.querySelectorAll(`[data-cg="${k}"]`)].find(b => b.dataset.v === v)); }
+  await A.solve(); await A.answer(); A.go('det'); A.go('report'); };
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);

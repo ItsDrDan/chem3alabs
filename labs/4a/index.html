@@ -3,7 +3,7 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 4a Law of Constant Composition · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 4a: heat copper wire with sulfur in a crucible, weigh before and after, find the copper to sulfur mass ratio, and compare it with the rest of the class.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 4a Law of Constant Composition (FCC CHEM 3A Lab Manual, department edition only). Copper wire + excess sulfur in a porcelain crucible.
      Chemistry: 2 Cu + S → Cu2S (theoretical mass ratio Cu/S = 2(63.55)/32.06 = 3.96; CuS would be 1.98). Excess S burns off as SO2.
      Copper mass by wire size (student's pick): small 0.45-0.65 g, medium 0.80-1.10 g, large 1.30-1.70 g. Crucible 13.9-16.9 g (5a class data).
@@ -28,7 +28,7 @@ table.ctab td,table.ctab th{text-align:center;min-width:44px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, fb} = L;
@@ -550,9 +550,9 @@ function detHTML(){ const s = S(), W = s.W, R = s.R, p = trueP(), all = ratioOf(
     ['Compound oxidized by heating after it was dry', `${(R.ox * 100).toFixed(1)} % (heated ${R.tOver.toFixed(1)} min after the last sulfur was gone)`, fx(all - w({ox: 0}))],
     ['Moisture or film in the empty crucible that burned off later', p.res ? mg(p.res) : 'none (heated until it glowed)', fx(all - w({res: 0}))],
     ['Warm-crucible effect on A and D', `A ${mg(p.wA)}, D ${mg(p.wD)}`, fx(all - perfect)]];
-  return `<div class="tablewrap" tabindex="0" role="region" aria-label="Lab detective table"><table class="t"><tr><th>What really happened</th><th>Value</th><th>Effect on your ratio</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
-   <tr><td>Ratio from perfect weighings of what was really in your crucible</td><td>${perfect.toFixed(3)}</td><td></td></tr><tr><td>Your ratio</td><td>${esc(s.calc.v.ratio || '')}</td><td></td></tr>
-   <tr><td>Theoretical ratio for copper(I) sulfide, Cu₂S: 2(63.55) ÷ 32.06</td><td>${THEO.toFixed(2)}</td><td></td></tr></table></div>
+  return `<div class="tablewrap" tabindex="0" role="region" aria-label="Lab detective table"><table class="t"><tr><th>What really happened</th><th>Value</th><th>Effect on your ratio</th></tr>${rows.map(r => `<tr><td>${r[0]}</td>${r[2] ? `<td>${r[1]}</td><td>${r[2]}</td>` : `<td colspan="2">${r[1]}</td>`}</tr>`).join('')}
+   <tr><td>Ratio from perfect weighings of what was really in your crucible</td><td colspan="2">${perfect.toFixed(3)}</td></tr><tr><td>Your ratio</td><td colspan="2">${esc(s.calc.v.ratio || '')}</td></tr>
+   <tr><td>Theoretical ratio for copper(I) sulfide, Cu₂S: 2(63.55) ÷ 32.06</td><td colspan="2">${THEO.toFixed(2)}</td></tr></table></div>
    ${obsDetHTML()}<p class="tip">The compound is Cu₂S, so a perfect experiment gives ${THEO.toFixed(2)} every time, whatever the wire size. (CuS would give 1.98.) Unreacted copper, oxidation, a crucible that was not heated clean, and warm weighings push the ratio high. Leftover sulfur pushes it low. A warm crucible heats the air in the balance. The warm air rises past the pan, so the balance reads too low.</p>`; }
 function obsDetHTML(){ const s = S(), mis = (s.W.obMis || []).concat(s.O.obMis || []);
   return `<h3>Your observations</h3>${mis.length ? `<ul class="ideas">${mis.map(m => `<li>⚠️ ${esc(m)}</li>`).join('')}</ul>` : '<p>Your before and after marks match what the wire and the product showed.</p>'}`; }
@@ -607,6 +607,30 @@ L.start({id: '4a', code: 'Exp 4a', title: 'Law of Constant Composition', key: 'c
   videos: [{id: 'oy7dm7qZiXY', title: 'The Law of Conservation of Mass (Dr. Dan)'}, {id: 'c3m2L5Ni3wk', title: 'Significant figures (Dr. Dan)'}, {id: 'FEl475fUSqY', title: 'Percents you will see in chemistry (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student lowers the sash, cleans the crucible
+   dry and heats it until it glows over a blue flame, takes the small wire and coils it flat, covers it with 2 to 4 g of sulfur, stops
+   heating once the sulfur melts, lets it react 5 minutes, burns off the excess until it is just dry, cools to room temperature on the
+   mesh before every weighing, records what the wire and product really show, and cleans up the right way */
+window.autoPlay = async () => { const A = L.auto, s = S();
+  const cool = async () => { for (let i = 0; i < 20 && tempNow() > 23; i++) A.must('#w5'); A.must('#ct'); await A.weigh('ana'); };
+  const chips = (which, ob, want) => { Object.entries(want).forEach(([f, v]) => { [].concat(v).forEach(x => { const has = f === 'col' ? ob.col.includes(x) : ob[f] === x;
+    if (!has) A.must(`[data-ob="${which}"][data-f="${f}"][data-v="${CSS.escape(x)}"]`); }); }); };
+  A.go('intro'); A.must('#goS');
+  BUILD.forEach(([k]) => A.must(`[data-bu="${k}"]`)); A.must('#sm'); if (s.env.dirty) A.must('#cs'); A.must('#cw'); A.must('#lb'); A.must('#ht'); A.must('#tm'); await cool();
+  A.go('cu'); A.must('[data-sz="small"]'); A.must('#cf'); A.must('#bw');
+  chips('before', s.W.ob, {size: s.W.size, feel: 'flexible', col: ['metallic copper (shiny)']}); A.must('#rb'); await A.weigh('ana');
+  for (let i = 0; i < 60 && !doneCu(); i++){ const W = s.W;
+    if (W.st === 'paper') A.must(W.paper > 3.6 ? '#sr' : W.paper >= 2.6 ? '#sp' : '#sa');
+    else if (W.st === 'spread' || (W.st === 'check' && !W.spread)) A.must('#lv');
+    else if (W.st === 'check') A.must('#am');
+    else if (W.st === 'wC') await A.weigh('ana');
+    else throw new Error('4a autoPlay: stuck at ' + W.st); }
+  A.go('heat'); A.must('#pl'); while (s.R.tMelt < s.env.meltT) A.must('#h15'); A.must('#m1'); A.must('#c5'); A.must('#sb');
+  for (let i = 0; i < 200 && s.R.left > 0.0005; i++) A.must('#b05'); A.must('#bs'); await cool();
+  A.go('obs'); A.must('#sl'); A.must('#bd'); chips('after', s.O.ob, {feel: 'brittle', col: allowedAfter()}); A.must('#ra');
+  CLEAN.forEach((q, i) => A.must(`[data-cl="${i}_${q.o.findIndex(o => !o[1])}"]`));
+  A.go('calc'); await A.solve(); A.go('qs'); A.must(`[data-qv="${CSS.escape(QH[0][0])}"]`); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const out = [], bad = m => out.push(m);
   if (Math.abs(THEO - 3.9645) > 0.001) bad('theoretical ratio ' + THEO);
   if (Math.abs(prod(1, 1, 0) - 1.2522) > 0.0005 || Math.abs(LOSS - 0.1009) > 0.0005) bad('Cu2S / Cu2O masses');

@@ -3,7 +3,7 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 5a Empirical Formula · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 5a: burn magnesium in a crucible, heat it until two weighings agree, and find the empirical formula and percent composition of magnesium oxide.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 5a Empirical Formula (FCC CHEM 3A Lab Manual, Fall 2026). 0.10–0.15 g Mg turnings burned in a porcelain crucible.
      Physics: Mg + O2 → MgO (gain 16.00/24.31 g per g Mg) with a small unavoidable Mg3N2 share (gain 28.02/72.93 g per g Mg).
      Conversion follows first-order kinetics with the strong-heating time (lid ajar lets in less air); a small "core" of each
@@ -12,7 +12,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, clamp, sfmt, fb} = L;
@@ -380,10 +380,10 @@ function detective(){ const s = S(), B = s.B, e = s.env, A = s.A; if (!B.mgParts
    <tr><td>Magnesium you burned</td><td>${B.mg.toFixed(4)} g</td><td>${mgMeas.toFixed(4)} g (difference ${mgErr >= 0 ? '+' : ''}${mgErr.toFixed(1).replace(/^-/, '−')} mg from skin oil or warmth)</td></tr>
    <tr><td>O : Mg mole ratio</td><td>${trueRatio.toFixed(3)} (perfect weighings of what was really there)</td><td>${(D().nO / D().nMg).toFixed(3)}</td></tr>
    <tr><td>Your last two weighings</td><td>The procedure stops when they agree within 0.001 g.</td><td>${d2 == null ? '—' : d2.toFixed(4) + ' g apart'}</td></tr>
-   <tr><td>Mg that reacted by your last heating</td><td>${(f * 100).toFixed(1)} %</td><td></td></tr>
-   <tr><td>Reacted Mg that formed Mg₃N₂ with nitrogen from the air</td><td>${(e.n * 100).toFixed(1)} % (this always happens in open air)</td><td></td></tr>
-   <tr><td>Mg lost as white MgO smoke</td><td>${mg2(B.mg * B.s)}</td><td></td></tr>
-   <tr><td>Skin oil and warmth on the weighing you used</td><td>${mg2(lastP.oil)} oil, ${mg2(lastP.warm)} from warmth</td><td></td></tr></table></div>
+   <tr><td>Mg that reacted by your last heating</td><td colspan="2">${(f * 100).toFixed(1)} %</td></tr>
+   <tr><td>Reacted Mg that formed Mg₃N₂ with nitrogen from the air</td><td colspan="2">${(e.n * 100).toFixed(1)} % (this always happens in open air)</td></tr>
+   <tr><td>Mg lost as white MgO smoke</td><td colspan="2">${mg2(B.mg * B.s)}</td></tr>
+   <tr><td>Skin oil and warmth on the weighing you used</td><td colspan="2">${mg2(lastP.oil)} oil, ${mg2(lastP.warm)} from warmth</td></tr></table></div>
    <h3>What your technique did</h3>${did.length ? `<ul>${did.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p>Nothing unusual. Your result is as close as this bench allows.</p>'}
    <p class="tip">Pure MgO gives exactly 1.000. Three things make the ratio come out low: unreacted metal, Mg₃N₂, and lost smoke. Skin oil on the last weighing pushes it high. A warm crucible heats the air in the balance. The warm air rises past the pan, so the balance reads too low.</p></div>`; }
 /* each technique note in the notebook, with what it did to the data */
@@ -497,6 +497,28 @@ L.start({id: '5a', code: 'Exp 5a', title: 'Empirical Formula', key: 'chem3a.5a.v
   videos: [{id: 'r5ciwMWV8Ns', title: 'Finding the empirical and molecular formula (Dr. Dan)'}, {id: 'mvdjSfWFdaU', title: 'How to calculate molar mass (Dr. Dan)'}, {id: 'VjF8XYfvkLI', title: 'Naming covalent molecules (Dr. Dan)'}]});
 if (S().run){ RUNNING = false; L.render(); }   /* a run left over from a reload waits for "Keep the clock going" */
 window.lab5a = {fast(x){ SPEED = x || 20; }};
+
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student cleans the crucible dry, heats
+   with the lid slightly open, then strongly for the full times, looks away from flares (lid back on slightly open when the lid is off),
+   moves the crucible only with tongs, cools 5 minutes on the mesh, tares before every weighing, and reheats to constant mass */
+window.autoPlay = async () => { const A = L.auto, s = S(), sp = SPEED; SPEED = 20;
+  const wait = async () => { await A.until(() => !s.run || s.B.flare, 60000, 'the lab clock'); await A.sleep(20); };
+  try {
+    A.go('setup'); BUILD.forEach(([k]) => A.must(`[data-bu="${k}"]`)); ['#cd', '#cs', '#cw', '#pl', '#lt', '#ht'].forEach(A.must); await wait();
+    A.must('#tm'); A.must('#w5'); await wait(); A.must('#ct'); await A.weigh('ana');
+    A.go('burn');
+    for (let i = 0; i < 200 && !doneBurn(); i++){ const B = s.B;
+      if (s.run && !B.flare){ await wait(); continue; }
+      if (B.flare){ A.must(B.flare === 'ajar' ? '#fk' : '#fa'); continue; }
+      if (B.st === 'paper'){ A.must(B.paper > 0.14 ? '#mr' : B.paper >= 0.11 ? '#mx' : '#ma'); continue; }
+      const step = {wMgCarry: '#gt', place: '#pa', light: '#lt', heatA: '#hA', lidOff: '#lo', heatO: '#hO', toMesh: '#tm'}[B.st];
+      if (step){ A.must(step); continue; }
+      if (B.st === 'cool'){ if (tempNow() > 23) { A.must('#w5'); await wait(); } else A.must('#ct'); continue; }
+      if (['wMg', 'weigh'].includes(B.st)){ await A.weigh('ana'); continue; }
+      if (B.st === 'reheat'){ A.must(agree(B.weighs) ? '#cm' : '#rh'); continue; }
+      throw new Error('5a autoPlay: stuck at ' + B.st); }
+  } finally { SPEED = sp; }
+  A.go('calc'); await A.solve(); A.go('post'); await A.solve(); await A.answer(); A.go('det'); A.go('report'); };
 
 /* ---------------- self test ---------------- */
 window.selfTest = () => { const out = [];

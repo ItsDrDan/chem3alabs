@@ -22,6 +22,11 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const SHOW_AFTER = 3, SAMPLE_WORDS = 25, HUB = '../../';
 const qs = new URLSearchParams(location.search);
+/* test mode: the robot checks (tools/check.js and tools/check-autoplay.js serve on 127.0.0.1) and local previews. Only here may a lab's
+   autoPlay() run and Lab.auto exist; on the live site window.autoPlay is ignored (no button, and the console cannot finish a lab). */
+const TEST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+let AUTO = false;
+(function(){ let ap; try { Object.defineProperty(window, 'autoPlay', {configurable: true, get: () => ap, set: f => { if (TEST) ap = typeof f === 'function' ? async (...a) => { AUTO = true; return f(...a); } : f; }}); } catch (e) {} })();
 let CFG = null, S = null, OBS = {msg: '', cls: ''};
 
 /* ---------------- numbers ---------------- */
@@ -220,9 +225,11 @@ function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); i
     else if (!valOK && want.length && n && n < Math.min(...want) && Math.abs(r.v - +sfmt(w, n)) <= Math.abs(w) * 1e-9 + 1e-15) msg = `Right value, but give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`; }
   if (!ok && !msg){ const w = wants(def); msg = (def.wrong && def.wrong(r.v)) || `Not quite. Check which of your numbers you used and the units.${w ? ' This box wants the answer ' + w + '.' : ''} Tap 💡 Hint for the first step.`; }
   c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.' + whyRight(def), 'good') : fb(msg + tryNote(k, true), 'bad'); }
+/* the number display rule: regular numbers, but ×10ⁿ below 0.001 (and where toPrecision needs it to show the significant figures) */
+const sciSmall = (w, n) => w && Math.abs(w) < 0.001 ? Number(w).toExponential(n - 1).replace('e+', 'e') : sfmt(w, n);
 function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); const w = def.want();
-  if (def.sf1) return sfmt(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sfmt(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
-function cInput(k, short){ const c = S.calc, def = CALC[k]; const ok = c.ok[k];
+  if (def.sf1) return sciSmall(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sciSmall(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
+function cInput(k, short){ const c = S.calc, def = CALC[k]; const ok = c.ok[k]; if (TEST) ASEEN.add(k);
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
   const nm = esc(String(def.lab || '').replace(/<[^>]+>/g, ''));
@@ -284,7 +291,7 @@ const ideasHTML = (q, a) => q.ideas.map(([l, re]) => `<li>${re.test(a) ? '✅' :
 const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
 const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
 const sampleNote = (i, q, hits) => sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`;
-function wireDisc(root, Q, onChange){
+function wireDisc(root, Q, onChange){ if (TEST) AQ = Q;
   Q.forEach((q, i) => { const ta = $('ans' + i); if (!ta) return;
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
     ta.oninput = () => { S.ans[i] = ta.value; save(); const a = S.ans[i]; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
@@ -420,7 +427,7 @@ function eyeScale(host, o, onEye){ let e = o.eye != null ? snapEye(o.eye) : pick
    number of decimals is accepted and kept: done(raw, v, {eye, parallax, misread, off}). A misread is noted for the report (Lab detective
    material), never refused. 🗣 Describe it in words gives the neutral position words (logged). */
 function readScale(o, done){ eye = o.eye != null ? snapEye(o.eye) : pick(EYES); const G = scaleGeom(o), words = v => ringWords(v, o.flat);
-  const title = o.title || 'Read the scale', key = 'scale: ' + title;
+  const title = o.title || 'Read the scale', key = 'scale: ' + title; if (TEST) ADLG = {kind: 'scale', o};
   const row = () => `${eyeBtns()}${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}`;
   openDlg(`<h3 style="margin-top:0">🔍 ${esc(title)}</h3><p class="tip">${o.flat ? 'Move the eye 👁 until it is level with the top of the liquid column. Then read where the column ends.' : 'Move the eye 👁 until it is level with the liquid. Then the lines on the glass look flat. Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line. Record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
    <div class="inline"><div><label class="f" for="rdIn">📝 Reading (${esc(o.unit)})</label><input id="rdIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="rdMsg"></div><button class="btn primary" id="rdRec">Record</button></div><div id="rdMsg"></div>
@@ -596,6 +603,7 @@ function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = '
   const upd = wireEyeBox({get: () => e, set: v => { e = v; }, draw, H: NK.H, yc: NK.line, ep: NK.ep, words: v => neckWords(lev, v, px).split('. ')[0] + '.', after: () => check()});
   wireEyeBtns(upd, () => e);
   const dk = 'fill: ' + (o.title || o.label || 'fill');
+  if (TEST) ADLG = {kind: 'fill', o, pip, tol, hi, lo, get lev(){ return lev; }, change, setEye: v => { e = v; redraw(); }};
   document.querySelector('#fmEnd [data-desc]').onclick = () => { const t = neckWords(lev, e, px); msg('🗣 ' + esc(t), 'info'); described(dk, t); };
   if (pip){ hold($('fmH'), {tick: dt => change(-(o.rate ?? 0.025) * dt * rnd(0.7, 1.3))});
     $('fmT').onclick = () => { const t = o.tiny || [0.002, 0.006]; change(-rnd(t[0], t[1])); }; }
@@ -617,7 +625,7 @@ function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = '
 
 /* ---------------- report station ---------------- */
 function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }
-function helpNote(){ const n = helpCount(), d = descCount(); return 'Help used: ' + (n ? n + ' answer(s) or sample answer(s) shown, marked “(shown)”.' : 'no answers shown.') + (d ? ` 🗣 Described in words: ${d} picture(s) or reading(s).` : ''); }
+function helpNote(){ const n = helpCount(), d = descCount(); return 'Help used: ' + (n ? n + ' answer(s) or sample answer(s) shown, marked “(shown)”.' : 'no answers shown.') + (d ? ` 🗣 Described in words: ${d} picture(s) or reading(s).` : '') + (AUTO ? ' Completed by the test script.' : ''); }
 function reportHeader(title){ const date = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'});
   return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3A &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3A Virtual Lab Hub simulation.${mkLine()} ${helpNote()}</small></p></section>`; }
 const SA = k => S.calc.as[k] ? ' <i>(shown)</i>' : '';
@@ -732,6 +740,56 @@ function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CF
     <div class="btnrow"><button class="btn primary" data-rc>Continue</button>${fileBtns()}</div>`;
   const st = $('stations'); st.parentNode.insertBefore(box, st);
   box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
+/* ---------------- test-only finisher kit (Lab.auto, TEST hosts only) ----------------
+   Each lab's window.autoPlay() drives its own bench through its own buttons with careful technique, and uses these for the shared
+   tools: the balance (doors closed, tare on the empty pan, copy the steady display), the scale reader (eye level, one digit past the
+   smallest line), fill-to-the-mark (eye level, bottom of the meniscus on the line), the calculation boxes (the right answer typed and
+   checked with ✓, never 👀 Show answer), and the discussion questions (an answer typed in). Lab.auto is undefined on the live site. */
+let ADLG = null, AQ = null; const ASEEN = new Set();   /* ASEEN: calculation boxes drawn so far (a lab may have optional boxes it never shows) */
+const AUTOKIT = !TEST ? undefined : (() => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), q = s => typeof s === 'string' ? document.querySelector(s) : s;
+  const until = async (f, ms = 4000, what = 'condition') => { const t0 = Date.now(); for (;;){ let v; try { v = f(); } catch (e) {} if (v) return v; if (Date.now() - t0 > ms) throw new Error('auto: timed out waiting for ' + what); await sleep(40); } };
+  const click = s => { const b = q(s); if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return false; b.click(); return true; };
+  const must = s => { if (!click(s)) throw new Error('auto: no usable button ' + s); return true; };
+  const type = (s, v) => { const el = q(s); if (!el) throw new Error('auto: no field ' + s); el.value = String(v); el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); return el; };
+  const dlgOpen = () => !!($('dlg') && $('dlg').open);
+  /* the open scale reader: eye level, the true reading to the scale's decimals, Record */
+  async function read(){ await until(() => dlgOpen() && ADLG && ADLG.kind === 'scale' && $('rdIn'), 3000, 'a scale reading dialog'); const o = ADLG.o; eye = 0;
+    const v = (+o.value).toFixed(o.dec).replace(/^-(0\.?0*)$/, '$1'); $('rdIn').value = v; $('rdRec').click(); await sleep(30);
+    if (dlgOpen() && $('rdMsg') && $('rdMsg').textContent.trim()) throw new Error('auto.read: reading refused: ' + $('rdMsg').textContent.trim().slice(0, 120)); ADLG = null; return v; }
+  /* the open fill-to-the-mark view: eye level, bulk then drop by drop (flask) or ease the finger (pipet), stop on the line */
+  async function fill(){ const d = await until(() => dlgOpen() && ADLG && ADLG.kind === 'fill' && ADLG, 3000, 'a fill-to-the-mark dialog'); d.setEye(0);
+    if (d.pip){ while (d.lev > d.hi * 0.4){ const s = d.lev - d.hi * 0.2; d.change(-Math.min(s, d.lev > 0.05 ? s * 0.8 : 0.003)); } }
+    else { for (let i = 0; i < 400 && d.lev < -0.12; i++) d.change(Math.min(0.08, -d.lev - 0.1));
+      for (let i = 0; i < 400 && d.lev < -d.tol * 0.4; i++) d.change(Math.min(0.012, -d.lev)); }
+    if (!$('fmOK')) throw new Error('auto.fill: the fill ended (over or under the line) at ' + d.lev);
+    $('fmOK').click(); ADLG = null; await sleep(20); return d.lev; }
+  /* a shared balance: optional doors closed (analytical), tare on the empty pan, put it on, wait for a steady display, copy it, Record */
+  async function weigh(id, opt = {}){ const B = BAL[id]; if (!B || !B.cfg) throw new Error('auto.weigh: no balance ' + id);
+    if (B.cfg.type === 'ana' && B.doors !== 'closed') must(`[data-bd="${id}"]`);
+    if (opt.tare !== false){ if (BAL[id].on) must(`[data-bp="${id}"]`); must(`[data-bz="${id}"]`); }
+    if (!BAL[id].on) must(`[data-bp="${id}"]`);
+    await until(() => BAL[id].recent.length >= 2 && $('br_' + id), 4000, 'the balance display');
+    const t = $('br_' + id).textContent.replace(/[^\d.\-]/g, ''); type('#bi_' + id, t); must(`[data-br="${id}"]`); await sleep(20);
+    const f = $('bf_' + id); if (f && /bad/.test(f.innerHTML) && document.contains(f)) throw new Error('auto.weigh: refused: ' + f.textContent.trim().slice(0, 120)); return t; }
+  /* every open calculation box on the station: the right answer typed, then ✓ (repeats while new boxes open) */
+  async function solve(max = 400){ const bad = new Set();
+    for (let i = 0; i < max; i++){ const el = [...document.querySelectorAll('#station .crow input.num:not([readonly]), #station .crow select.num:not([disabled])')].find(x => !bad.has(x.id.slice(2)) && document.querySelector(`[data-ck="${x.id.slice(2)}"]`));
+      if (!el) break; const k = el.id.slice(2); el.value = answerFor(k); el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true}));
+      calcAct(k, 'check'); if (!S.calc.ok[k]) bad.add(k); await sleep(0); }
+    if (bad.size) throw new Error('auto.solve: the right answer was not accepted for ' + [...bad].join(', ')); }
+  /* the discussion questions on this station: each answered in full sentences (the sample idea, written out) */
+  async function answer(){ const Q = AQ || []; document.querySelectorAll('#station textarea[id^="ans"]').forEach(ta => { const i = +ta.id.slice(3), qq = Q[i];
+      const txt = qq && qq.sample ? String(qq.sample).replace(/<[^>]+>/g, '') : 'My data show the trend I expected, and I explain it with the numbers in my results table.';
+      ta.value = txt; ta.dispatchEvent(new Event('input', {bubbles: true})); }); await sleep(0); }
+  /* press and hold a Lab.hold button for ms (keyboard Space, like a switch user) */
+  async function hold(s, ms){ const b = q(s); if (!b) throw new Error('auto.hold: no button ' + s); b.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true}));
+    await sleep(ms); b.dispatchEvent(new KeyboardEvent('keyup', {key: ' ', bubbles: true})); stopHold(true); await sleep(30); }
+  const state = () => { const keys = Object.keys(CALC); return {keys, unseen: keys.filter(k => !ASEEN.has(k)), notOk: keys.filter(k => ASEEN.has(k) && !S.calc.ok[k]), shown: keys.filter(k => S.calc.as[k]),
+    undone: CFG.stations.slice(0, -1).filter(m => { try { return !m.done(); } catch (e) { return true; } }).map(m => m.id)}; };
+  return {sleep, until, click, must, type, read, fill, weigh, solve, answer, hold, state, dlgOpen, go: id => { closeDlg(); go(id); },
+    report: () => ({data: CFG.report.data(), calc: CFG.report.calc()})};
+})();
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc;
   if (cfg.report && !cfg.report._lic){ const R = cfg.report, d0 = R.data, c0 = R.calc; R._lic = true; R.data = () => d0() + LIC_LINE; R.calc = () => c0() + LIC_LINE; }   /* license line on both PDFs */
   const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render();
@@ -744,5 +802,5 @@ return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh,
   discHTML, wireDisc, discDone, nearSample, answersHTML,
   balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
   eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold: () => stopHold(true), reduceMotion,
-  reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo};
+  reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo, TEST, auto: AUTOKIT};
 })();

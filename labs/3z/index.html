@@ -4,7 +4,7 @@
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Test the paint of a 1937 “Vermeer” with flame tests, emission spectra and lead isotopes to decide if it is real or a forgery.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 3z Found or Forgery? A Case Study (FCC CHEM 3A Lab Manual, Dr. Dan's edition only; the manual pages are images and were summarized).
      The painting itself is NOT reproduced: a plain framed card stands in for it. No class data is used.
      PART 1 FLAME TEST. The four paint samples are the possible forgery's paints (design choice for this simulation):
@@ -64,7 +64,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, clamp, fb, pick} = L;
@@ -660,7 +660,7 @@ function allNotes(){ const n = S().notes; return n.length ? `<ul>${n.map(x => `<
 function dataHTML(){ const B = S().B;
   return L.reportHeader('Data') + `<section><h2>Part 1: Flame test</h2><p><b>Burner:</b> ${flameDesc(B.air)}${B.yellow ? ' (flame tests started with a yellow flame)' : ''}. Hottest part of the flame: ${esc(CK('hot').v || '—')}${SAk('hot')}.</p>
    <table><tr><th>Sample</th><th>Flame color</th><th>Possible metal(s), element symbols</th><th>Looks</th></tr>${KS.map(k => `<tr><td>#${k} ${SMP[k].paint.toLowerCase()}</td><td>${esc(S().smp[k].color) || '—'}</td><td>${selTxt('m' + k)}${SAk('m' + k)}</td><td>${S().smp[k].looks.length}</td></tr>`).join('')}</table></section>
-   <section><h2>Part 2A: Emission spectra</h2><p><b>Hydrogen:</b> matches the reference example? ${esc(CK('hcmp').v || '—')}${SAk('hcmp')}</p><p><b>Mercury lamp, your lines:</b> ${listTxt('Hg')}</p>${stripSVG('Hg')}</section>
+   <section><h2>Part 2A: Emission spectra</h2><p><b>Hydrogen:</b> matches the reference example? ${esc(CK('hcmp').v || '—')}${SAk('hcmp')}</p><p><b>Mercury lamp, your lines:</b> ${listTxt('Hg')}</p><figure style="max-width:4.8in">${stripSVG('Hg')}</figure></section>
    <section><h2>Part 2B: Reference sheet comparison</h2><table><tr><th>Sample</th><th>Elements present (all lines shown)</th></tr><tr><td>Vermeer paint</td><td>${selTxt('sv')}${SAk('sv')}</td></tr><tr><td>Possible forgery</td><td>${selTxt('sf')}${SAk('sf')}</td></tr></table></section>
    <section><h2>Notebook notes</h2>${allNotes()}</section>`; }
 function calcHTML(){ const cv = L.cv, SA = L.SA, c = S().calc.v;
@@ -699,6 +699,32 @@ L.start({id: '3z', code: 'Exp 3z', title: 'Found or Forgery? A Case Study', key:
   videos: [{id: '2QWO4oGxvfA', title: 'Electromagnetic radiation, part 2: quantum and atomic spectroscopy (Dr. Dan)'}, {id: 'Ia26SFitnIE', title: 'Isotopes: percent abundances and atomic masses (Dr. Dan)'}]});
 
 /* ======================= self test ======================= */
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student has the striker ready before the gas,
+   opens the air vent to a blue flame, tests each sample with a fresh swab just above the inner cone and pulls it out after 1 to 2 s,
+   aims the slit at the bright middle of each tube and moves only their head, puts the hairline on the middle of every mercury line,
+   reads the scale to the nearest nm with the line's real color, switches each lamp off, and works every answer */
+window.autoPlay = async () => { const A = L.auto, s = S();
+  const op0 = () => A.must('#op0');
+  const pickAll = (k, list) => { list.forEach(e => { if (!CK(k).sel.includes(e)) A.must(`[data-mt="${k}"][data-v="${e}"]`); }); A.must(`[data-kc="${k}"]`);
+    if (!CK(k).ok) throw new Error('3z autoPlay: ' + k + ' not accepted'); };
+  const choose = (k, v) => { A.must(`[data-cg="${k}"][data-v="${CSS.escape(v)}"]`); if (!CK(k).ok) throw new Error('3z autoPlay: ' + k + ' not accepted'); };
+  A.go('intro'); A.must('#goP');
+  op0(); op0(); while (s.B.air < 2) A.must('#airO'); A.must('#airOK'); choose('hot', HOTO[0]);
+  A.go('flame');
+  for (const k of KS){ A.must(`[data-smp="${k}"]`); op0(); op0(); op0(); op0();
+    A.type('#fc' + k, SMP[k].word); pickAll('m' + k, needOf(SMP[k].fam)); }
+  A.go('fq'); await A.answer();
+  A.go('spec');
+  for (const id of LIDS){ A.must(`[data-lamp="${id}"]`); const l = lamp(id); op0();
+    while (l.aim) A.must(l.aim > 0 ? '#aL' : '#aR'); A.must('#aOK'); op0();
+    if (id === 'H') choose('hcmp', HCO[0]);
+    else { for (const p of peaks(LAMPS[id].lines, optsFor(id))){ l.u = Math.round(uOf(p.s)); rer();
+        A.must(`[data-col="${colName(p.top[0])}"]`); A.type('#rdIn', String(Math.round(scaleAt(l.u)))); A.must('#rdRec'); }
+      A.must('#finL'); if (!l.done) throw new Error('3z autoPlay: mercury lines not accepted: ' + $('rdMsg').textContent); }
+    op0(); }
+  A.go('anal'); pickAll('sv', contentsOf(VERM)); pickAll('sf', contentsOf(FORG)); await A.answer();
+  A.go('mass'); await A.solve(); A.go('case'); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const out = [], bad = m => out.push(m);
   /* flame table exactly as the manual */
   const FTX = 'Sb Antimony pale green|As Arsenic blue|Ba Barium green|B Boron green|Ca Calcium yellow orange|Co Cobalt silver white|Cu Copper(II) green|Fe Iron(III) orange|Pb Lead blue|Li Lithium red|Mn Manganese yellow green|Hg Mercury(I) red|Na Sodium yellow|Sr Strontium red|Tl Thallium green|Sn Tin blue white|Ti Titanium silver white|Zn Zinc green-blue';

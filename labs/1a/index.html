@@ -3,7 +3,7 @@
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 1a Making Measurements · CHEM 3A Virtual Lab Hub</title>
 <meta name="description" content="Virtual Exp 1a: measure the mass, dimensions and displacement volume of an unknown metal bar and of aluminum shot, then find densities and identify the metal.">
-<link rel="stylesheet" href="../../shared/lab.css?v=21"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=22"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Exp 1a Making Measurements (FCC CHEM 3A Lab Manual, Fall 2026). Unknown bar: brass, cast iron, copper, lead, stainless steel, steel, tin, titanium
      (the manual's density table) or aluminum (about 1 in 4). Cast iron 7.2 and tin 7.3 are Dr. Dan's call (2026-11-27); both Fall 2026
      manuals print cast iron 6.7 and tin 5.8 (open call, see CHEM3A-LABS-AUDIT-2026-11-29). Rectangular prism or cylinder, 2.2–4.6 cm long, 1.15–2.05 cm across, 4–10 cm³ (sized to class data). Edges are slightly rounded
@@ -24,7 +24,7 @@
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head><body>
 <script src="../../shared/art.js?v=7"></script>
-<script src="../../shared/lab.js?v=23"></script>
+<script src="../../shared/lab.js?v=24"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, rint, pick, clamp, sfmt, fb} = L;
@@ -571,6 +571,43 @@ function carefulRun(mk, shape, envT){ const r1 = v => Math.round(v * 10) / 10, r
   const si = r1(reading(50, 20 - sd.drops, envT) + rnd(-0.1, 0.1)), sf = r1(reading(50, levelAfter(sd, so, CYL[50]), envT) + rnd(-0.1, 0.1));
   return {g, c, o, d, vdim, vd, pd: (vdim - vd) / vd * 100, dens: g.mass / vd, dshot: sg / (sf - si)}; }
 window.carefulRun = carefulRun;
+/* test-only finisher (local test hosts only; lab.js ignores it on the live site): a careful student weighs with the doors closed
+   (tared on the empty pan for the bar, tared with the empty boat for the shot), lines the bar up on the 0 line looking straight down,
+   reads the ruler and the cylinder at eye level, uses enough water to cover the object with room to rise, slides the bar in and pours
+   the shot slowly, stirs the bubbles off with the glass rod, then works every box */
+window.autoPlay = async () => { const A = L.auto, s = S(), e = s.env;
+  const chip = (grp, v) => { const c = [...document.querySelectorAll('#station [data-chip]')].find(x => x.dataset.chip === grp && x.dataset.v === v); if (!c) throw new Error('no chip ' + v); c.click(); };
+  const disp = async which => { const d = which === 'bar' ? s.db : s.ds;
+    for (let i = 0; i < 60 && !d.clean; i++){ const o = objOf(which);
+      if (!d.cyl){ const fits = o.kind !== 'bar' || o.fit < CYL[50].ID - 0.1, need = w => covered({water: w, splash: 0}, o, CYL[50]) && levelAfter({water: w, splash: 0, bubbles: 1.2}, o, CYL[50]) < 47;
+        const ok50 = fits && [...Array(40)].some((_, k) => need(10 + k)); const b = document.querySelector(`#station [data-cy="${ok50 ? 50 : 100}"]`); b.click(); }
+      else if (!d.wset){ const c = CYL[d.cyl], cov = covered({water: d.water - 1.2, splash: 0}, o, c), hi = levelAfter({water: d.water, splash: 0, bubbles: 1.2}, o, c) > c.N - 3;
+        if (hi) A.must('#wOut'); else if (cov) A.must('#wOK'); else A.must(covered({water: d.water + 8, splash: 0}, o, c) ? '#w2' : '#w10'); }
+      else if (!d.init){ A.must('#rInit'); await A.read(); }
+      else if (d.problem === 'nofit' || (d.problem && !d.anyway)) A.must('#redo');
+      else if (!d.added) A.must('#addT');
+      else if (!d.bub) A.must('#rod');
+      else if (!d.final){ A.must('#rFin'); await A.read(); }
+      else A.must('#cln'); } };
+  A.go('bar');
+  for (let i = 0; i < 40 && !doneBar(); i++){ const b = s.bar;
+    if (!b.id){ A.type('#uid', e.uid); A.must('#uidRec'); }
+    else if (!(b.shape && b.color)){ if (!b.selS) chip('Shape', BAR_SHAPES[e.shape === 'rect' ? 0 : 1]); else if (!b.selC) chip('Color', METALS[e.metal].col[0]); else A.must('#appRec'); }
+    else if (!b.mass) await A.weigh('bar');
+    else if (!b.align){ A.must('#alD'); await A.until(() => $('alBox'), 2000, 'the line-up view'); document.querySelector('#dlgBody [data-side="above"]').click();
+      for (let k = 0; k < 200; k++){ const n = +$('alBox').getAttribute('aria-valuenow'); if (!n) break; document.querySelector(`#dlgBody [data-nudge="${n > 0 ? '-' : ''}${Math.abs(n) >= 10 ? '0.1' : '0.01'}"]`).click(); }
+      A.must('#alOK'); }
+    else { const nx = DIMS().find(([k]) => !b.dims[k]); A.must('#mDim'); await A.until(() => $('ruIn'), 2000, 'the ruler view'); A.type('#ruIn', (barStart() + trueDim(e, nx[0])).toFixed(2)); A.must('#ruRec'); } }
+  A.go('disp'); await disp('bar');
+  A.go('shot'); const sh = s.shot;
+  for (let i = 0; i < 40 && !sh.mass; i++){ const B = L.balanceState('shot');
+    if (B.doors !== 'closed') A.must('[data-bd="shot"]'); else if (!B.on) A.must('[data-bp="shot"]'); else if (Math.abs(B.tare - e.boat) > 1e-6 && sh.g === 0) A.must('[data-bz="shot"]');
+    else if (sh.g < 12) A.must('#scoop');
+    else { await A.until(() => B.recent.length >= 2, 4000, 'the balance display'); A.type('#bi_shot', $('br_shot').textContent.replace(/[^\d.\-]/g, '')); A.must('[data-br="shot"]'); } }
+  for (let i = 0; i < 6 && !sh.shape; i++){ if (!sh.selS) chip('Shape', SHOT_SHAPES[0]); else if (!sh.selC) chip('Color', METALS.al.col[0]); else A.must('#appS'); }
+  await disp('shot');
+  A.go('calc'); await A.solve(); A.go('q'); await A.answer(); A.go('det'); A.go('report'); };
+
 window.selfTest = () => { const P = [], envT = {cal: {50: rnd(-0.004, 0.004), 100: rnd(-0.004, 0.004)}, alRho: 2.70}, PD = [], DS = []; let HIT = 0, RUNS = 0;
   for (const mk of Object.keys(METALS)) for (const shape of ['rect', 'cyl']) for (let i = 0; i < 25; i++){
     const R = carefulRun(mk, shape, envT), {g, c, o, d} = R, c100 = CYL[100];

@@ -146,12 +146,14 @@ dialog::backdrop{background:#0b1a2a88}
 footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--muted);font-size:13.5px}
 /* ---------- print ---------- */
 #report{display:none}
-@media print{body{background:#fff}.topbar,.wrap>*:not(#report),footer.site,.toast{display:none!important}#report{display:block!important;font-size:12px}
+@media print{body{background:#fff}.topbar,.wrap>*:not(#report),footer.site,.toast{display:none!important}.wrap{padding:0!important;margin:0!important}#report{display:block!important;font-size:12px}
  #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:12px}#report small{font-size:11.5px}
  #report section{break-inside:auto}#report tr,#report figure,#report svg,#report img{break-inside:avoid;page-break-inside:avoid}
  #report h1,#report h2,#report h3{break-after:avoid;page-break-after:avoid}#report thead{display:table-header-group}
  /* a header row never sits alone at a page bottom; short tables, lists and boxes stay whole */
  #report thead,#report tr:first-child,#report tr:has(>th:first-child + th){break-after:avoid;page-break-after:avoid}
+ /* a one-cell label row inside a table ("Calculations", "Part 2") stays with the rows under it; ×10ⁿ exponents print at the size of the text around them */
+ #report tr:has(>th:only-child),#report tr:has(>td:only-child[colspan]){break-after:avoid;page-break-after:avoid}#report sup{font-size:.75em;line-height:0}
  #report table:not(:has(tr:nth-child(10))),#report ul:not(:has(>li:nth-child(16))),#report ol:not(:has(>li:nth-child(16))){break-inside:avoid;page-break-inside:avoid}
  #report .panel:not(:has(tr:nth-child(10))):not(:has(li:nth-child(7))){break-inside:avoid;page-break-inside:avoid}
  /* a caption or label stays with the graph or table under it */
