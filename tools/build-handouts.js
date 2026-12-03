@@ -147,7 +147,7 @@ const html = `<!DOCTYPE html>
 <meta name="author" content="Daniel Kwasniewski">
 <meta name="description" content="Instructor handouts for the 16 labs of the CHEM 3A Virtual Lab Hub at Fresno City College: purpose, stations, skills, data ranges, answer methods, make-up use and time. CC BY 4.0.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../shared/lab.css?v=23"><link rel="stylesheet" href="../shared/fcc.css?v=4"><script src="../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../shared/lab.css?v=23"><link rel="stylesheet" href="../shared/fcc.css?v=4"><script src="../shared/badges.js?v=2"></script>
 <!-- Built by tools/build-handouts.js from handouts/*.md. Edit the .md files, then run the script again. -->
 <style>
 .doc{max-width:900px}.doc h1{font-size:clamp(26px,3.6vw,36px);margin:10px 0 6px;letter-spacing:-.01em}
@@ -202,7 +202,7 @@ ${arts}
 </main>
 <footer class="site">FCC CHEM 3A Virtual Lab Hub · Written by Daniel Kwasniewski (Dr. Dan), Fresno City College, for CHEM 3A, with AI assistance; reviewed by the author. · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> unless otherwise indicated (code: MIT). · <a href="../credits.html">Credits &amp; license</a> · <a href="../accessibility.html">Accessibility</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered by this license. Linked videos are not covered.</span></footer>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3A');</script>
-<script src="../shared/frame.js?v=2"></script>
+<script src="../shared/frame.js?v=3"></script>
 </body></html>
 `;
 fs.mkdirSync(DIR, {recursive: true});

@@ -19,7 +19,8 @@
   var off = false;
   try {
     off = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true ||
-      location.hostname !== HOME_HOST || ENDPOINT.indexOf('https://') !== 0;
+      location.hostname !== HOME_HOST || ENDPOINT.indexOf('https://') !== 0 ||
+      /[?&]preview=1(&|$)/.test(location.search);   // a professor previewing a question from the Chemistry Professor Hub is not practice
   } catch (e) { off = true; }
 
   var sid = '';
@@ -33,6 +34,19 @@
     else if (/itsdrdan\.github\.io\/games/i.test(ref)) source = 'hub';
     else if (window.top !== window.self) source = 'embed';
   } catch (e) { source = 'embed'; }
+
+  /* Instructor tag (so a professor can see only their own students in the Chemistry Professor Hub): a short code from the
+     link (?class=drdan, as the Study Hub's class links add), remembered on this device; 'off' clears it. Not a name or ID. */
+  var inst = '';
+  try {
+    var cq = (new URLSearchParams(location.search).get('class') || '').toLowerCase();
+    if (cq === 'off') { localStorage.removeItem('ddInst'); }
+    else if (/^[a-z0-9_-]{2,12}$/.test(cq)) { localStorage.setItem('ddInst', cq); }
+    inst = localStorage.getItem('ddInst') || (localStorage.getItem('hub-class') === 'drdan' ? 'drdan' : '');
+  } catch (e) { inst = ''; }
+
+  /* read again at each answer, so a game that sets the code after this file loads (Lab Practical's ?prof= links) still counts */
+  function curInst() { try { var v = localStorage.getItem('ddInst') || ''; return /^[a-z0-9_-]{2,12}$/.test(v) ? v : inst; } catch (e) { return inst; } }
 
   var queue = [], timer = null;
   function flush() {
@@ -70,14 +84,14 @@
     if (ev && ev.game) keep(ev);
     if (off || !ev || !ev.game) return;
     try {
-      queue.push({game: ev.game, course: ev.course || '', mode: ev.mode || '', topic: ev.topic || '',
+      queue.push({game: ev.game, course: String(ev.course || '').replace(/^CHEM\s+/i, ''),   /* 'CHEM 3A' -> '3A', like the other games, so the receiver keeps the course */ mode: ev.mode || '', topic: ev.topic || '',
         correct: ev.correct, tries: ev.tries || '', slip: ev.slip || '', session: sid, source: source,
         item: String(ev.item == null ? '' : ev.item).slice(0, 40),
         pick: (ev.pick === 0 || ev.pick > 0) ? Number(ev.pick) : '',
         key: (ev.key === 0 || ev.key > 0) ? Number(ev.key) : '',
         ver: String(ev.ver == null ? '' : ev.ver).slice(0, 12),
         ex: String(ev.ex == null ? '' : ev.ex).replace(/[^a-z0-9]/gi, '').slice(0, 12),
-        sec: (ev.sec >= 0 && ev.sec <= 3600) ? Math.round(Number(ev.sec)) : ''});
+        sec: (ev.sec >= 0 && ev.sec <= 3600) ? Math.round(Number(ev.sec)) : '', inst: curInst()});
       clearTimeout(timer);
       timer = setTimeout(flush, queue.length >= 10 ? 0 : 5000);
     } catch (e) {}

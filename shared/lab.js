@@ -294,7 +294,7 @@ function statTech(){ const T = typeof window.techList === 'function' ? (() => { 
     try { window.ddTrack({game: 'chem3alabs', course: '3A', mode: CFG.id, topic: `${CFG.code} · Technique: ${name}`, correct: !!row[0], item: (CFG.id + '.' + key).slice(0, 40), key: 0, ver: 'out1', pick: row[0] ? 0 : 1}); } catch (e) {} });
   save(); }
 function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script');
-  s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=1') : HUB + 'shared/track.js?v=1'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
+  s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=2') : HUB + 'shared/track.js?v=2'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
   else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
@@ -764,7 +764,7 @@ function reportStation(el){ const R = CFG.report, to = reportTo(); statTech();
 /* ---------------- start ---------------- */
 /* keeps a Canvas iframe the right height */
 function canvasResize(){ if (window.parent === window || window.ddFrame) return;
-  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=2'); document.head.appendChild(sc); }
+  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=3'); document.head.appendChild(sc); }
 /* first-time tour (games/brand/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
    No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
 function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];
