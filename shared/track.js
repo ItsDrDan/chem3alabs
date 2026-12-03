@@ -9,7 +9,8 @@
    from weak performance, and how consistent the exam is) and sec (seconds spent on the question).
    Sends no names, emails, student IDs, or typed answers, only which question or topic was practiced
    and which choice was picked, so Dr. Dan can see which topics and questions students find hardest.
-   Honors "Do Not Track" / Global Privacy Control, and is off anywhere but Dr. Dan's own site (HOME_HOST). */
+   Honors "Do Not Track" / Global Privacy Control, and is off anywhere but Dr. Dan's own site (HOME_HOST).    Also sends inst, a short instructor code from a class link (?class=drdan), so each professor can filter to their own classes
+   (same as games/track.js since 2026-12-03). */
 (function () {
   if (window.ddTrack) return;
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbylSKoW9GE6AkN4HiC1uts3Y5Z4oUPHY7OQ88vXrjpcanooloYRTIGW9cS5n0dulp4vQg/exec';

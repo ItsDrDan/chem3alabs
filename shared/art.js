@@ -203,8 +203,8 @@ function kit(){
       return s; },
     /* ---------- effects (CSS-animated; frozen by the reduced-motion rule, so a still frame still shows them) ---------- */
     /* bubbles rising in a liquid: box x, y (surface), w, h (depth); n bubbles; rate 0..1 sets speed */
-    bubbles(x, y, w, h, n = 8, o = {}){ let s = '';
-      for (let i = 0; i < n; i++){ const bx = x + ((i * 37) % 100) / 100 * w, r = (o.r || 1.6) * (.6 + ((i * 53) % 10) / 14), dur = (o.dur || 1.6) * (.75 + ((i * 29) % 10) / 20), del = -((i * 0.37) % dur);
+    bubbles(x, y, w, h, count = 8, o = {}){ let s = '';   /* "count", not "n": n() is the number formatter */
+      for (let i = 0; i < count; i++){ const bx = x + ((i * 37) % 100) / 100 * w, r = (o.r || 1.6) * (.6 + ((i * 53) % 10) / 14), dur = (o.dur || 1.6) * (.75 + ((i * 29) % 10) / 20), del = -((i * 0.37) % dur);
         s += `<circle class="fx-bub" cx="${n(bx)}" cy="${n(y + h)}" r="${n(r)}" fill="#fff" fill-opacity=".55" stroke="${o.c || '#9fb2c2'}" stroke-width=".5" style="--rise:${n(-h + r)}px;animation-duration:${n(dur)}s;animation-delay:${n(del)}s"/>`; }
       return `<g class="fx" aria-hidden="true">${s}</g>`; },
     /* steam or smoke wisps from (x, y) upward; kind 'steam' | 'smoke' | 'fume' (yellowish, e.g. SO2) */
