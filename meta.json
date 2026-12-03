@@ -1,0 +1,40 @@
+{
+  "title": "FCC CHEM 3A Virtual Lab Hub",
+  "author": "Dr. Dan (ItsDrDan)",
+  "course": "CHEM 3A",
+  "description": "Interactive simulations of the FCC CHEM 3A lab manual experiments.",
+  "version": "1.0",
+  "status": "working",
+  "display": false,
+  "kind": "not a study game: keep off the Study Hub and the FCC-Chem/tools catalog",
+  "provides": [
+    {
+      "what": "Lab page toolkit: steps, 3-try answer checks, two PDFs, signed make-up links",
+      "where": "shared/lab.js + shared/lab.css",
+      "use": "Lab.start({...})"
+    },
+    {
+      "what": "SVG glassware and equipment painter",
+      "where": "shared/art.js",
+      "use": "Art.kit(): glass, liquids with meniscus, burner and flame, crucible, erlenmeyer, fume hood"
+    },
+    {
+      "what": "FCC theme layer",
+      "where": "shared/fcc.css",
+      "use": "Load after lab.css"
+    },
+    {
+      "what": "One illustrated badge per lab",
+      "where": "shared/badges.js"
+    },
+    {
+      "what": "Canvas frame helper",
+      "where": "shared/frame.js"
+    },
+    {
+      "what": "Eye-level scale reading dialog",
+      "where": "shared/lab.js",
+      "use": "Lab.readScale({title, value, unit, minor, every, dec}, done)"
+    }
+  ]
+}
